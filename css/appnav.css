@@ -246,13 +246,13 @@
 
 /* 見出し行(右の余白は ✕ボタン用) */
 .appnav-section-header {
-  box-sizing: border-box; /* 追加 */
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 33px; /* 追加(中身32px + 罫線1px) */
-  padding-bottom: 0; /* 変更: 8px → 0 */
+  height: 33px;
+  padding-bottom: 0;
   padding-right: 32px;
   margin-bottom: 8px;
   border-bottom: 1px solid rgba(216, 196, 138, .35);
@@ -261,11 +261,19 @@
 .appnav-section-title {
   font-size: 13px;
   font-weight: 700;
-  line-height: 16px; /* 追加 */
+  line-height: 16px;
   color: var(--c-cyan);
   text-transform: uppercase;
-  letter-spacing: .16em;
+  letter-spacing: 0.08em;
   margin-bottom: 0;
+}
+
+.appnav-section-title .tt-i {
+  margin-inline: 0.08em; /* 追加 */
+}
+
+.appnav-section-title .tt-i:first-child {
+  margin-left: 0; /* 追加: 先頭の I は左余白なし */
 }
 
 
@@ -586,7 +594,7 @@
 
 .sidebar-welcome-msg {
   font-size: 13px;
-  line-height: 16px; /* 追加 */
+  line-height: 16px;
   color: var(--c-text-lo);
   white-space: nowrap;
   overflow: hidden;
