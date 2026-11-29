@@ -2,7 +2,8 @@
 name: Fal Data Fetch
 
 on:
-  schedule:
+  schedule:    
+    - cron: "50 23 * * *"
     - cron: "50 7 * * *"
   workflow_dispatch:
 
