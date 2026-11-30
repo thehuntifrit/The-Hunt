@@ -1,6 +1,3 @@
-/* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;700&family=Roboto+Mono:wght@400;500;700&display=swap');
-
 /* Reset */
 *,
 *::before,
@@ -30,6 +27,7 @@
 
   /* text */
   --c-text-hi: #e4f5ff;
+  --c-text-mid: #B8CCDF;
   --c-text-lo: #8BA3BF;
   --c-text-sel: #E8F0F8;
   --c-text-off: #6B839E;
@@ -37,6 +35,9 @@
   /* borders */
   --c-border: #3E5F8A;
   --c-border-sel: #94B4DB;
+  --c-line-gold: #d8c48a;
+  --rgb-line-gold: 216, 196, 138;
+  --c-frame: #9a8a5c;
 
   /* progress */
   --c-ring-blue: #508fee;
@@ -52,6 +53,18 @@
   --c-gold: #E2B85C;
   --c-cyan: #3eafd8;
   --c-emerald: #10b981;
+
+  /* toast */
+  --c-toast-bg: rgba(11, 20, 36, 0.95);
+  --c-toast-success: #a5f3fc;
+  --c-toast-error: #fca5a5;
+  --c-toast-info: #fde68a;
+
+  /* shape */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
 
   /* layout */
   --header-h: 36px;
@@ -82,6 +95,115 @@
   /* typography */
   --font-ui: 'Inter', sans-serif;
   --font-mono: 'Roboto Condensed', monospace;
+  --font-display: "Cinzel", var(--font-ui);
+
+  /* rgb (for rgba) */
+  --rgb-a: 101, 185, 216;
+
+  /* badge / tooltip */
+  --c-on-cyan: #04202a;
+  --c-tip-bg: #14253d;
+  --c-tip-line: #38849c;
+
+  /* group band: green */
+  --c-band-ok-from: #236b43;
+  --c-band-ok-to: #17482e;
+  --c-band-ok-line: #3d8f5f;
+  --c-band-ok-stripe: #4ade80;
+  --c-band-ok-hi-from: #2a7c4f;
+  --c-band-ok-hi-to: #1d5638;
+  --c-band-ok-hi-line: #52a878;
+  --c-band-ok-text: #f0fff5;
+  --c-band-ok-sub: #b7e4c7;
+
+  /* group band: red (pop window) */
+  --c-band-hot-from: #8a1f2e;
+  --c-band-hot-to: #5c1420;
+  --c-band-hot-line: #c23a4d;
+  --c-band-hot-stripe: #f87171;
+  --c-band-hot-hi-from: #a3263a;
+  --c-band-hot-hi-to: #6d1827;
+  --c-band-hot-hi-line: #dc5468;
+  --c-band-hot-text: #ffffff;
+  --c-band-hot-sub: #fecaca;
+
+  /* group band: gray (maintenance) */
+  --c-band-off-from: #4a5058;
+  --c-band-off-to: #353a41;
+  --c-band-off-line: #6b7280;
+  --c-band-off-stripe: #9ca3af;
+  --c-band-off-hi-from: #565d66;
+  --c-band-off-hi-to: #3d434b;
+  --c-band-off-hi-line: #858d9a;
+  --c-band-off-text: #f3f4f6;
+  --c-band-off-sub: #d1d5db;
+
+  /* card / window */
+  --c-win-from: #0D3875;
+  --c-win-to: #05142E;
+  --c-inset-bg: rgba(5, 16, 36, 0.65);
+  --rgb-glow: 34, 211, 238;
+  --rgb-inset-glow: 56, 189, 248;
+  --shadow-ring: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  --shadow-win-glow: inset 0 0 40px rgba(var(--rgb-inset-glow), 0.05);
+
+  /* rank gradient / glow */
+  --c-a-to: #248aec;
+  --c-s-to: #facf57;
+  --c-f-to: #ce6bf8;
+  --glow-a: rgba(34, 211, 238, 0.4);
+  --glow-s: rgba(245, 158, 11, 0.4);
+  --glow-f: rgba(168, 85, 247, 0.4);
+
+  /* spawn point */
+  --c-pt-b1: #4494f7;
+  --c-pt-b2: #fd5c5c;
+  --c-pt-last: #34d399;
+
+  /* mobcard layout */
+  --mobcard-top-gap: 0px;
+  --mobcard-map-w: 500px;
+
+  /* rgb (window / border) */
+  --rgb-win-from: 13, 56, 117;
+  --rgb-win-to: 5, 20, 46;
+  --rgb-border-sel: 148, 180, 219;
+
+  /* footer / panel */
+  --c-bar-bg: rgba(6, 16, 36, 0.78);
+  --c-backdrop: rgba(3, 7, 14, 0.72);
+  --c-popup-bg: #1e2a38;
+  --c-diamond-hi: #f7ebc3;
+
+  /* mask */
+  --mask-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E");
+
+  /* window / accent */
+  --win-bg: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
+  --win-bg-glass: linear-gradient(180deg, rgba(var(--rgb-win-from), 0.97) 0%, rgba(var(--rgb-win-to), 0.98) 100%);
+  --grad-accent: linear-gradient(90deg, var(--c-cyan), var(--c-f));
+  --grad-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+  --grad-underline: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.5), rgba(var(--rgb-line-gold), 0.05));
+
+  /* button */
+  --c-on-accent: #000;
+  --c-btn-from: #1d2a47;
+  --c-btn-to: #111b30;
+  --c-btn-line: #5c5035;
+  --c-btn-line-hi: #a8965f;
+  --rgb-gold: 226, 184, 92;
+
+  /* field */
+  --c-inset-bg-deep: rgba(4, 12, 28, 0.75);
+  --shadow-inset: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 8px rgba(var(--rgb-glow), 0.3);
+
+  /* manual (markdown) */
+  --rgb-md-bg: 14, 31, 56;
+  --rgb-md-line: 36, 56, 90;
+  --c-md-h2: #7dd3fc;
+  --c-cyan-hi: #67e8f9;
+  --c-pre-bg: #060b13;
 }
 
 /* Base */
@@ -321,7 +443,7 @@ textarea {
   max-width: none;
 }
 
-/* scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -333,7 +455,7 @@ textarea {
 
 ::-webkit-scrollbar-thumb {
   background: var(--c-border);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
 }
 
 /* Mobile Top Bar */
@@ -360,7 +482,7 @@ textarea {
     max-width: none;
     width: 100%;
     margin-inline: 0;
-    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 0 max(14px, calc((100vw - var(--layout-w)) / 2 + 14px)); /* 変更: 右を +36px に、下限を 14px→32px に */
+    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 0 max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
     border-left: none;
     border-right: none;
   }
@@ -382,21 +504,26 @@ textarea {
   align-items: center;
   gap: 2px;
   line-height: 1;
+  position: relative;
+  top: 1px;
 }
 
 .mobile-clock-label {
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
-  color: #646a75;
-  letter-spacing: 0.04em;
+  color: var(--c-text-lo);
+  letter-spacing: 0.1em;
   line-height: 1;
-  font-family: var(--font-ui);
+  position: relative;
+  top: 2.2px;
+  margin-right: 0.6px;
 }
 
 .mobile-clock-val {
   font-family: var(--font-mono);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--c-gold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -424,8 +551,10 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   transition: transform 0.15s ease;
+  position: relative;
+  top: -1px;
 }
 
 .mobile-clock-moon:hover,
@@ -445,8 +574,8 @@ textarea {
   white-space: nowrap;
   color: var(--c-text-hi);
   background: rgba(5, 20, 46, 0.96);
-  border: 1px solid rgba(216, 196, 138, 0.65);
-  border-radius: 3px;
+  border: 1px solid rgba(var(--rgb-line-gold), 0.65);
+  border-radius: var(--radius-sm);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
   z-index: 60;
   pointer-events: none;
@@ -479,12 +608,12 @@ textarea {
 .toast-item-base {
   position: relative;
   padding: 12px 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 13px;
   color: var(--c-text-hi);
-  background: rgba(11, 20, 36, 0.95);
+  background: var(--c-toast-bg);
   backdrop-filter: blur(8px);
   border: 1px solid var(--c-border);
   box-shadow:
@@ -505,7 +634,7 @@ textarea {
     0 4px 20px rgba(0, 0, 0, 0.6),
     0 0 12px rgba(34, 211, 238, 0.3),
     inset 0 0 12px rgba(20, 50, 70, 0.8);
-  color: #a5f3fc;
+  color: var(--c-toast-success);
 }
 
 .toast-item-base.toast-error {
@@ -514,7 +643,7 @@ textarea {
     0 4px 20px rgba(0, 0, 0, 0.6),
     0 0 12px rgba(239, 68, 68, 0.3),
     inset 0 0 12px rgba(60, 20, 25, 0.8);
-  color: #fca5a5;
+  color: var(--c-toast-error);
 }
 
 .toast-item-base.toast-info {
@@ -523,7 +652,7 @@ textarea {
     0 4px 20px rgba(0, 0, 0, 0.6),
     0 0 12px rgba(245, 158, 11, 0.3),
     inset 0 0 12px rgba(60, 45, 20, 0.8);
-  color: #fde68a;
+  color: var(--c-toast-info);
 }
 
 .toast-item-base.opacity-0 {

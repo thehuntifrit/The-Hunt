@@ -4,7 +4,15 @@
 }
 
 .status-group-separator {
-  --band-stripe: #4ade80;
+  --band-from: var(--c-band-ok-from);
+  --band-to: var(--c-band-ok-to);
+  --band-line: var(--c-band-ok-line);
+  --band-stripe: var(--c-band-ok-stripe);
+  --band-hi-from: var(--c-band-ok-hi-from);
+  --band-hi-to: var(--c-band-ok-hi-to);
+  --band-hi-line: var(--c-band-ok-hi-line);
+  --band-text: var(--c-band-ok-text);
+  --band-sub: var(--c-band-ok-sub);
   position: relative;
   overflow: hidden;
   display: flex;
@@ -13,9 +21,9 @@
   padding: 6px 0 6px 12px;
   margin-top: 10px;
   margin-bottom: 6px;
-  background: linear-gradient(90deg, #236b43 0%, #17482e 100%);
-  border: 1px solid #3d8f5f;
-  border-radius: 2.4px;
+  background: linear-gradient(90deg, var(--band-from) 0%, var(--band-to) 100%);
+  border: 1px solid var(--band-line);
+  border-radius: var(--radius-xs);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -29,8 +37,8 @@
 }
 
 .status-group-separator:hover {
-  background: linear-gradient(90deg, #2a7c4f 0%, #1d5638 100%);
-  border-color: #52a878;
+  background: linear-gradient(90deg, var(--band-hi-from) 0%, var(--band-hi-to) 100%);
+  border-color: var(--band-hi-line);
 }
 
 .status-group-separator:active {
@@ -52,10 +60,10 @@
 }
 
 .status-group-label {
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
-  color: #f0fff5;
+  color: var(--band-text);
   letter-spacing: 0.8px;
   white-space: nowrap;
   line-height: 1;
@@ -65,8 +73,8 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 400;
-  color: #b7e4c7;
-  opacity: 0.8;
+  color: var(--band-sub);
+  opacity: 0.85;
   margin-left: 2px;
   margin-right: auto;
   line-height: 1;
@@ -75,20 +83,24 @@
 .status-group-count::before {
   content: "(";
   font-size: 10px;
-  opacity: 0.5;
+  opacity: 0.6;
   margin-right: 2px;
+  position: relative;
+  top: -0.8px;
 }
 
 .status-group-count::after {
   content: ")";
   font-size: 10px;
-  opacity: 0.5;
+  opacity: 0.6;
   margin-left: 2px;
+  position: relative;
+  top: -0.8px;
 }
 
 .status-group-toggle-icon {
   font-size: 10px;
-  color: #b7e4c7;
+  color: var(--band-sub);
   transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: inline-flex;
   align-items: center;
@@ -103,58 +115,38 @@
   transform: rotate(-90deg);
 }
 
-/* POP WINDOW の帯 */
 .status-group-separator[data-group-key="WINDOW"],
 .status-group[data-group-key="WINDOW"] .status-group-separator {
-  background: linear-gradient(90deg, #8a1f2e 0%, #5c1420 100%);
-  --band-stripe: #f87171;
-  border: 1px solid #c23a4d;
+  --band-from: var(--c-band-hot-from);
+  --band-to: var(--c-band-hot-to);
+  --band-line: var(--c-band-hot-line);
+  --band-stripe: var(--c-band-hot-stripe);
+  --band-hi-from: var(--c-band-hot-hi-from);
+  --band-hi-to: var(--c-band-hot-hi-to);
+  --band-hi-line: var(--c-band-hot-hi-line);
+  --band-text: var(--c-band-hot-text);
+  --band-sub: var(--c-band-hot-sub);
   box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
-}
-
-.status-group-separator[data-group-key="WINDOW"]:hover,
-.status-group[data-group-key="WINDOW"] .status-group-separator:hover {
-  background: linear-gradient(90deg, #a3263a 0%, #6d1827 100%);
-  border-color: #dc5468;
 }
 
 .status-group-separator[data-group-key="WINDOW"] .status-group-label,
 .status-group[data-group-key="WINDOW"] .status-group-label {
-  color: #ffffff;
   text-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
 }
 
-.status-group-separator[data-group-key="WINDOW"] .status-group-count,
-.status-group[data-group-key="WINDOW"] .status-group-count,
-.status-group-separator[data-group-key="WINDOW"] .status-group-toggle-icon,
-.status-group[data-group-key="WINDOW"] .status-group-toggle-icon {
-  color: #fecaca;
-}
-
-
-/* メンテナンスの帯: グレー */
 .status-group-separator[data-group-key="MAINTENANCE"] {
-  background: linear-gradient(90deg, #4a5058 0%, #353a41 100%);
-  --band-stripe: #9ca3af;
-  border: 1px solid #6b7280;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --band-from: var(--c-band-off-from);
+  --band-to: var(--c-band-off-to);
+  --band-line: var(--c-band-off-line);
+  --band-stripe: var(--c-band-off-stripe);
+  --band-hi-from: var(--c-band-off-hi-from);
+  --band-hi-to: var(--c-band-off-hi-to);
+  --band-hi-line: var(--c-band-off-hi-line);
+  --band-text: var(--c-band-off-text);
+  --band-sub: var(--c-band-off-sub);
 }
 
-.status-group-separator[data-group-key="MAINTENANCE"]:hover {
-  background: linear-gradient(90deg, #565d66 0%, #3d434b 100%);
-  border-color: #858d9a;
-}
-
-.status-group-separator[data-group-key="MAINTENANCE"] .status-group-label {
-  color: #f3f4f6;
-}
-
-.status-group-separator[data-group-key="MAINTENANCE"] .status-group-count,
-.status-group-separator[data-group-key="MAINTENANCE"] .status-group-toggle-icon {
-  color: #d1d5db;
-}
-
-/* 帯のラベルの先頭アイコン(絵文字の代わり) */
+/* 帯のラベルの先頭アイコン */
 .status-group-separator[data-group-key] .status-group-label {
   display: inline-flex;
   align-items: center;
@@ -171,22 +163,18 @@
   mask: var(--group-icon) center / contain no-repeat;
 }
 
-/* Time Over: 目覚まし時計 */
 .status-group-separator[data-group-key="MAX_OVER"] {
   --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='7.5'/%3E%3Cpath d='M12 9v4.2l2.6 1.6M4.2 5.2L2 7.4M19.8 5.2L22 7.4'/%3E%3C/svg%3E");
 }
 
-/* Pop Window: 時間帯を塗った時計 */
 .status-group-separator[data-group-key="WINDOW"] {
   --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 12V3a9 9 0 0 1 7.8 13.5z' fill='black'/%3E%3C/svg%3E");
 }
 
-/* Respawning: 砂時計 */
 .status-group-separator[data-group-key="NEXT"] {
   --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4'/%3E%3C/svg%3E");
 }
 
-/* Maintenance: レンチ */
 .status-group-separator[data-group-key="MAINTENANCE"] {
   --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/%3E%3C/svg%3E");
 }
@@ -200,7 +188,7 @@
   height: var(--row-h);
   min-height: var(--row-h);
   background-color: var(--c-surface);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--c-border);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
   margin-bottom: 6px;
@@ -272,7 +260,6 @@
   align-items: center;
 }
 
-/* モブ名の文字部分: はみ出したら末尾を「…」にする(インスタンスバッジは縮めない) */
 .moblist-name .name-text {
   min-width: 0;
   overflow: hidden;
@@ -280,7 +267,6 @@
   white-space: nowrap;
 }
 
-/* インスタンス番号・残り地点のバッジ */
 .instance-badge,
 .count-badge {
   --badge-text-y: 0.5px;
@@ -292,21 +278,21 @@
   min-width: 16px;
   height: 14px;
   padding: 0 4px;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
 }
 
 .instance-badge {
   padding-top: calc(var(--badge-text-y) * 2);
-  background: linear-gradient(135deg, rgba(101, 185, 216, 0.25), rgba(59, 130, 246, 0.25));
+  background: linear-gradient(135deg, rgba(var(--rgb-a), 0.25), rgba(59, 130, 246, 0.25));
   border: 1px solid var(--c-cyan);
   color: #ffffff;
   margin-right: 5px;
-  box-shadow: 0 0 6px rgba(101, 185, 216, 0.3);
+  box-shadow: 0 0 6px rgba(var(--rgb-a), 0.3);
 }
 
 .moblist-count {
@@ -319,7 +305,7 @@
 .count-badge.is-single {
   background: var(--c-cyan);
   border: 1px solid var(--c-cyan);
-  color: #04202a;
+  color: var(--c-on-cyan);
   font-weight: 500;
   font-size: 15px;
   height: 16px;
@@ -331,7 +317,7 @@
 .count-badge.is-multiple {
   background: rgba(174, 187, 210, 0.12);
   border: 1px solid rgba(174, 187, 210, 0.55);
-  color: #aebbd2;
+  color: var(--c-text-mid);
   font-weight: 500;
   font-size: 14px;
   height: 16px;
@@ -366,7 +352,6 @@
   --count-icon-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8'/%3E%3C/svg%3E");
 }
 
-/* メモ */
 .memo-icon-container {
   position: relative;
   flex-shrink: 0;
@@ -391,11 +376,11 @@
   bottom: calc(100% + 5px);
   left: 50%;
   transform: translateX(-50%);
-  background-color: #14253d;
-  color: #e5f2ff;
-  border: 1px solid #38849c;
+  background-color: var(--c-tip-bg);
+  color: var(--c-text-hi);
+  border: 1px solid var(--c-tip-line);
   padding: 5px 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   font-size: 11px;
   line-height: 1.35;
   white-space: pre-wrap;
@@ -403,7 +388,7 @@
   max-width: 220px;
   min-width: 60px;
   width: max-content;
-  z-index: 100;
+  z-index: var(--z-modal);
   pointer-events: none;
 }
 
@@ -415,7 +400,7 @@
   transform: translateX(-50%);
   border-width: 4px;
   border-style: solid;
-  border-color: #38849c transparent transparent transparent;
+  border-color: var(--c-tip-line) transparent transparent transparent;
 }
 
 .memo-icon-container:hover .memo-tooltip,
@@ -564,40 +549,6 @@
 
 
 /* 6. 経過%(リング) */
-.moblist-percent,
-.percent {
-  --ring-size: 32px;
-  --ring-w: 3px;
-  --ring-color: var(--c-ring-blue);
-  --ring-track: rgba(255, 255, 255, 0.14);
-  position: relative;
-  flex: 0 0 var(--ring-size);
-  width: var(--ring-size);
-  height: var(--ring-size);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--c-text-hi);
-  white-space: nowrap;
-}
-
-.moblist-percent::before,
-.percent::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(var(--ring-color) calc(var(--prog-percent, 0) * 360deg), var(--ring-track) calc(var(--prog-percent, 0) * 360deg + 0.8deg));
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
-  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
-}
-
 .moblist-item .moblist-percent {
   margin-right: 8px;
   padding-top: 1px;
@@ -609,18 +560,6 @@
   padding-left: 0px;
 }
 
-.moblist-percent.max-over,
-.percent.max-over {
-  --ring-color: var(--c-ring-red);
-}
-
-.moblist-percent.pct-0,
-.percent.pct-0 {
-  --ring-color: var(--ring-track);
-  color: var(--c-text-lo);
-}
-
-/* 出現中(POP WINDOW)は、進み具合でリングの色を変える */
 .moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0),
 .status-group[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
   --ring-color: var(--c-ring-green);
@@ -637,7 +576,7 @@
 }
 
 
-/* 8. 報告ボタン */
+/* 7. 報告ボタン */
 .moblist-item .moblist-report-btn {
   flex: 0 0 calc(var(--row-h) * 2 / 3);
   width: calc(var(--row-h) * 2 / 3);
@@ -645,7 +584,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(101, 185, 216, 0.18);
+  background-color: rgba(var(--rgb-a), 0.18);
   border: none;
   border-left: 1px solid var(--c-border);
   cursor: pointer;
@@ -661,7 +600,7 @@
 }
 
 .moblist-item .moblist-report-btn:hover {
-  background-color: rgba(101, 185, 216, 0.35);
+  background-color: rgba(var(--rgb-a), 0.35);
   color: #fff;
 }
 
@@ -671,7 +610,7 @@
 }
 
 
-/* 9. 行の状態 */
+/* 8. 行の状態 */
 .moblist-item.is-selected,
 .moblist-item.selected {
   background-color: var(--c-surface-sel);
@@ -701,7 +640,7 @@
 }
 
 .moblist-item.moblist-highlight-white {
-  background-color: #184E99;
+  background-color: var(--c-surface-sel);
   border-color: var(--c-border);
   box-shadow: 0px 0px 4px 1.5px rgba(255, 255, 255, 0.8);
 }

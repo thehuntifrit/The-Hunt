@@ -30,7 +30,6 @@
   width: 100%;
 }
 
-/* ロゴ: モバイルでは非表示 */
 .appnav-top {
   display: none;
 }
@@ -45,7 +44,6 @@
   padding-top: 0;
 }
 
-/* ナビボタン */
 .appnav-btn {
   flex: 1 1 0;
   display: flex;
@@ -84,7 +82,6 @@
   line-height: 1;
 }
 
-/* 選択中 */
 .appnav-btn.active,
 .appnav-btn.appnav-active,
 .appnav-btn[data-active] {
@@ -98,7 +95,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.8));
+  filter: drop-shadow(0 0 6px rgba(var(--rgb-glow), 0.8));
   opacity: 1;
 }
 
@@ -107,7 +104,7 @@
 .appnav-btn[data-active] .appnav-label {
   color: #ffffff;
   font-weight: 600;
-  text-shadow: 0 0 6px rgba(34, 211, 238, 0.6);
+  text-shadow: 0 0 6px rgba(var(--rgb-glow), 0.6);
 }
 
 .appnav-btn.active::after,
@@ -124,7 +121,6 @@
   box-shadow: 0 0 10px var(--c-cyan), 0 0 4px var(--c-cyan);
 }
 
-/* アラート点 */
 .appnav-btn.has-alert .appnav-icon::after {
   content: '';
   position: absolute;
@@ -137,7 +133,6 @@
   pointer-events: none;
 }
 
-/* 通知トグル */
 .nav-toggle-btn {
   cursor: pointer;
 }
@@ -171,7 +166,6 @@
   flex-shrink: 0;
 }
 
-/* PC: フッターは全幅、中身はレイアウト幅に収める */
 @media (min-width: 900px) {
   #appnav {
     left: 0;
@@ -226,12 +220,6 @@
   }
 }
 
-.appnav-panel-top-border {
-  height: 3px;
-  flex-shrink: 0;
-  background: linear-gradient(90deg, var(--c-cyan), var(--c-f));
-}
-
 .js-appnav-panel-item {
   display: none;
 }
@@ -255,32 +243,24 @@
   padding-bottom: 0;
   padding-right: 32px;
   margin-bottom: 8px;
-  border-bottom: 1px solid rgba(216, 196, 138, .35);
+  border-bottom: 1px solid rgba(var(--rgb-line-gold), 0.35);
 }
 
 .appnav-section-title {
+  font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
   line-height: 16px;
   color: var(--c-cyan);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   margin-bottom: 0;
-}
-
-.appnav-section-title .tt-i {
-  margin-inline: 0.08em; /* 追加 */
-}
-
-.appnav-section-title .tt-i:first-child {
-  margin-left: 0; /* 追加: 先頭の I は左余白なし */
 }
 
 
 /* 3. パネルの種類 */
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) {
   overflow: visible;
-  background: linear-gradient(180deg, rgba(13, 56, 117, .97) 0%, rgba(5, 20, 46, .98) 100%);
 }
 
 /* 3-1. ポップアップ(告知 / メンテ / エラー) */
@@ -289,10 +269,10 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-footer) - 1);
-  background: rgba(3, 7, 14, .72);
+  background: var(--c-backdrop);
   overscroll-behavior: contain;
   touch-action: none;
-  animation: appnav-fade .16s ease-out both;
+  animation: win-fade .16s ease-out both;
 }
 
 .appnav-backdrop.is-open {
@@ -300,6 +280,7 @@
 }
 
 .appnav-panel.is-popup {
+  --win-drop: 0 12px 40px rgba(0, 0, 0, 0.65);
   top: 0;
   bottom: var(--footer-safe);
   left: 0;
@@ -311,40 +292,12 @@
   max-height: calc(100vh - var(--footer-safe) - 32px);
   max-height: calc(100dvh - var(--footer-safe) - 32px);
   margin: auto;
-  border: 1px solid #9a8a5c;
-  border-radius: 3px;
   transition: none;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, .7),
-    0 12px 40px rgba(0, 0, 0, .65),
-    inset 0 0 40px rgba(56, 189, 248, .05);
-  animation: appnav-pop .18s ease-out backwards;
-}
-
-@keyframes appnav-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(.96);
-  }
-
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+  animation: win-pop .18s ease-out backwards;
 }
 
 .appnav-panel.is-popup .js-appnav-panel-item:not(.hidden) {
-  padding: 4px 20px 14px; /* 変更: 14px → 4px */
-}
-
-@keyframes appnav-fade {
-  0% {
-    opacity: 0;
-  }
-
-  100% {
-    opacity: 1;
-  }
+  padding: 4px 20px 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -357,20 +310,26 @@
 
 /* 3-2. ドック(RANK) */
 .appnav-panel.is-docked {
-  border-color: #9a8a5c;
-  border-radius: 3px 3px 0 0;
-  box-shadow:
-    0 -6px 24px rgba(0, 0, 0, .55),
-    inset 0 0 40px rgba(56, 189, 248, .05);
+  --win-drop: 0 -6px 24px rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom: none;
+}
+
+@media (max-width: 899px) {
+  .appnav-panel.is-docked {
+    border-left: none;
+    border-right: none;
+  }
 }
 
 .appnav-panel.is-docked .js-appnav-panel-item:not(.hidden) {
-  padding: 4px clamp(10px, 3vw, 20px) 16px; /* 変更: 12px → 4px */
+  padding: 4px clamp(10px, 3vw, 20px) 16px;
 }
 
-/* 3-2b. フローティング窓(PC用RANKオーバーレイ) */
+/* 3-3. フローティング窓(PC用 RANK / 検索) */
 @media (min-width: 900px) {
   .appnav-panel.is-floating {
+    --win-drop: 0 12px 36px rgba(0, 0, 0, 0.72);
     top: 0;
     left: 0;
     right: auto;
@@ -379,35 +338,20 @@
     width: 400px;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - var(--footer-safe) - 24px);
-    border: 1px solid #9a8a5c;
-    border-radius: 3px;
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, .7),
-      0 12px 36px rgba(0, 0, 0, .72),
-      inset 0 0 40px rgba(56, 189, 248, .05);
   }
 
   .appnav-panel.is-floating .js-appnav-panel-item:not(.hidden) {
-    padding: 4px 14px 16px; /* 変更: 12px → 4px */
+    padding: 4px 14px 16px;
   }
 
-  .appnav-panel.is-floating #sidebar-panel-rank .appnav-section-header {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
-
-  .appnav-panel.is-floating.is-dragging #sidebar-panel-rank .appnav-section-header {
-    cursor: grabbing;
-  }
-
-  /* 検索窓もドラッグ可能 */
+  .appnav-panel.is-floating #sidebar-panel-rank .appnav-section-header,
   .appnav-panel.is-floating #sidebar-panel-search .appnav-section-header {
     cursor: grab;
     touch-action: none;
     user-select: none;
   }
 
+  .appnav-panel.is-floating.is-dragging #sidebar-panel-rank .appnav-section-header,
   .appnav-panel.is-floating.is-dragging #sidebar-panel-search .appnav-section-header {
     cursor: grabbing;
   }
@@ -423,17 +367,7 @@
   }
 }
 
-/* 3-3. 共通の装飾 */
-
-/* 二重枠の内側の線(上は上端の帯の下に3pxあける) */
-.appnav-panel:is(.is-popup, .is-docked, .is-floating)::before {
-  content: "";
-  position: absolute;
-  inset: 6px 3px 3px;
-  border: 1px solid rgba(216, 196, 138, .4);
-  pointer-events: none;
-}
-
+/* 3-4. 窓の飾り(内側の線・✕ボタン・四隅のひし形の形は layout.css) */
 .appnav-popup-close,
 .appnav-panel .ff-corner {
   display: none;
@@ -441,63 +375,14 @@
 
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) .appnav-popup-close {
   display: flex;
-  align-items: center;
-  justify-content: center;
   position: absolute;
-  top: 11px; /* 変更: 12px → 11px */
+  top: 11px;
   right: 12px;
   z-index: 2;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  line-height: 1;
-  font-size: 12px;
-  color: #d8c48a;
-  background: rgba(0, 0, 0, .35);
-  border: 1px solid rgba(216, 196, 138, .55);
-  border-radius: 50%;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .appnav-popup-close:hover,
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .appnav-popup-close:focus-visible {
-  color: #fff;
-  border-color: var(--c-cyan);
-  box-shadow: 0 0 8px rgba(34, 211, 238, .6);
-  outline: none;
-}
-
-/* 四隅のひし形 */
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner {
   display: block;
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  background: #d8c48a;
-  transform: rotate(45deg);
-  box-shadow: 0 0 6px rgba(216, 196, 138, .6);
-  pointer-events: none;
-}
-
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner.tl {
-  top: -4px;
-  left: -4px;
-}
-
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner.tr {
-  top: -4px;
-  right: -4px;
-}
-
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner.bl {
-  bottom: -4px;
-  left: -4px;
-}
-
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner.br {
-  bottom: -4px;
-  right: -4px;
 }
 
 /* モバイルのドック: 画面端で切れないよう、左右のひし形を内側へ */
@@ -528,16 +413,16 @@
   padding: 0 36px 0 12px;
   font-size: 14px;
   color: var(--c-text-hi);
-  background: rgba(5, 16, 36, 0.78);
-  border: 1px solid rgba(216, 196, 138, 0.4);
-  border-radius: 3px;
+  background: var(--c-bar-bg);
+  border: 1px solid rgba(var(--rgb-line-gold), 0.4);
+  border-radius: var(--radius-sm);
   outline: none;
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .appnav-search-input:focus {
   border-color: var(--c-cyan);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 8px rgba(34, 211, 238, 0.35);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 8px rgba(var(--rgb-glow), 0.35);
 }
 
 .appnav-search-input::placeholder {
@@ -561,27 +446,26 @@
   color: var(--c-text-lo);
   font-size: 13px;
   cursor: pointer;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
 }
 
 .appnav-search-clear:hover {
   color: var(--c-text-hi);
 }
 
-/* 4. 告知・メンテ・エラー */
+
+/* 5. 告知・メンテ・エラー */
 .appnav-alert {
   font-size: 15px;
   color: var(--c-text-hi);
   line-height: 1.6;
 }
 
-/* メンテ: 時間あり → 窓の中央 */
 .js-maintenance-content.is-maint-time {
   font-size: 18px;
   text-align: center;
 }
 
-/* メンテ: 時間なし → 左寄せ・グレー */
 .js-maintenance-content.is-maint-empty {
   text-align: left;
   color: var(--c-text-lo);
@@ -626,7 +510,7 @@
 }
 
 
-/* 5. RANK フィルター */
+/* 6. RANK フィルター */
 .appnav-filter-container {
   display: flex;
   flex-direction: column;
@@ -640,7 +524,7 @@
   width: 100%;
 }
 
-/* 5-1. ボタン共通(ランクタブ / エリアボタン) */
+/* 6-1. ボタン共通(ランクタブ / エリアボタン) */
 :is(.appnav-rank-tab, .area-filter-btn) {
   --rk: var(--c-cyan);
   position: relative;
@@ -663,7 +547,7 @@
   filter: drop-shadow(0 0 4px var(--c-cyan));
 }
 
-/* 5-2. ランクタブ（エリアボタンと同じシームレス・バー形式） */
+/* 6-2. ランクタブ */
 .appnav-rank-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -672,22 +556,22 @@
 }
 
 .appnav-rank-tab {
+  font-family: var(--font-display);
   height: clamp(32px, 7.5vw, 35px);
   padding: 0 clamp(4px, 1vw, 8px);
   line-height: 1;
   font-size: clamp(15px, 3.2vw, 16px);
   box-sizing: border-box;
-  background: rgba(6, 16, 36, 0.78);
-  border-top: 1px solid rgba(101, 185, 216, 0.35);
-  border-bottom: 1px solid rgba(101, 185, 216, 0.35);
+  background: var(--c-bar-bg);
+  border-top: 1px solid rgba(var(--rgb-a), 0.35);
+  border-bottom: 1px solid rgba(var(--rgb-a), 0.35);
   transition: color 0.22s ease, background 0.22s ease, filter 0.15s ease;
 }
 
 .appnav-rank-tab:not(.is-active):hover {
-  background: rgba(101, 185, 216, 0.08);
+  background: rgba(var(--rgb-a), 0.08);
 }
 
-/* 項目間の縦仕切り線 */
 .appnav-rank-tab+.appnav-rank-tab::before {
   content: "";
   position: absolute;
@@ -695,19 +579,16 @@
   top: 24%;
   bottom: 24%;
   width: 1px;
-  background: rgba(148, 180, 219, 0.22);
+  background: rgba(var(--rgb-border-sel), 0.22);
   pointer-events: none;
 }
 
 .appnav-rank-tab:active {
   filter: brightness(1.15);
-}
-
-.appnav-rank-tab:active {
   transform: translateY(1px);
 }
 
-/* 選択中の左右ひし形オーナメント */
+/* 選択中の左右ひし形 */
 .appnav-rank-tab::after {
   content: "";
   position: absolute;
@@ -715,13 +596,9 @@
   z-index: 1;
   pointer-events: none;
   opacity: 0;
-  background: #f7ebc3;
-  -webkit-mask-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E");
-  mask-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E");
+  background: var(--c-diamond-hi);
+  -webkit-mask-image: var(--mask-diamond), var(--mask-diamond);
+  mask-image: var(--mask-diamond), var(--mask-diamond);
   -webkit-mask-position: clamp(8px, 2.2vw, 11px) 50%, calc(100% - clamp(8px, 2.2vw, 11px)) 50%;
   mask-position: clamp(8px, 2.2vw, 11px) 50%, calc(100% - clamp(8px, 2.2vw, 11px)) 50%;
   -webkit-mask-size: clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px), clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px);
@@ -771,31 +648,26 @@
   height: 32px;
 }
 
-/* 5-3. エリアボタン（FF7R シームレス・バー形式） */
+/* 6-3. エリアボタン */
 .area-filter-btn {
+  font-family: var(--font-display);
   height: clamp(32px, 7.5vw, 35px);
   padding: 0 clamp(4px, 1vw, 8px);
   line-height: 1;
   font-size: clamp(15px, 3vw, 16px);
   font-weight: 500;
-  color: rgba(174, 187, 210, 0.68);
-
-  .appnav-panel.is-floating .appnav-rank-tab {
-    height: 32px;
-  }
-
+  color: var(--c-text-lo);
   outline: none;
   white-space: nowrap;
   box-sizing: border-box;
-  background: rgba(6, 16, 36, 0.78);
-  border-top: 1px solid rgba(101, 185, 216, 0.35);
-  border-bottom: 1px solid rgba(101, 185, 216, 0.35);
+  background: var(--c-bar-bg);
+  border-top: 1px solid rgba(var(--rgb-a), 0.35);
+  border-bottom: 1px solid rgba(var(--rgb-a), 0.35);
   transition: color 0.22s ease,
-  background 0.22s ease,
-  text-shadow 0.22s ease;
+    background 0.22s ease,
+    text-shadow 0.22s ease;
 }
 
-/* 項目間の縦仕切り線 */
 .area-filter-btn+.area-filter-btn::before {
   content: "";
   position: absolute;
@@ -803,11 +675,11 @@
   top: 24%;
   bottom: 24%;
   width: 1px;
-  background: rgba(148, 180, 219, 0.22);
+  background: rgba(var(--rgb-border-sel), 0.22);
   pointer-events: none;
 }
 
-/* 下辺の発光ライン（伸縮アニメーション） */
+/* 下辺の発光ライン */
 .area-filter-btn::after {
   content: "";
   position: absolute;
@@ -824,8 +696,8 @@
 }
 
 .area-filter-btn:not(.is-selected):hover {
-  color: #e4f5ff;
-  background: rgba(101, 185, 216, 0.08);
+  color: var(--c-text-hi);
+  background: rgba(var(--rgb-a), 0.08);
 }
 
 .area-filter-btn:active {
@@ -839,14 +711,14 @@
   scroll-snap-align: start;
 }
 
-/* エリアボタンが3個だけのとき: 幅を倍(1/3)にして横いっぱいに広げる */
+/* 3個だけのとき: 幅を倍(1/3)にして横いっぱいに広げる */
 .area-grid-container.appnav-area-carousel-track .area-filter-btn:first-child:nth-last-child(3),
 .area-grid-container.appnav-area-carousel-track .area-filter-btn:first-child:nth-last-child(3)~.area-filter-btn {
   flex-basis: calc(100% / 3);
   font-size: clamp(15px, 3.2vw, 16px);
 }
 
-/* 選択中(上のランク色・エリアボタンの指定より後ろに置くこと) */
+/* 選択中(ランク色・エリアボタンの指定より後ろに置くこと) */
 .appnav-rank-tab.is-active {
   color: #fff;
   background: linear-gradient(180deg,
@@ -867,9 +739,9 @@
   color: #fff;
   text-shadow: 0 0 8px color-mix(in srgb, var(--rk) 60%, transparent);
   background: linear-gradient(180deg,
-      rgba(6, 16, 36, 0.78) 0%,
-      color-mix(in srgb, var(--rk) 18%, rgba(6, 16, 36, 0.78)) 55%,
-      color-mix(in srgb, var(--rk) 34%, rgba(6, 16, 36, 0.78)) 100%);
+      var(--c-bar-bg) 0%,
+      color-mix(in srgb, var(--rk) 18%, var(--c-bar-bg)) 55%,
+      color-mix(in srgb, var(--rk) 34%, var(--c-bar-bg)) 100%);
 }
 
 .area-filter-btn.is-selected::after {
@@ -877,19 +749,17 @@
   opacity: 1;
 }
 
-/* 5-4. エリアのスクロール領域 */
+/* 6-4. エリアのスクロール領域 */
 .appnav-area-carousel-wrapper {
   position: relative;
   display: flex;
   align-items: center;
-  /* 左右5pxずつ広げて、ボタンの端を Rank タブの端に揃える(選択中の光が切れない余白にもなる) */
   width: calc(100% + 10px);
   margin-inline: -5px;
   --fade-l: 0px;
   --fade-r: 0px;
 }
 
-/* 矢印が出ている側だけ、端をフェード */
 .appnav-area-carousel-wrapper:has(.carousel-arrow-prev:not(.hidden)) {
   --fade-l: 40px;
 }
@@ -924,7 +794,7 @@
   padding: 4px 5px 6px;
 }
 
-/* 5-5. 矢印ボタン */
+/* 6-5. 矢印ボタン */
 .carousel-arrow {
   position: absolute;
   top: 50%;
@@ -932,9 +802,9 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, .55);
-  border: 1px solid rgba(216, 196, 138, .55);
-  color: #d8c48a;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(var(--rgb-line-gold), 0.55);
+  color: var(--c-line-gold);
   font-size: 18px;
   line-height: 1;
   display: flex;
@@ -949,7 +819,7 @@
 .carousel-arrow:hover {
   color: #fff;
   border-color: var(--c-cyan);
-  box-shadow: 0 0 8px rgba(34, 211, 238, .6);
+  box-shadow: 0 0 8px rgba(var(--rgb-glow), 0.6);
 }
 
 .carousel-arrow-prev {
@@ -961,20 +831,20 @@
 }
 
 
-/* 通知音量ポップアップ */
+/* 7. 通知音量ポップアップ */
 .notify-volume-popup {
   display: none;
   position: absolute;
   bottom: calc(100% + 8px);
   right: 8px;
-  background: var(--c-bg-panel, #1e2a38);
+  background: var(--c-popup-bg);
   border: 1px solid var(--c-cyan);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
   z-index: 200;
   box-shadow:
     0 -4px 20px rgba(0, 0, 0, 0.6),
-    0 0 12px rgba(34, 211, 238, 0.3),
+    0 0 12px rgba(var(--rgb-glow), 0.3),
     inset 0 0 12px rgba(20, 50, 70, 0.8);
   align-items: center;
   gap: 8px;
@@ -991,13 +861,13 @@
 
 .js-volume-slider {
   width: 120px;
-  accent-color: var(--c-cyan, #89dceb);
+  accent-color: var(--c-cyan);
   cursor: pointer;
 }
 
 .notify-volume-val {
   font-size: 0.8rem;
-  color: var(--c-text-muted, #888);
+  color: var(--c-text-off);
   min-width: 2em;
   text-align: right;
 }

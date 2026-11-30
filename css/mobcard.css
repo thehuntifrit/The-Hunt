@@ -1,27 +1,12 @@
-/* ============================================================
-   0. 変数
-   ============================================================ */
-:root {
-  --mobcard-top-gap: 0px;
-  --mobcard-map-w: 500px;
-}
-
-
-/* ============================================================
-   1. カード枠
-   ============================================================ */
+/* 1. カード枠 */
 .mobcard-card {
   --mc-from: var(--c-a);
-  --mc-to: #248aec;
+  --mc-to: var(--c-a-to);
+  --win-drop: 0 -6px 24px rgba(0, 0, 0, 0.6);
 
-  background: linear-gradient(180deg, #0D3875 0%, #05142E 100%);
-  border-radius: 4px 4px 0 0;
-  border: 1px solid #9a8a5c;
+  background: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   border-bottom: none;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.7),
-    0 -6px 24px rgba(0, 0, 0, 0.6),
-    inset 0 0 40px rgba(56, 189, 248, 0.05);
   overflow: hidden;
   position: fixed;
   bottom: var(--footer-safe);
@@ -64,17 +49,14 @@
   transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-/* 上端の帯: ランク色の同系色内で変化させる(A=シアン→青 / S=橙→淡い黄 / FATE=紫→フューシャ) */
 .mobcard-card:has(.mobcard-rank[data-rank="S"]) {
   --mc-from: var(--c-s);
-  /* #f59e0b 40% + #fef08a 60% */
-  --mc-to: #facf57;
+  --mc-to: var(--c-s-to);
 }
 
 .mobcard-card:has(.mobcard-rank[data-rank="F"]) {
   --mc-from: var(--c-f);
-  /* #a855f7 40% + #e879f9 60% */
-  --mc-to: #ce6bf8;
+  --mc-to: var(--c-f-to);
 }
 
 .mobcard-card::before {
@@ -89,7 +71,6 @@
   pointer-events: none;
 }
 
-/* 上側2つの角飾り(内側のブラケット)。上端の帯(3px)の下に、左右の余白と同じ4pxあけて置く */
 .mobcard-card::after {
   content: "";
   position: absolute;
@@ -101,10 +82,10 @@
   pointer-events: none;
   opacity: 0.8;
   background:
-    linear-gradient(#d8c48a, #d8c48a) top left / 10px 1px no-repeat,
-    linear-gradient(#d8c48a, #d8c48a) top left / 1px 10px no-repeat,
-    linear-gradient(#d8c48a, #d8c48a) top right / 10px 1px no-repeat,
-    linear-gradient(#d8c48a, #d8c48a) top right / 1px 10px no-repeat;
+    linear-gradient(var(--c-line-gold), var(--c-line-gold)) top left / 10px 1px no-repeat,
+    linear-gradient(var(--c-line-gold), var(--c-line-gold)) top left / 1px 10px no-repeat,
+    linear-gradient(var(--c-line-gold), var(--c-line-gold)) top right / 10px 1px no-repeat,
+    linear-gradient(var(--c-line-gold), var(--c-line-gold)) top right / 1px 10px no-repeat;
 }
 
 .mobcard-inner {
@@ -120,9 +101,9 @@
   overflow: hidden;
 }
 
-/* PC: 右ペインの中に固定(ボトムシートにしない) */
 @media (min-width: 900px) {
   .mobcard-card {
+    --win-drop: 0 8px 28px rgba(0, 0, 0, 0.45);
     position: relative;
     top: auto;
     bottom: auto;
@@ -135,12 +116,8 @@
     max-height: 100%;
     transform: none !important;
     transition: none;
-    border-radius: 3px;
-    border: 1px solid #9a8a5c;
-    box-shadow:
-      0 0 0 1px rgba(0, 0, 0, 0.7),
-      0 8px 28px rgba(0, 0, 0, 0.45),
-      inset 0 0 40px rgba(56, 189, 248, 0.05);
+    border-radius: var(--radius-sm);
+    border-bottom: 1px solid var(--c-frame);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -164,9 +141,7 @@
 }
 
 
-/* ============================================================
-   2. ヘッダー
-   ============================================================ */
+/* 2. ヘッダー */
 .mobcard-header {
   flex-shrink: 0;
   padding: 13px 16px 10px;
@@ -186,7 +161,7 @@
   right: 14px;
   bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, rgba(216, 196, 138, 0.65), rgba(216, 196, 138, 0.08));
+  background: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.65), rgba(var(--rgb-line-gold), 0.08));
 }
 
 .header-top-row {
@@ -194,11 +169,9 @@
   align-items: center;
   gap: 10px;
   margin-bottom: 2px;
-  /* 左右を4pxずつ内側へ寄せる。右はリング(40px)と隙間のぶん広くあける */
   padding: 0 52px 0 4px;
   line-height: 1;
   position: relative;
-  /* ランクとモブ名を2px下げる(レイアウトは動かないので、エリア行との余白が2px狭くなる) */
   top: 2px;
 }
 
@@ -211,17 +184,15 @@
 }
 
 .mobcard-rank {
-  --rk-glow: rgba(34, 211, 238, 0.4);
+  --rk-glow: var(--glow-a);
 
   flex-shrink: 0;
   position: relative;
-  /* モブ名の行とエリア名の行の中間あたりに置く(モブ名は動かさない) */
   top: 10px;
   width: 30px;
   height: 30px;
-  /* 箱は30pxに大きくしつつ、行の高さは従来の26pxぶんのままにする */
   margin: -2px 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -238,14 +209,14 @@
 }
 
 .mobcard-rank[data-rank="S"] {
-  --rk-glow: rgba(245, 158, 11, 0.4);
+  --rk-glow: var(--glow-s);
   background-color: var(--c-s-dark);
   color: var(--c-s);
   border-color: var(--c-s);
 }
 
 .mobcard-rank[data-rank="F"] {
-  --rk-glow: rgba(168, 85, 247, 0.4);
+  --rk-glow: var(--glow-f);
   background-color: var(--c-f-dark);
   color: var(--c-f);
   border-color: var(--c-f);
@@ -268,7 +239,6 @@
   gap: 4px;
 }
 
-/* モブ名の文字部分: はみ出したら末尾を「…」にする(インスタンスバッジは縮めない) */
 .mobcard-name .name-text {
   min-width: 0;
   overflow: hidden;
@@ -276,13 +246,11 @@
   white-space: nowrap;
 }
 
-/* 2行目: エリア情報 + % */
 .header-mid-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  /* エリア名をモブ名の下から始める(寄せ4px + ランク30px + 隙間8px) */
   padding-left: 42px;
   padding-right: 52px;
   margin-bottom: 0;
@@ -316,7 +284,7 @@
   line-height: 1;
 }
 
-/* 経過%のリング: タイトル帯の右端に、上下中央で置く(基本の形は moblist.css の「6. 経過%」) */
+/* 経過%のリング(基本の形は layout.css) */
 .percent {
   --ring-size: 40px;
   --ring-w: 4px;
@@ -347,9 +315,7 @@
 }
 
 
-/* ============================================================
-   3. 内容領域(スクロール)
-   ============================================================ */
+/* 3. 内容領域 */
 .mobcard-content {
   flex: 1 1 auto;
   overflow-y: auto;
@@ -366,7 +332,7 @@
   min-width: 0;
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: rgba(216, 196, 138, 0.35) transparent;
+  scrollbar-color: rgba(var(--rgb-line-gold), 0.35) transparent;
 }
 
 @media (min-width: 900px) {
@@ -384,8 +350,8 @@
 }
 
 .mobcard-content::-webkit-scrollbar-thumb {
-  background: rgba(216, 196, 138, 0.35);
-  border-radius: 2px;
+  background: rgba(var(--rgb-line-gold), 0.35);
+  border-radius: var(--radius-xs);
 }
 
 .mobcard-section {
@@ -406,22 +372,12 @@
   margin-top: 2px;
   margin-bottom: 7px;
   padding-bottom: 5px;
-  background: linear-gradient(90deg, rgba(216, 196, 138, 0.5), rgba(216, 196, 138, 0.05)) bottom / 100% 1px no-repeat;
+  background: var(--grad-underline) bottom / 100% 1px no-repeat;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
   line-height: 1;
-}
-
-.mobcard-section-label::before {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  transform: rotate(45deg);
-  background: var(--c-cyan);
-  box-shadow: 0 0 6px rgba(34, 211, 238, 0.7);
 }
 
 .map-update-time {
@@ -441,27 +397,15 @@
 }
 
 
-/* ============================================================
-   4. メモ
-   ============================================================ */
+/* 4. メモ */
 .mobcard-memo-box {
   display: flex;
   align-items: center;
   gap: 0px;
-  background: rgba(5, 16, 36, 0.65);
-  border: 1px solid rgba(216, 196, 138, 0.35);
-  border-radius: 2px;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   min-height: 30px;
   width: 100%;
   box-sizing: border-box;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.mobcard-memo-box:focus-within {
-  border-color: var(--c-cyan);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55), 0 0 8px rgba(34, 211, 238, 0.3);
 }
 
 .mobcard-memo-prefix-area {
@@ -484,7 +428,7 @@
 .mobcard-memo-separator {
   width: 1px;
   height: 20px;
-  background-color: rgba(216, 196, 138, 0.4);
+  background-color: rgba(var(--rgb-line-gold), 0.4);
   display: block;
 }
 
@@ -525,9 +469,7 @@
 }
 
 
-/* ============================================================
-   5. 時刻グリッドと出現条件
-   ============================================================ */
+/* 5. 時刻グリッドと出現条件 */
 .mobcard-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -538,9 +480,9 @@
 }
 
 .mobcard-info-item {
-  background: linear-gradient(180deg, rgba(13, 56, 117, 0.85), rgba(5, 20, 46, 0.95));
-  border: 1px solid rgba(216, 196, 138, 0.3);
-  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(var(--rgb-win-from), 0.85), rgba(var(--rgb-win-to), 0.95));
+  border: 1px solid rgba(var(--rgb-line-gold), 0.3);
+  border-radius: var(--radius-xs);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: 4px 7px;
   display: flex;
@@ -586,13 +528,12 @@
   min-width: 0;
 }
 
-/* データがないときの「--/-- --:--」: 字間を少し広げて時刻の幅に近づけ、色は薄くする */
 .mobcard-value.is-empty {
   letter-spacing: 0.12em;
   color: var(--c-text-off);
 }
 
-/* 次回出現のマスは金色が !important で指定されているので、同じく !important で上書きする */
+/* 次回出現のマスは金色が !important なので、同じく !important で上書きする */
 .mobcard-highlight .mobcard-value.is-empty {
   color: var(--c-text-off) !important;
 }
@@ -612,7 +553,6 @@
   font-size: 13px;
 }
 
-/* PC: 文字サイズはスマホと共通。余白と字間だけ変える */
 @media (min-width: 900px) {
   .mobcard-info-item {
     padding: 4px 8px;
@@ -623,7 +563,6 @@
     letter-spacing: 0.08em;
   }
 
-  /* 追加: 4種の時刻のPC用フォントサイズ */
   .mobcard-grid .mobcard-value {
     font-size: 18px;
   }
@@ -637,13 +576,12 @@
   letter-spacing: 0.18em;
 }
 
-/* 次回出現: 金枠と金色の文字で強調 */
 .mobcard-info-item.mobcard-highlight {
-  border-color: rgba(216, 196, 138, 0.75);
+  border-color: rgba(var(--rgb-line-gold), 0.75);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 14px rgba(216, 196, 138, 0.12),
-    0 0 6px rgba(216, 196, 138, 0.2);
+    inset 0 0 14px rgba(var(--rgb-line-gold), 0.12),
+    0 0 6px rgba(var(--rgb-line-gold), 0.2);
 }
 
 .mobcard-highlight .mobcard-value,
@@ -651,17 +589,12 @@
   color: var(--c-gold) !important;
 }
 
-/* 出現条件のテキストボックス */
 .condition-section .condition-text,
 .condition-text {
   font-size: 13px;
-  color: #e8e9eb;
+  color: var(--c-text-sel);
   line-height: 1.5;
   padding: 4px 9px;
-  background: rgba(5, 16, 36, 0.65);
-  border: 1px solid rgba(216, 196, 138, 0.28);
-  border-radius: 2px;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
   white-space: pre-wrap;
   word-break: break-word;
   width: 100%;
@@ -669,16 +602,14 @@
 }
 
 
-/* ============================================================
-   6. 下部ボタン(REPORT / CLOSE)
-   ============================================================ */
+/* 6. 下部ボタン(REPORT / CLOSE) */
 .mobcard-mobile-actions {
   flex-shrink: 0;
   display: flex;
   gap: 0;
   padding: 0;
-  border-top: 1px solid rgba(216, 196, 138, 0.5);
-  background-color: rgba(5, 16, 36, 0.65);
+  border-top: 1px solid rgba(var(--rgb-line-gold), 0.5);
+  background-color: var(--c-inset-bg);
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;
@@ -697,13 +628,13 @@
   font-weight: 700;
   cursor: pointer;
   border: none;
-  border-right: 1px solid rgba(216, 196, 138, 0.5);
+  border-right: 1px solid rgba(var(--rgb-line-gold), 0.5);
   outline: none;
   -webkit-tap-highlight-color: transparent;
   background-color: var(--c-cyan);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+  background-image: var(--grad-gloss);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  color: #000;
+  color: var(--c-on-accent);
   letter-spacing: 0.16em;
   padding-left: 0.16em;
   transition: opacity 0.15s, box-shadow 0.15s;
@@ -711,7 +642,7 @@
 
 .mobcard-mobile-actions .bottom-report-btn:hover,
 .mobcard-mobile-actions .moblist-report-btn:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(34, 211, 238, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(var(--rgb-glow), 0.55);
 }
 
 .mobcard-mobile-actions .bottom-report-btn:active,
@@ -737,7 +668,7 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.1em;
-  color: #d8c48a;
+  color: var(--c-line-gold);
   border: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -747,7 +678,7 @@
 
 .mobcard-close-btn:hover {
   color: #fff;
-  background-color: rgba(34, 211, 238, 0.12);
+  background-color: rgba(var(--rgb-glow), 0.12);
 }
 
 .mobcard-close-btn:active {
@@ -755,11 +686,9 @@
 }
 
 
-/* ============================================================
-   7. 出現マップ
-   ============================================================ */
+/* 7. 出現マップ */
 .map-container {
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   overflow: hidden;
   background-color: var(--c-bg);
   position: relative;
@@ -770,7 +699,7 @@
 
 .map-container:not(.magnifier-clone) {
   box-shadow:
-    0 0 0 1px rgba(216, 196, 138, 0.5),
+    0 0 0 1px rgba(var(--rgb-line-gold), 0.5),
     0 0 0 2px rgba(0, 0, 0, 0.6);
 }
 
@@ -834,9 +763,7 @@
 }
 
 
-/* ============================================================
-   8. スポーンポイント
-   ============================================================ */
+/* 8. スポーンポイント */
 .spawn-point {
   position: absolute;
   left: var(--point-x);
@@ -869,12 +796,12 @@
   bottom: calc(100% + 1px);
   right: calc(100% + 1px);
   background-color: rgba(10, 18, 32, 0.92);
-  color: #f0f4f8;
+  color: var(--c-text-hi);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 400;
   padding: 1px 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--c-border);
   white-space: nowrap;
   pointer-events: none;
@@ -897,50 +824,47 @@
   opacity: 1;
 }
 
-/* 点の色 */
 .color-b1 {
-  background-color: #4494f7;
+  background-color: var(--c-pt-b1);
   border: 2px solid #ffffff;
 }
 
 .color-b2 {
-  background-color: #fd5c5c;
+  background-color: var(--c-pt-b2);
   border: 2px solid #ffffff;
 }
 
 .color-b1-culled {
   background-color: #ffffff;
-  border: 2px solid #4494f7;
+  border: 2px solid var(--c-pt-b1);
 }
 
 .color-b2-culled {
   background-color: #ffffff;
-  border: 2px solid #fd5c5c;
+  border: 2px solid var(--c-pt-b2);
 }
 
 .color-lastone {
-  background-color: #34d399;
+  background-color: var(--c-pt-last);
   border: 2px solid #ffffff;
 }
 
 .color-b1-only {
   background-color: #ffffff;
-  border: 2px solid #4494f7;
+  border: 2px solid var(--c-pt-b1);
   width: 10px;
   height: 10px;
 }
 
 .color-b2-only {
   background-color: #ffffff;
-  border: 2px solid #fd5c5c;
+  border: 2px solid var(--c-pt-b2);
   width: 10px;
   height: 10px;
 }
 
 
-/* ============================================================
-   9. 拡大鏡
-   ============================================================ */
+/* 9. 拡大鏡 */
 .map-magnifier {
   position: fixed;
   top: 0;
@@ -952,7 +876,7 @@
   border: 4px solid var(--c-cyan);
   border-radius: 9999px;
   overflow: hidden;
-  background-color: #050d18;
+  background-color: var(--c-bg);
   pointer-events: none;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
 }
@@ -968,7 +892,6 @@
   height: var(--map-h);
 }
 
-/* 拡大鏡の中に入れるマップのコピー */
 .magnifier-clone {
   width: var(--map-w, 100%) !important;
   height: var(--map-h, 100%) !important;
@@ -977,13 +900,11 @@
   box-shadow: none;
 }
 
-/* 拡大鏡の起動中: マップ上ではカーソルを消す */
 html body.magnifier-active .map-container,
 html body.magnifier-active .map-container * {
   cursor: none;
 }
 
-/* 起動中は、背面マップ上のホバー・ポインターイベントを完全に遮断 */
 body.magnifier-active .map-container:not(.magnifier-clone),
 body.magnifier-active .map-container:not(.magnifier-clone) *,
 body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point {
@@ -1005,7 +926,6 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point[data-too
   visibility: hidden !important;
 }
 
-/* 拡大鏡内のコピーは操作対象にしない */
 .magnifier-clone,
 .magnifier-clone * {
   pointer-events: none !important;
