@@ -669,14 +669,19 @@ export function getMaintenanceRepop(mob: Mob, lastKill: number, maintenance: any
   }
 
   const maintenanceStart = (parseDate(maint?.start)?.getTime() ?? 0) / 1000;
+  const isRankF = mob.rank === "F";
+  let serverUp = (parseDate(maint?.serverUp || maint?.end)?.getTime() ?? 0) / 1000;
 
-  if (nowSec && nowSec >= maintenanceStart && nowSec < (maintenanceStart + 1800)) {
+  // メンテ開始後30分の猶予中は、サーバーが止まっていない扱いにする。
+  // serverUp を開始時刻に丸めず、前回の起動時刻のまま計算する
+  const inGrace = nowSec >= maintenanceStart && nowSec < (maintenanceStart + 1800);
+
+  // 今回の起動時刻がすでに入っている場合は、前回の値が分からないので従来どおり
+  if (inGrace && serverUp > maintenanceStart) {
     return { minRepop: lastKill + repopSec, maxRepop: lastKill + maxSec, appliedFactor: 1 };
   }
 
-  const isRankF = mob.rank === "F";
-  let serverUp = (parseDate(maint?.serverUp || maint?.end)?.getTime() ?? 0) / 1000;
-  if (nowSec >= maintenanceStart && serverUp <= maintenanceStart) {
+  if (nowSec >= maintenanceStart && !inGrace && serverUp <= maintenanceStart) {
     serverUp = maintenanceStart;
   }
 

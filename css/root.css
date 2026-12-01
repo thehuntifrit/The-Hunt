@@ -73,6 +73,7 @@
   --layout-w: 1024px;
   --chrome-overhang: 40px;
   --chrome-w: calc(var(--layout-w) + var(--chrome-overhang) * 2);
+  --colon-lift: 0.06em;
 
   /* list row */
   --row-h: 40px;
@@ -433,6 +434,11 @@ textarea {
 
 .max-w-none {
   max-width: none;
+}
+
+.clock-colon {
+  position: relative;
+  top: calc(var(--colon-lift) * -1);
 }
 
 .u-msg {
