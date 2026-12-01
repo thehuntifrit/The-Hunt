@@ -336,6 +336,17 @@ function scheduleHeaderClock(): void {
   }, delay);
 }
 
+function setClockText(el: Element, str: string): void {
+  if (el.textContent === str) return;
+  el.textContent = "";
+  const [a, b] = str.split(":");
+  el.append(a);
+  const colon = document.createElement("span");
+  colon.className = "clock-colon";
+  colon.textContent = ":";
+  el.append(colon, b);
+}
+
 export function updateHeaderTime(): void {
   if (document.visibilityState === 'hidden') return;
 
@@ -361,8 +372,8 @@ export function updateHeaderTime(): void {
     };
   }
 
-  headerClocks.lt.forEach(el => { if (el.textContent !== ltStr) el.textContent = ltStr; });
-  headerClocks.et.forEach(el => { if (el.textContent !== etStr) el.textContent = etStr; });
+  headerClocks.lt.forEach(el => setClockText(el, ltStr));
+  headerClocks.et.forEach(el => setClockText(el, etStr));
   headerClocks.moon.forEach(el => {
     if (el.textContent !== moon.icon) el.textContent = moon.icon;
     const label = `月齢: ${moon.fullName}`;

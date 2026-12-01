@@ -26,9 +26,19 @@ const formatOrPlaceholder = (val: any): string => val ? formatMMDDHHmmss(val) : 
 // 秒なし版(最短POP・最大POP・前回討伐用)。末尾の ":ss" を落とす
 const formatOrPlaceholderNoSec = (val: any): string =>
   val ? formatMMDDHHmmss(val).replace(/:\d{2}$/, "") : EMPTY_DATETIME_NOSEC_TEXT;
-// 末尾の秒(ss)だけを span で包む。CSS 側で文字を小さくする
+// 時刻の「:」を span で包む。CSS 側で1pxだけ上げる
+const colonRaw = (text: string): string =>
+  text.replace(/:/g, '<span class="clock-colon">:</span>');
+// 中身全体を1つの span で包む(Flex の要素を1つに保つ)
+const colonHtml = (text: string): string => `<span>${colonRaw(text)}</span>`;
+// 末尾の「:秒」を小さい文字の span で包む(コロンも秒と同じサイズで、同じく1px上げる)
 const withSmallSec = (text: string): string =>
-  text.replace(/:(\d{2})$/, ':<span class="mobcard-sec">$1</span>');
+  `<span>${text.replace(/^(.*):(\d{2})$/, (_m, head: string, ss: string) =>
+    `${colonRaw(head)}<span class="mobcard-sec"><span class="clock-colon">:</span>${ss}</span>`)}</span>`;
+// 同じ内容のときは書き換えない
+const setHtml = (el: HTMLElement, html: string): void => {
+  if (el.innerHTML !== html) el.innerHTML = html;
+};
 
 const ESCAPE_MAP: Record<string, string> = {
   '&': '&amp;',
@@ -461,10 +471,10 @@ export function renderMobCard(mob: Mob): HTMLElement {
 
   updateEl(card, '.mobcard-rank', { textContent: rank }, { rank });
 
-  updateEl(card, '[data-min-repop]', { textContent: formatOrPlaceholderNoSec(minRepop) });
-  updateEl(card, '[data-max-repop]', { textContent: formatOrPlaceholderNoSec(maxRepop) });
-  updateEl(card, '[data-next-possible]', { innerHTML: nextConditionSpawnDate ? withSmallSec(formatOrPlaceholder(nextConditionSpawnDate)) : EMPTY_DATETIME_NOSEC_TEXT });
-  updateEl(card, '[data-last-kill]', { textContent: formatOrPlaceholderNoSec(mob.last_kill_time) });
+  updateEl(card, '[data-min-repop]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(minRepop)) });
+  updateEl(card, '[data-max-repop]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(maxRepop)) });
+  updateEl(card, '[data-next-possible]', { innerHTML: nextConditionSpawnDate ? withSmallSec(formatOrPlaceholder(nextConditionSpawnDate)) : colonHtml(EMPTY_DATETIME_NOSEC_TEXT) });
+  updateEl(card, '[data-last-kill]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(mob.last_kill_time)) });
 
   updateEl(card, '.condition-text', { innerHTML: processText(mob.condition || "特別な出現条件はありません。") });
 
@@ -644,29 +654,27 @@ export function updateExpandablePanel(card: HTMLElement, mob: Mob): void {
   const elNext = getEl(card, "[data-next-possible]", "nextPossible");
   const elLast = getEl(card, "[data-last-kill]", "lastKill");
 
-  if (elMin) elMin.textContent = formatOrPlaceholderNoSec(minRepop);
-  if (elMax) elMax.textContent = formatOrPlaceholderNoSec(maxRepop);
+  if (elMin) setHtml(elMin, colonHtml(formatOrPlaceholderNoSec(minRepop)));
+  if (elMax) setHtml(elMax, colonHtml(formatOrPlaceholderNoSec(maxRepop)));
 
   if (elNext && mob.repopInfo) {
     if (mob.repopInfo.nextConditionSpawnDate) {
-      const html = withSmallSec(formatMMDDHHmmss(mob.repopInfo.nextConditionSpawnDate));
-      if (elNext.innerHTML !== html) elNext.innerHTML = html;
+      setHtml(elNext, withSmallSec(formatMMDDHHmmss(mob.repopInfo.nextConditionSpawnDate)));
       elNext.classList.add('text-yellow');
       elNext.classList.remove('text-secondary');
     } else {
-      if (elNext.textContent !== EMPTY_DATETIME_NOSEC_TEXT) elNext.textContent = EMPTY_DATETIME_NOSEC_TEXT;
+      setHtml(elNext, colonHtml(EMPTY_DATETIME_NOSEC_TEXT));
       elNext.classList.remove('text-yellow');
       elNext.classList.add('text-secondary');
     }
   }
 
-  if (elLast) {
-    const val = formatOrPlaceholderNoSec(mob.last_kill_time);
-    if (elLast.textContent !== val) elLast.textContent = val;
-  }
-  [elMin, elMax, elNext, elLast].forEach(el => {
-    if (el) el.classList.toggle('is-empty', el.textContent === EMPTY_DATETIME_TEXT || el.textContent === EMPTY_DATETIME_NOSEC_TEXT);
-  });
+  if (elLast) setHtml(elLast, colonHtml(formatOrPlaceholderNoSec(mob.last_kill_time)));
+
+  elMin?.classList.toggle('is-empty', !minRepop);
+  elMax?.classList.toggle('is-empty', !maxRepop);
+  elNext?.classList.toggle('is-empty', !mob.repopInfo?.nextConditionSpawnDate);
+  elLast?.classList.toggle('is-empty', !mob.last_kill_time);
 
   const elMemoInput = getEl(card, ".mobcard-memo-input", "memoInput") as (HTMLInputElement | HTMLTextAreaElement) | null;
   if (elMemoInput) {
@@ -852,8 +860,8 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
         });
       }
       timeEl.innerHTML = latest > 0
-        ? `<span class="map-update-label">更新：</span>${formatMMDDHHmm(latest)}`
-        : `<span class="map-update-label">更新：</span>--/-- --:--`;
+        ? `<span class="map-update-label">更新：</span>${colonRaw(formatMMDDHHmm(latest))}`
+        : `<span class="map-update-label">更新：</span>${colonRaw("--/-- --:--")}`;
     }
 
     const myId = getState().lodestoneId || "";
