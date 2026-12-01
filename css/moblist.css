@@ -67,6 +67,8 @@
   letter-spacing: 0.8px;
   white-space: nowrap;
   line-height: 1;
+  position: relative;
+  top: 1px;
 }
 
 .status-group-count {
@@ -78,6 +80,8 @@
   margin-left: 2px;
   margin-right: auto;
   line-height: 1;
+  position: relative;
+  top: 0.5px;
 }
 
 .status-group-count::before {
@@ -161,6 +165,8 @@
   background: currentColor;
   -webkit-mask: var(--group-icon) center / contain no-repeat;
   mask: var(--group-icon) center / contain no-repeat;
+  position: relative;
+  top: -1px;
 }
 
 .status-group-separator[data-group-key="MAX_OVER"] {
