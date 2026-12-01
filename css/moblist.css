@@ -452,7 +452,7 @@
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 500;
-  color: var(--c-text-lo);
+  color: var(--c-text-mid);
   font-variant-numeric: proportional-nums;
   white-space: nowrap;
   display: inline-flex;
@@ -476,7 +476,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  position: relative;
+  left: 4px;
+  top: 0.2px;
+  font-size: 12px;
   line-height: 1;
   background: transparent;
   border: none;
@@ -527,6 +530,10 @@
   color: var(--c-text-lo);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.moblist-item .mobcard-timer-num {
+  color: var(--c-text-mid);
 }
 
 .mobcard-timer-unit {

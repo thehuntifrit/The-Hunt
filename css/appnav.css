@@ -252,6 +252,7 @@
   font-weight: 700;
   line-height: 16px;
   color: var(--c-cyan);
+  text-shadow: 0 0 8px rgba(var(--rgb-glow), 0.35), 0 1px 2px rgba(0, 0, 0, 0.8);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 0;

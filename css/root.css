@@ -27,7 +27,7 @@
 
   /* text */
   --c-text-hi: #e4f5ff;
-  --c-text-mid: #B8CCDF;
+  --c-text-mid: #b7cadb;
   --c-text-lo: #8BA3BF;
   --c-text-sel: #E8F0F8;
   --c-text-off: #6B839E;
@@ -51,7 +51,7 @@
   --c-offline-text: #f87171;
   --c-error: #ef4444;
   --c-gold: #E2B85C;
-  --c-cyan: #3eafd8;
+  --c-cyan: #20c3ff;
   --c-emerald: #10b981;
 
   /* toast */

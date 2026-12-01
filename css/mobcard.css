@@ -489,7 +489,7 @@
   flex-direction: row;
   align-items: baseline;
   justify-content: flex-start;
-  gap: 2px;
+  gap: 0px;
   min-height: auto;
   line-height: 1;
   min-width: 0;
@@ -517,7 +517,7 @@
 .mobcard-value {
   font-family: var(--font-mono);
   font-size: 16px;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--c-text-hi);
   line-height: 1;
   text-align: left;
@@ -540,7 +540,7 @@
 
 .mobcard-value .mobcard-timer-num {
   font-size: 16px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1;
 }
 
@@ -556,7 +556,7 @@
 @media (min-width: 900px) {
   .mobcard-info-item {
     padding: 4px 8px;
-    gap: 4px;
+    gap: 2px;
   }
 
   .mobcard-label {
@@ -573,7 +573,7 @@
 }
 
 .mobcard-grid .mobcard-value.is-empty {
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
 }
 
 .mobcard-info-item.mobcard-highlight {
