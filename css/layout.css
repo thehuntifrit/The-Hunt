@@ -478,6 +478,10 @@ body {
   margin-inline-end: 6px;
 }
 
+.mobile-clock-val .clock-colon {
+  top: -1px;
+}
+
 .mobile-clock-moon-wrap {
   position: relative;
   display: inline-flex;
