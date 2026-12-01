@@ -554,11 +554,15 @@
 }
 
 .mobcard-value .clock-colon {
-  top: -1px;
+  top: -0.9px;
 }
 
 .mobcard-value .mobcard-sec .clock-colon {
-  top: -1px;
+  top: -0.7px;
+}
+
+.map-update-time .clock-colon {
+  top: -0.8px;
 }
 
 @media (min-width: 900px) {
@@ -577,6 +581,14 @@
 
   .mobcard-grid .mobcard-value .mobcard-sec {
     font-size: 15px;
+  }
+
+  .mobcard-grid .mobcard-value .clock-colon {
+    top: -1px;
+  }
+
+  .mobcard-grid .mobcard-value .mobcard-sec .clock-colon {
+    top: -0.8px;
   }
 }
 
