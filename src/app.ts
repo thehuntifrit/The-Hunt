@@ -120,6 +120,7 @@ async function initApp(): Promise<void> {
 interface MaintStatus {
   is_active: boolean;
   scheduled: boolean;
+  ended?: boolean;
   start_time?: string;
   end_time?: string;
   message: string;
@@ -158,6 +159,8 @@ function getMaintenanceStatus(): MaintStatus {
       status.is_active = true;
     } else if (now < start) {
       status.scheduled = true;
+    } else {
+      status.ended = true;
     }
   }
 
@@ -173,7 +176,7 @@ export function renderMaintenanceStatus(): void {
 
   let hasMaintenance = false;
 
-  if (maintenance && (maintenance.is_active || maintenance.scheduled)) {
+  if (maintenance && (maintenance.is_active || maintenance.scheduled || maintenance.ended)) {
     hasMaintenance = true;
   }
 
@@ -777,7 +780,7 @@ function renderDetailPane(): void {
 }
 
 // カードの開閉専用。並び順は変わらないので、詳細ペインの描き直しだけを行う。
-function showDetailOnly(): void {
+export function showDetailOnly(): void {
   if (!getState().initialLoadComplete) return;
   renderDetailPane();
   updateVisibleDetailCard(getMobMap());

@@ -83,14 +83,14 @@
 
   /* z-index */
   --z-sidebar: 50;
-  --z-card-mob: 60;
-  --z-magnifier: 88;
-  --z-header: 90;
-  --z-footer: 90;
-  --z-modal-bd: 95;
-  --z-modal: 100;
-  --z-toast: 105;
-  --z-loading: 110;
+  --z-header: 60;
+  --z-footer: 60;
+  --z-card-mob: 70;
+  --z-magnifier: 75;
+  --z-modal-bd: 80;
+  --z-modal: 85;
+  --z-toast: 90;
+  --z-loading: 100;
 
   /* typography */
   --font-ui: 'Inter', sans-serif;

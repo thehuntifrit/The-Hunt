@@ -1,5 +1,5 @@
-import { getState, setFilter, EXPANSION_MAP, setNotificationEnabled, setNotificationVolume, safeJsonParse, RANKS, CONFIG, DOM, handleAppError, setTelopRead, mobAliasMap } from "./dataManager";
-import { filterAndRender } from "./app";
+import { getState, setFilter, EXPANSION_MAP, setNotificationEnabled, setNotificationVolume, safeJsonParse, RANKS, CONFIG, DOM, handleAppError, setTelopRead, mobAliasMap, setOpenMobCardNo } from "./dataManager";
+import { filterAndRender, showDetailOnly } from "./app";
 import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
 import { now as serverNow } from "./servertime";
@@ -130,9 +130,18 @@ function applyRankPanelMode(): void {
     }
 }
 
+// モバイルでは、フィルター・検索を開くときにモブカードを閉じる(開いたままだと重なって使えないため)
+function closeMobCardOnMobile(): void {
+    if (desktopMq.matches) return;
+    if (getState().openMobCardNo === null) return;
+    setOpenMobCardNo(null);
+    showDetailOnly();
+}
+
 function openRankPanel(): void {
     isRankOpen = true;
     saveState("rankOpen", true);
+    closeMobCardOnMobile();
     applyRankPanelMode();
     setActiveNavItem(currentPanel || "home");
 }
@@ -245,6 +254,7 @@ function applySearchPanelMode(): void {
 export function openSearchPanel(): void {
     isSearchOpen = true;
     if (desktopMq.matches) saveState("searchOpen", true);
+    closeMobCardOnMobile();
     applySearchPanelMode();
     setActiveNavItem(currentPanel || "home");
 }
