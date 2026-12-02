@@ -318,8 +318,8 @@
 
 @media (max-width: 899px) {
   .appnav-panel.is-docked {
-    border-left: none;
-    border-right: none;
+    left: 4px;
+    width: calc(100% - 8px);
   }
 }
 
@@ -384,20 +384,6 @@
 
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner {
   display: block;
-}
-
-/* モバイルのドック: 画面端で切れないよう、左右のひし形を内側へ */
-@media (max-width: 899px) {
-
-  .appnav-panel.is-docked .ff-corner.tl,
-  .appnav-panel.is-docked .ff-corner.bl {
-    left: 2px;
-  }
-
-  .appnav-panel.is-docked .ff-corner.tr,
-  .appnav-panel.is-docked .ff-corner.br {
-    right: 2px;
-  }
 }
 
 
