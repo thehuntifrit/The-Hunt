@@ -174,82 +174,85 @@
         </div>
 
         <div id="report-modal" class="app-backdrop hidden report-modal-backdrop">
-            <div class="modal-content-base">
+            <div class="modal-content-base" role="dialog" aria-modal="true" aria-labelledby="modal-mob-name">
+                <button type="button" id="report-close" class="modal-close-btn" aria-label="閉じる">✕</button>
                 <p id="modal-mob-name" class="modal-mob-name"></p>
 
                 <form id="report-form" data-mob-no="">
-                    <div class="u-mb-14">
-                        <label for="report-datetime" class="u-block u-text-sm font-medium text-gray-400 u-mb-2">討伐日時
-                            (JST)</label>
+                    <div class="report-field-group">
+                        <label for="report-datetime" class="report-field-label">討伐日時 (JST)</label>
                         <input type="datetime-local" id="report-datetime" name="kill-time" required
-                            class="modal-input-field" lang="en" inputmode="numeric" autocomplete="off">
+                            class="modal-input-field report-datetime-input" lang="en" inputmode="numeric"
+                            autocomplete="off">
                     </div>
 
-                    <div id="modal-status" class="modal-error-display"></div>
+                    <div class="report-force-row">
+                        <input type="checkbox" id="report-force-submit" name="force-submit" class="modal-checkbox">
+                        <label for="report-force-submit" class="select-none">修正する</label>
+                    </div>
 
-                    <div class="u-flex u-justify-between u-items-center u-mt-21">
-                        <div class="u-flex u-items-center u-gap-2">
-                            <input type="checkbox" id="report-force-submit" name="force-submit" class="modal-checkbox">
-                            <label for="report-force-submit" class="u-text-sm text-gray-300 select-none">修正する</label>
-                        </div>
-                        <div class="u-flex u-gap-2">
-                            <button type="button" id="cancel-report" class="btn-secondary">キャンセル</button>
-                            <button type="submit" class="btn-primary-cyan">送信</button>
-                        </div>
+                    <div id="modal-status" class="modal-error-display" role="status" aria-live="polite"></div>
+
+                    <div class="report-modal-actions">
+                        <button type="button" id="cancel-report" class="btn-secondary">キャンセル</button>
+                        <button type="submit" class="btn-primary-cyan">送信</button>
                     </div>
                 </form>
             </div>
         </div>
 
         <div id="auth-modal" class="app-backdrop hidden auth-modal-backdrop">
-            <div class="modal-content-base">
+            <div class="modal-content-base" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+                <button type="button" id="auth-close" class="modal-close-btn" aria-label="閉じる">✕</button>
 
-                <h2 class="text-glow u-text-18 u-font-700 u-mb-14 u-text-gold">ユーザー認証
-                    (キャラクター登録)</h2>
-                <div class="modal-auth-description">
-                    <p>Lodestoneキャラクターとの紐付けが必要です。</p>
+                <h2 id="auth-modal-title">ユーザー認証<span class="auth-modal-subtitle">（キャラクター登録）</span></h2>
+                <p class="modal-auth-description">Lodestoneキャラクターとの紐付けが必要です。</p>
 
-                    <div class="modal-auth-box">
-                        <div>
-                            <div class="u-block text-xs font-semibold text-gray-500 uppercase u-mb-2">Step 1:
-                                検証コードをコピー</div>
-                            <div class="u-flex u-gap-2">
-                                <code id="auth-v-code" class="auth-code-display">----</code>
-                                <button id="auth-copy-code" class="btn-copy">Copy</button>
-                            </div>
+                <div class="auth-steps">
+                    <section class="auth-step-card">
+                        <div class="auth-step-header">
+                            <span class="auth-step-badge">STEP 1</span>
+                            <h3 class="auth-step-title">検証コードをコピー</h3>
                         </div>
-
-                        <div>
-                            <div class="u-block text-xs font-semibold text-gray-500 uppercase u-mb-2">Step 2:
-                                Lodestoneプロフィールに貼り付け</div>
-                            <div class="u-text-sm text-gray-300 space-y-2 leading-relaxed">
-                                <p>自己紹介欄に認証コードを貼り付けて保存</p>
-                                <a href="https://jp.finalfantasyxiv.com/lodestone/my/setting/profile/" target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="text-cyan-400 underline u-inline-flex u-items-center gap-1 u-font-bold">
-                                    プロフィール編集画面を開く 🔗
-                                </a>
-                                <div class="modal-auth-note">
-                                    <p>※Lodestoneのログイン必須</p>
-                                    <p>編集画面で認証コードを入力し、「確認」→「設定」を押して保存後、「自己紹介を確認する」を押してください</p>
-                                </div>
-                            </div>
+                        <div class="auth-code-row">
+                            <code id="auth-v-code" class="auth-code-display">----</code>
+                            <button type="button" id="auth-copy-code" class="btn-copy">Copy</button>
                         </div>
+                    </section>
 
-                        <div>
-                            <label for="auth-lodestone-id"
-                                class="u-block text-xs font-semibold text-gray-500 uppercase u-mb-2">Step 3:
-                                認証コードが正しく表示されるか確認し、開いているキャラクターページのURL、もしくはURL末尾の数字をコピーして貼り付け</label>
-                            <input type="text" id="auth-lodestone-id" name="lodestone-id" maxlength="200"
-                                aria-label="LodestoneキャラクターページのURL、またはキャラクターIDを入力" class="modal-input-field">
+                    <section class="auth-step-card">
+                        <div class="auth-step-header">
+                            <span class="auth-step-badge">STEP 2</span>
+                            <h3 class="auth-step-title">Lodestoneプロフィールに貼り付け</h3>
                         </div>
-                    </div>
+                        <p class="auth-step-text">自己紹介欄に認証コードを貼り付けて保存してください。</p>
+                        <a href="https://jp.finalfantasyxiv.com/lodestone/my/setting/profile/" target="_blank"
+                            rel="noopener noreferrer" class="auth-profile-link">
+                            プロフィール編集画面を開く <span aria-hidden="true">↗</span>
+                        </a>
+                        <div class="modal-auth-note">
+                            <p>※Lodestoneのログインが必要です</p>
+                            <p>編集画面で認証コードを入力し、「確認」→「設定」を押して保存後、「自己紹介を確認する」を押してください。</p>
+                        </div>
+                    </section>
+
+                    <section class="auth-step-card">
+                        <div class="auth-step-header">
+                            <span class="auth-step-badge">STEP 3</span>
+                            <h3 class="auth-step-title">キャラクターページを確認して入力</h3>
+                        </div>
+                        <label for="auth-lodestone-id" class="auth-step-text auth-step-label">
+                            認証コードが正しく表示されるか確認し、開いているキャラクターページのURL、またはURL末尾の数字をコピーして貼り付けてください。
+                        </label>
+                        <input type="text" id="auth-lodestone-id" name="lodestone-id" maxlength="200"
+                            placeholder="キャラクターページのURL または ID (数字)" aria-label="LodestoneキャラクターページのURL、またはキャラクターIDを入力"
+                            class="modal-input-field auth-id-input">
+                    </section>
                 </div>
 
-                <div id="auth-modal-status" class="u-text-sm text-center min-h-[18px] u-mb-14">
-                </div>
+                <div id="auth-modal-status" class="auth-modal-status" role="status" aria-live="polite"></div>
 
-                <div class="u-flex justify-end gap-3">
+                <div class="auth-modal-actions">
                     <button type="button" id="auth-cancel" class="btn-secondary">キャンセル</button>
                     <button type="button" id="auth-verify" class="btn-primary-yellow">登録</button>
                 </div>

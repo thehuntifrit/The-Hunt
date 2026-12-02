@@ -48,7 +48,8 @@ The-Hunt/
 ├── start-dev.bat              # ローカルテスト用起動バッチ (npm.cmd run dev)
 ├── .vscode/tasks.json         # VS Code 開発タスク (Ctrl+Shift+B)
 ├── SPECIFICATION.md           # 本ドキュメント
-├── README.md                  # ユーザーマニュアル（アプリ内マニュアルと共通）
+├── README.md                  # リポジトリ概要（GitHub向け）
+├── docs/USER_GUIDE.md         # ユーザーマニュアル（アプリ内マニュアル用）
 │
 ├── src/                       # メインソースコード
 │   ├── app.ts                 # (1,362行) アプリ初期化・UIレンダリング・更新サイクル
@@ -694,7 +695,7 @@ modal.ts
   └─ exports: openReportModal, closeReportModal, openAuthModal, closeAuthModal, initModal
 
 readme.ts
-  ├─ imports: dataManager, server, mobCard, README.md?raw
+  ├─ imports: dataManager, mobCard, sidebar, docs/USER_GUIDE.md?raw
   └─ exports: openUserManual, closeUserManual
 ```
 

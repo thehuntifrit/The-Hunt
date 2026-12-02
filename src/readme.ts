@@ -1,7 +1,7 @@
 import { DOM } from "./dataManager";
 import { cloneTemplate } from "./mobCard";
 import { setActiveNavItem } from "./sidebar";
-import readmeContent from "../README.md?raw";
+import readmeContent from "../docs/USER_GUIDE.md?raw";
 
 // グローバルロードされる marked, DOMPurify の定義
 declare const marked: any;

@@ -91,6 +91,10 @@ export function initModal(): void {
     if (DOM.cancelReportBtn) {
         DOM.cancelReportBtn.addEventListener("click", closeReportModal);
     }
+    const reportCloseBtn = document.getElementById("report-close");
+    if (reportCloseBtn) {
+        reportCloseBtn.addEventListener("click", closeReportModal);
+    }
     if (DOM.reportModal) {
         DOM.reportModal.addEventListener("click", (e) => {
             if (e.target === DOM.reportModal) {
@@ -150,6 +154,10 @@ export function initModal(): void {
 
     if (DOM.authCancelBtn) {
         DOM.authCancelBtn.addEventListener("click", closeAuthModal);
+    }
+    const authCloseBtn = document.getElementById("auth-close");
+    if (authCloseBtn) {
+        authCloseBtn.addEventListener("click", closeAuthModal);
     }
 
     if (DOM.authCopyCodeBtn) {
