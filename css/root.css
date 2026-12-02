@@ -180,7 +180,6 @@
 
   /* window / accent */
   --win-bg: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
-  --win-bg-glass: linear-gradient(180deg, rgba(var(--rgb-win-from), 0.97) 0%, rgba(var(--rgb-win-to), 0.98) 100%);
   --grad-accent: linear-gradient(90deg, var(--c-cyan), var(--c-f));
   --grad-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
   --grad-underline: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.5), rgba(var(--rgb-line-gold), 0.05));

@@ -151,7 +151,7 @@ body {
 .modal-content-base,
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) {
   --win-drop: 0 12px 36px rgba(0, 0, 0, 0.65);
-  background: var(--win-bg-glass);
+  background: var(--win-bg);
   border: 1px solid var(--c-frame);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-ring), var(--win-drop), var(--shadow-win-glow);

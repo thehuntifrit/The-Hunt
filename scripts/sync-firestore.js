@@ -91,6 +91,11 @@ for (const mob of input.mobs) {
   seenMobNos.add(mobNo);
 
   for (const field of ["last_kill_time", "prev_kill_time"]) {
+    // メンテナンス直後など、討伐時刻が未確定の場合は許容
+    if (field === "last_kill_time" && mob[field] === null) {
+      continue;
+    }
+
     const date = new Date(mob[field]);
 
     if (!mob[field] || Number.isNaN(date.getTime())) {
@@ -157,6 +162,12 @@ for (const documentId of ["s_latest", "f_latest"]) {
 
   for (const mob of mobs) {
     const mobNo = String(mob.mobNo);
+
+    // メンテナンス直後など、討伐時刻が未確定なら更新しない
+    if (mob.last_kill_time === null) {
+      console.log(`[スキップ] ${mobNo}: last_kill_time が null`);
+      continue;
+    }
 
     const incomingLast = new Date(mob.last_kill_time);
     const incomingPrev = new Date(mob.prev_kill_time);
