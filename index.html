@@ -180,15 +180,17 @@
 
                 <form id="report-form" data-mob-no="">
                     <div class="report-field-group">
-                        <label for="report-datetime" class="report-field-label">討伐日時 (JST)</label>
+                        <div class="report-field-header">
+                            <label for="report-datetime" class="report-field-label">討伐日時 (JST)</label>
+                            <div class="report-force-row">
+                                <input type="checkbox" id="report-force-submit" name="force-submit"
+                                    class="modal-checkbox">
+                                <label for="report-force-submit" class="select-none">修正する</label>
+                            </div>
+                        </div>
                         <input type="datetime-local" id="report-datetime" name="kill-time" required
                             class="modal-input-field report-datetime-input" lang="en" inputmode="numeric"
                             autocomplete="off">
-                    </div>
-
-                    <div class="report-force-row">
-                        <input type="checkbox" id="report-force-submit" name="force-submit" class="modal-checkbox">
-                        <label for="report-force-submit" class="select-none">修正する</label>
                     </div>
 
                     <div id="modal-status" class="modal-error-display" role="status" aria-live="polite"></div>
