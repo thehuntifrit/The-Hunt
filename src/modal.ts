@@ -4,7 +4,7 @@ import { now as serverNow } from "./servertime";
 import { renderNameWithInstance } from "./mobCard";
 
 export async function openReportModal(mobNo: number): Promise<void> {
-    const mob = getState().mobs.find(m => m.No === mobNo);
+    const mob = getState().mobsMap.get(String(mobNo));
     if (!mob) return;
 
     const now = new Date(serverNow());
@@ -105,10 +105,6 @@ export function initModal(): void {
         timeInput.setAttribute("inputmode", "numeric");
         timeInput.setAttribute("autocomplete", "off");
 
-        timeInput.addEventListener("focus", () => {
-            timeInput.setAttribute("lang", "en");
-        });
-
         // 数字以外のキー入力を拒否（Tab・矢印・Backspace・Delete・Ctrl/Cmd系は通す）
         timeInput.addEventListener("keydown", (e: KeyboardEvent) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -157,8 +153,13 @@ export function initModal(): void {
     }
 
     if (DOM.authCopyCodeBtn) {
-        DOM.authCopyCodeBtn.addEventListener("click", () => {
-            navigator.clipboard.writeText(currentVerificationCode);
+        DOM.authCopyCodeBtn.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(currentVerificationCode);
+            } catch (e) {
+                handleAppError(e, "コードのコピー失敗", false);
+                return;
+            }
             const originalText = DOM.authCopyCodeBtn!.textContent;
             DOM.authCopyCodeBtn!.textContent = "Done!";
             setTimeout(() => {
@@ -175,6 +176,9 @@ export function initModal(): void {
             const rawInput = DOM.authLodestoneId.value.trim();
             const lodestoneId = extractLodestoneId(rawInput);
 
+            // 前回の結果の色を消してから始める(両方が付いたままになるのを防ぐ)
+            DOM.authStatus.classList.remove('text-error', 'text-success');
+
             if (!lodestoneId) {
                 DOM.authStatus.textContent = "正しいロードストーンのIDまたはURLを入力してください。";
                 DOM.authStatus.classList.add('text-error');
@@ -187,6 +191,9 @@ export function initModal(): void {
 
             try {
                 const result = await verifyLodestoneCharacter(lodestoneId);
+
+                // 「検証中」の色を外してから、結果の色を付ける
+                DOM.authStatus.classList.remove('text-error', 'text-success');
 
                 if (result.success && result.characterName) {
                     DOM.authStatus.textContent = `検証成功！ようこそ、${result.characterName}さん。`;

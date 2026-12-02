@@ -1,28 +1,25 @@
-import { getDurationDHMParts, formatDurationDHM, formatMMDDHHmm, formatMMDDHHmmss, DHMParts } from "./cal";
+import { getDurationDHMParts, formatMMDDHHmm, formatMMDDHHmmss, DHMParts } from "./cal";
 import { getState, isCulled, getStatusLabel, RANKS, DOM, CONFIG } from "./dataManager";
 import { now as serverNow } from "./servertime";
 import { Mob, SpawnPoint, CullStatus, RepopInfo } from "./types/mob";
 
 // ─── 汎用ユーティリティ ─────────────────────────────────
-function updateEl(parent: HTMLElement, selector: string, props: any = {}, dataset: Record<string, string> = {}): void {
-  const el = parent.querySelector(selector) as HTMLElement | null;
-  if (!el) return;
-  Object.assign(el, props);
-  for (const [key, val] of Object.entries(dataset)) {
-    el.dataset[key] = val;
-  }
-}
+// テンプレートは毎回 getElementById で探さず、一度見つけたら使い回す
+const templateCache = new Map<string, HTMLTemplateElement>();
 
 export function cloneTemplate(id: string): HTMLElement | null {
-  const template = document.getElementById(id) as HTMLTemplateElement | null;
-  if (!template) return null;
+  let template = templateCache.get(id);
+  if (!template) {
+    const found = document.getElementById(id) as HTMLTemplateElement | null;
+    if (!found) return null;
+    templateCache.set(id, found);
+    template = found;
+  }
   return (template.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLElement | null;
 }
 
 // ─── ユーティリティ ─────────────────────────────────────
-const EMPTY_DATETIME_TEXT = "--/-- --:--:--";
 const EMPTY_DATETIME_NOSEC_TEXT = "--/-- --:--";
-const formatOrPlaceholder = (val: any): string => val ? formatMMDDHHmmss(val) : EMPTY_DATETIME_TEXT;
 // 秒なし版(最短POP・最大POP・前回討伐用)。末尾の ":ss" を落とす
 const formatOrPlaceholderNoSec = (val: any): string =>
   val ? formatMMDDHHmmss(val).replace(/:\d{2}$/, "") : EMPTY_DATETIME_NOSEC_TEXT;
@@ -35,9 +32,11 @@ const colonHtml = (text: string): string => `<span>${colonRaw(text)}</span>`;
 const withSmallSec = (text: string): string =>
   `<span>${text.replace(/^(.*):(\d{2})$/, (_m, head: string, ss: string) =>
     `${colonRaw(head)}<span class="mobcard-sec"><span class="clock-colon">:</span>${ss}</span>`)}</span>`;
-// 同じ内容のときは書き換えない
+// 同じ内容のときは書き換えない。前回書いた文字列を要素に覚えておき、innerHTML を読み戻さない
 const setHtml = (el: HTMLElement, html: string): void => {
-  if (el.innerHTML !== html) el.innerHTML = html;
+  if ((el as any)._html === html) return;
+  (el as any)._html = html;
+  el.innerHTML = html;
 };
 
 const ESCAPE_MAP: Record<string, string> = {
@@ -106,26 +105,38 @@ export function preloadMapImages(mobs: Mob[]): void {
     }
   });
 
-  const runPreload = () => {
-    mapNames.forEach(name => {
-      const img = new Image();
-      img.src = `./maps/${name}`;
-      img.onload = () => {
-        if (img.naturalWidth && img.naturalHeight) {
-          rememberMapRatio(name, img.naturalWidth, img.naturalHeight);
-        }
-      };
-      if (typeof img.decode === "function") {
-        img.decode().catch(() => { });
-      }
-    });
+  // 一斉にデコードすると、起動直後の操作やスクロールが引っかかる。1枚ずつ、空き時間に行う
+  const queue = Array.from(mapNames);
+
+  const schedule = () => {
+    if (queue.length === 0) return;
+    if ("requestIdleCallback" in window) {
+      (window as any).requestIdleCallback(loadNext, { timeout: 2000 });
+    } else {
+      setTimeout(loadNext, 100);
+    }
   };
 
-  if ("requestIdleCallback" in window) {
-    (window as any).requestIdleCallback(runPreload, { timeout: 2000 });
-  } else {
-    setTimeout(runPreload, 300);
-  }
+  const loadNext = () => {
+    const name = queue.shift();
+    if (!name) return;
+    const img = new Image();
+    const finish = () => {
+      if (img.naturalWidth && img.naturalHeight) {
+        rememberMapRatio(name, img.naturalWidth, img.naturalHeight);
+      }
+      schedule();
+    };
+    img.src = `./maps/${name}`;
+    if (typeof img.decode === "function") {
+      img.decode().then(finish, finish);
+    } else {
+      img.onload = finish;
+      img.onerror = schedule;
+    }
+  };
+
+  schedule();
 }
 
 // ─── 拡大鏡 ─────────────────────────────────────────────
@@ -251,7 +262,6 @@ export function shouldDisplayMemo(mob: Mob): boolean {
 export interface TimeLabelResult {
   label: string;
   labelStatus?: string;
-  timeValue: string;
   isSpecialCondition: boolean;
   isTimeOver: boolean;
   isTimedMob: boolean;
@@ -264,7 +274,7 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
   const now = serverNow() / 1000;
 
   if (!info.status) {
-    return { label: "", timeValue: "--/-- --:--", isSpecialCondition: false, isTimeOver: false, isTimedMob: false, dhm: null, isInWindow: false };
+    return { label: "", isSpecialCondition: false, isTimeOver: false, isTimedMob: false, dhm: null, isInWindow: false };
   }
 
   // status は Maintenance に上書きされるため、最大超えは時刻で判定する
@@ -308,46 +318,64 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
 
   const secondsRemaining = Math.max(0, showAsOverdue ? (now - targetSec) : (targetSec - now));
   const dhm = getDurationDHMParts(secondsRemaining);
-  const timeValue = formatDurationDHM(secondsRemaining);
 
-  return { label, labelStatus, timeValue, isSpecialCondition, isTimeOver: showAsOverdue, isTimedMob, dhm, isInWindow };
+  return { label, labelStatus, isSpecialCondition, isTimeOver: showAsOverdue, isTimedMob, dhm, isInWindow };
 }
 
 function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null, isSpecialCondition: boolean, isTimeOver: boolean) {
   if (!dhm) {
     el.innerHTML = "--/-- --:--";
     el.className = 'mobcard-timer';
+    (el as any)._rich = false;
+    (el as any)._parts = null;
     return;
   }
 
-  if (el.innerHTML.includes("--/-- --:--") || el.innerHTML === "") {
+  // innerHTML を読んで調べず、テンプレートを入れ済みかどうかを要素に覚えておく
+  if (!(el as any)._rich) {
     const templateNode = cloneTemplate('timer-rich-template');
     if (templateNode) {
       el.innerHTML = templateNode.innerHTML;
+      (el as any)._rich = true;
+      (el as any)._parts = null;
     }
   }
 
-  el.className = 'mobcard-timer';
-  if (isSpecialCondition) el.classList.add('label-next');
-  if (isTimeOver) el.classList.add('time-over');
+  // 変わらないときは className を書き換えない
+  const cls = 'mobcard-timer' + (isSpecialCondition ? ' label-next' : '') + (isTimeOver ? ' time-over' : '');
+  if (el.className !== cls) el.className = cls;
 
   const { h, m } = dhm;
 
-  const format = (elPart: HTMLElement | null, num: string, unit: string) => {
+  // h/m の部品は最初の1回だけ探す
+  let parts = (el as any)._parts as { h: HTMLElement | null; hNum: Element | null; m: HTMLElement | null; mNum: Element | null } | null;
+  if (!parts) {
+    const hPart = el.querySelector('.h-part') as HTMLElement | null;
+    const mPart = el.querySelector('.m-part') as HTMLElement | null;
+    parts = {
+      h: hPart,
+      hNum: hPart ? hPart.querySelector('.mobcard-timer-num') : null,
+      m: mPart,
+      mNum: mPart ? mPart.querySelector('.mobcard-timer-num') : null
+    };
+    (el as any)._parts = parts;
+  }
+
+  const format = (elPart: HTMLElement | null, numEl: Element | null, num: string, unit: string) => {
     if (!elPart) return;
-    const numEl = elPart.querySelector('.mobcard-timer-num');
     const isHidden = unit === 'h' && (Number(num) === 0 || !num);
     elPart.classList.toggle('hidden', isHidden);
     if (!isHidden && numEl) {
       const paddedLine = String(num || 0).padStart(2, '0').replace(/^0/, '&nbsp;');
-      if (numEl.innerHTML !== paddedLine) {
+      if ((numEl as any)._v !== paddedLine) {
+        (numEl as any)._v = paddedLine;
         numEl.innerHTML = paddedLine;
       }
     }
   };
 
-  format(el.querySelector('.h-part') as HTMLElement | null, h, 'h');
-  format(el.querySelector('.m-part') as HTMLElement | null, m, 'm');
+  format(parts.h, parts.hNum, h, 'h');
+  format(parts.m, parts.mNum, m, 'm');
 }
 
 // ─── スポーンポイント ───────────────────────────────────
@@ -391,12 +419,12 @@ export function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, Cu
 const TOOLTIP_FLIP_X = 35;
 const TOOLTIP_FLIP_Y = 15;
 
-export function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string, CullStatus>, mobNo: number, rank: string, isLastOne: boolean): HTMLElement | null {
+export function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string, CullStatus>, mobNo: number, rank: string, isLastOne: boolean, culledOverride?: boolean): HTMLElement | null {
   const el = cloneTemplate('spawn-point-template');
   if (!el) return null;
 
   const pointStatus = spawnCullStatus?.[point.id];
-  const isCulledFlag = isCulled(pointStatus, mobNo);
+  const isCulledFlag = culledOverride ?? isCulled(pointStatus, mobNo);
   const isS_A_Cullable = point.mob_ranks.some(r => r === RANKS.S || r === RANKS.A);
   const isB_Only = point.mob_ranks.every(r => r.startsWith("B"));
 
@@ -458,7 +486,6 @@ export function renderMobCard(mob: Mob): HTMLElement {
   const card = clone.querySelector('.mobcard-card') as HTMLElement;
 
   const rank = mob.rank;
-  const { nextConditionSpawnDate, minRepop, maxRepop } = mob.repopInfo || {};
 
   card.dataset.mobNo = String(mob.No);
   card.dataset.rank = rank;
@@ -468,15 +495,6 @@ export function renderMobCard(mob: Mob): HTMLElement {
     renderNameWithInstance(nameEl, mob.name);
     nameEl.dataset.rank = rank;
   }
-
-  updateEl(card, '.mobcard-rank', { textContent: rank }, { rank });
-
-  updateEl(card, '[data-min-repop]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(minRepop)) });
-  updateEl(card, '[data-max-repop]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(maxRepop)) });
-  updateEl(card, '[data-next-possible]', { innerHTML: nextConditionSpawnDate ? withSmallSec(formatOrPlaceholder(nextConditionSpawnDate)) : colonHtml(EMPTY_DATETIME_NOSEC_TEXT) });
-  updateEl(card, '[data-last-kill]', { innerHTML: colonHtml(formatOrPlaceholderNoSec(mob.last_kill_time)) });
-
-  updateEl(card, '.condition-text', { innerHTML: processText(mob.condition || "特別な出現条件はありません。") });
 
   const memoEl = card.querySelector('.mobcard-memo-input') as (HTMLInputElement | HTMLTextAreaElement) | null;
   if (memoEl) {
@@ -559,7 +577,7 @@ export function updateProgressBar(element: HTMLElement, mob: Mob, timeLabelObj: 
   const { elapsedPercent, status: repopStatus } = mob.repopInfo || {};
 
   // 進捗リング(%の丸)に進み具合(0〜1)を渡す。描くのはCSS
-  const ring = element.querySelector('.percent, .moblist-percent') as HTMLElement | null;
+  const ring = getEl(element, '.percent, .moblist-percent', 'percent');
   if (ring) {
     let pct = Math.max(0, Math.min(100, Math.floor(elapsedPercent || 0)));
     if (repopStatus === "MaxOver") pct = 100;
@@ -586,27 +604,27 @@ export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj:
   const { label, labelStatus, dhm, isSpecialCondition, isTimeOver, isTimedMob } = timeLabel;
   const isMaint = !!(mob.repopInfo?.isBlockedByMaintenance || mob.repopInfo?.isMaintenanceStop || mob.repopInfo?.status === "Maintenance");
 
-  const timeContainer = element.querySelector('.moblist-time') as HTMLElement | null;
-  const percentEl = element.querySelector('.percent, .moblist-percent') as HTMLElement | null;
+  const timeContainer = getEl(element, '.moblist-time', 'timeContainer');
+  const percentEl = getEl(element, '.percent, .moblist-percent', 'percent');
 
   if (timeContainer && element.classList.contains('moblist-item')) {
-    let inner = timeContainer.querySelector('.timer-inner-grid') as HTMLElement | null;
+    let inner = getEl(element, '.timer-inner-grid', 'timerInner');
     if (!inner) {
       timeContainer.innerHTML = "";
       inner = document.createElement("div");
       inner.className = "timer-inner-grid";
-      const labelSpan = document.createElement("span");
-      labelSpan.className = "timer-label timer-label-base";
+      const newLabelSpan = document.createElement("span");
+      newLabelSpan.className = "timer-label timer-label-base";
       const timerNode = document.createElement('span');
       timerNode.className = 'mobcard-timer';
-      inner.appendChild(labelSpan);
+      inner.appendChild(newLabelSpan);
       inner.appendChild(timerNode);
       timeContainer.appendChild(inner);
     }
 
-    updateTimerRichHTML(inner.querySelector('.mobcard-timer') as HTMLElement, dhm, isSpecialCondition, isTimeOver);
+    updateTimerRichHTML(getEl(inner, '.mobcard-timer', 'timerNode') as HTMLElement, dhm, isSpecialCondition, isTimeOver);
     const isTimedLabel = isTimedMob && (labelStatus === "ConditionActive" || labelStatus === "NextCondition");
-    const labelSpan = inner.querySelector('.timer-label-base') as HTMLElement;
+    const labelSpan = getEl(inner, '.timer-label-base', 'timerLabel') as HTMLElement;
     const newClass = `timer-label timer-label-base ${isTimedLabel ? 'status-' + labelStatus!.toLowerCase() + ' is-timed-badge' : ''} ${isSpecialCondition ? 'is-special' : ''}`;
     if (labelSpan.className !== newClass) labelSpan.className = newClass;
     const displayText = isTimedLabel ? label : "";
@@ -741,7 +759,8 @@ export function updateMobCount(card: HTMLElement, mob: Mob): void {
 
   const { countInfo } = getSpawnCountInfo(mob);
   if (!countInfo || mob.rank === 'F') {
-    if (countContainer.innerHTML !== "") countContainer.innerHTML = "";
+    if (countContainer.firstChild) countContainer.innerHTML = "";
+    (countContainer as any)._lastCacheKey = "";   // 空にしたら、前回の値も忘れる
     return;
   }
 
@@ -784,15 +803,15 @@ export function adjustMemoHeight(el: HTMLElement | null): void {
 
 export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
   const isDetail = card.classList.contains('mobcard-card');
-  const mapContainer = card.querySelector('.map-container') as HTMLElement | null;
+  const mapContainer = getEl(card, '.map-container', 'mapContainer');
   if (!mapContainer) return;
 
-  const mapSection = mapContainer.closest('.map-section') as HTMLElement | null;
+  const mapSection = getEl(card, '.map-section', 'mapSection');
 
   if (mob.rank === 'F' || mob.rank === RANKS.F) {
     mapContainer.classList.add('hidden');
     if (mapSection) mapSection.classList.add('hidden');
-    const mapOverlay = mapContainer.querySelector('.map-overlay') as HTMLElement | null;
+    const mapOverlay = getEl(mapContainer, '.map-overlay', 'mapOverlay');
     if (mapOverlay) {
       mapOverlay.innerHTML = "";
       delete (mapOverlay as any)._lastPointsHash;
@@ -806,8 +825,8 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
     return;
   }
 
-  const mapImg = mapContainer.querySelector('.mob-map-img') as HTMLImageElement | null;
-  const mapOverlay = mapContainer.querySelector('.map-overlay') as HTMLElement | null;
+  const mapImg = getEl(mapContainer, '.mob-map-img', 'mapImg') as HTMLImageElement | null;
+  const mapOverlay = getEl(mapContainer, '.map-overlay', 'mapOverlay');
   if (!mapOverlay) return;
 
   if (!isDetail) {
@@ -850,7 +869,7 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
     const { spawnCullStatus, validSpawnPoints } = getSpawnCountInfo(mob);
     const isOneLeft = (validSpawnPoints?.length || 0) === 1;
 
-    const timeEl = card.querySelector('.map-update-time') as HTMLElement | null;
+    const timeEl = getEl(card, '.map-update-time', 'mapUpdateTime');
     if (timeEl) {
       let latest = 0;
       if (spawnCullStatus) {
@@ -859,23 +878,26 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
           if (p.uncull_at && (p.uncull_at as any).seconds) latest = Math.max(latest, (p.uncull_at as any).seconds);
         });
       }
-      timeEl.innerHTML = latest > 0
+      setHtml(timeEl, latest > 0
         ? `<span class="map-update-label">更新：</span>${colonRaw(formatMMDDHHmm(latest))}`
-        : `<span class="map-update-label">更新：</span>${colonRaw("--/-- --:--")}`;
+        : `<span class="map-update-label">更新：</span>${colonRaw("--/-- --:--")}`);
     }
 
     const myId = getState().lodestoneId || "";
-    const currentPointsHash = (mob.locations ?? []).map(p => {
+    const locations = mob.locations ?? [];
+    // 湧き位置ごとの「済」判定は、ここで1回だけ計算して、ハッシュ作成と描画で使い回す
+    const culledFlags = locations.map(p => isCulled(spawnCullStatus?.[p.id], mob.No, mob));
+    const currentPointsHash = locations.map((p, i) => {
       const st = spawnCullStatus?.[p.id];
       const mine = !!myId && String((st as any)?.reporter_id ?? "") === myId;
-      return `${p.id}-${isCulled(st, mob.No)}-${mine ? 1 : 0}`;
+      return `${p.id}-${culledFlags[i]}-${mine ? 1 : 0}`;
     }).join("|") + `|${isOneLeft}`;
     if ((mapOverlay as any)._lastPointsHash !== currentPointsHash) {
       mapOverlay.innerHTML = "";
       const fragment = document.createDocumentFragment();
-      (mob.locations ?? []).forEach(point => {
+      locations.forEach((point, i) => {
         const isThisPointTheLastOne = isOneLeft && point.id === validSpawnPoints[0]?.id;
-        const pointEl = drawSpawnPoint(point, spawnCullStatus, mob.No, point.mob_ranks.includes("B2") ? "B2" : point.mob_ranks.includes("B1") ? "B1" : point.mob_ranks[0], isThisPointTheLastOne);
+        const pointEl = drawSpawnPoint(point, spawnCullStatus, mob.No, point.mob_ranks.includes("B2") ? "B2" : point.mob_ranks.includes("B1") ? "B1" : point.mob_ranks[0], isThisPointTheLastOne, culledFlags[i]);
         if (pointEl) fragment.appendChild(pointEl);
       });
       mapOverlay.appendChild(fragment);

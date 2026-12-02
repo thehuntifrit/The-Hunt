@@ -1,12 +1,21 @@
 import { AppState } from "./types/state";
-import { Mob } from "./types/mob";
+import { Mob, RepopInfo } from "./types/mob";
 import { getState, RANKS } from "./dataManager";
 import { filterMobsByRankAndArea } from "./sidebar";
 
-const mobIdPartsCache = new Map<number, { mobNo: number; instance: number }>();
+// repopInfo がまだ無いモブ用の既定値。比較のたびに作らない
+const EMPTY_INFO = {
+  isMaintenanceStop: false,
+  isBlockedByMaintenance: false,
+  isInConditionWindow: false,
+  status: "Unknown",
+  maxRepop: 0,
+  minRepop: 0,
+  elapsedPercent: 0
+} as unknown as RepopInfo;
 
 export function getGroupKey(mob: Mob): "MAINTENANCE" | "MAX_OVER" | "WINDOW" | "NEXT" {
-  const info = mob.repopInfo || { isMaintenanceStop: false, isBlockedByMaintenance: false, status: "Unknown" };
+  const info = mob.repopInfo || EMPTY_INFO;
   if (info.isMaintenanceStop || info.isBlockedByMaintenance) return "MAINTENANCE";
   if (info.status === "MaxOver") return "MAX_OVER";
   if (info.status === "PopWindow" || info.status === "ConditionActive" || info.status === "NextCondition") return "WINDOW";
@@ -28,23 +37,29 @@ let sortCacheValid = false;
 
 // モブごとのソート条件を記録する。
 // ソート条件に変化がなければ、再ソートする必要はない。
-const mobSortSignatureCache = new Map<number, string>();
+// 文字列を毎回組み立てず、数値のまま比べる。rank・ExpansionId・No は変わらないので含めない
+interface MobSortSig {
+  status: string;
+  flags: number;
+  pct: number;
+  min: number;
+  max: number;
+}
 
-function createMobSortSignature(mob: Mob): string {
+const mobSortSignatureCache = new Map<number, MobSortSig>();
+const scratchSig: MobSortSig = { status: "", flags: 0, pct: 0, min: 0, max: 0 };
+
+function readSortSig(mob: Mob, out: MobSortSig): MobSortSig {
   const info = mob.repopInfo;
-
-  return [
-    info?.status ?? "Unknown",
-    !!info?.isMaintenanceStop,
-    !!info?.isBlockedByMaintenance,
-    !!info?.isInConditionWindow,
-    Math.floor(info?.elapsedPercent || 0),
-    info?.minRepop || 0,
-    info?.maxRepop || 0,
-    mob.rank,
-    mob.ExpansionId ?? "",
-    mob.No
-  ].join("|");
+  out.status = info?.status ?? "Unknown";
+  out.flags =
+    (info?.isMaintenanceStop ? 1 : 0) |
+    (info?.isBlockedByMaintenance ? 2 : 0) |
+    (info?.isInConditionWindow ? 4 : 0);
+  out.pct = Math.floor(info?.elapsedPercent || 0);
+  out.min = info?.minRepop || 0;
+  out.max = info?.maxRepop || 0;
+  return out;
 }
 
 /**
@@ -52,15 +67,19 @@ function createMobSortSignature(mob: Mob): string {
  * 初回は記録だけを行い、変更ありとは判定しない。
  */
 export function hasMobSortKeyChanged(mob: Mob): boolean {
-  const nextSignature = createMobSortSignature(mob);
-  const previousSignature = mobSortSignatureCache.get(mob.No);
+  const previous = mobSortSignatureCache.get(mob.No);
 
-  if (previousSignature === undefined) {
-    mobSortSignatureCache.set(mob.No, nextSignature);
+  if (previous === undefined) {
+    mobSortSignatureCache.set(mob.No, readSortSig(mob, { status: "", flags: 0, pct: 0, min: 0, max: 0 }));
     return false;
   }
 
-  return previousSignature !== nextSignature;
+  const next = readSortSig(mob, scratchSig);
+  return previous.status !== next.status ||
+    previous.flags !== next.flags ||
+    previous.pct !== next.pct ||
+    previous.min !== next.min ||
+    previous.max !== next.max;
 }
 
 /**
@@ -69,10 +88,12 @@ export function hasMobSortKeyChanged(mob: Mob): boolean {
  */
 export function rememberMobSortKeys(mobs: Mob[]): void {
   for (const mob of mobs) {
-    mobSortSignatureCache.set(
-      mob.No,
-      createMobSortSignature(mob)
-    );
+    let sig = mobSortSignatureCache.get(mob.No);
+    if (!sig) {
+      sig = { status: "", flags: 0, pct: 0, min: 0, max: 0 };
+      mobSortSignatureCache.set(mob.No, sig);
+    }
+    readSortSig(mob, sig);
   }
 }
 
@@ -122,17 +143,13 @@ export function rankPriority(rank: string): number {
   }
 }
 
+// モブ番号は5桁(例: 00123 → 先頭を除く3桁がモブ番号、末尾1桁がインスタンス番号)。
+// 文字列にせず、割り算と余りで取り出す
 export function parseMobIdParts(no: number): { mobNo: number; instance: number } {
-  if (mobIdPartsCache.has(no)) {
-    return mobIdPartsCache.get(no)!;
-  }
-  const str = String(no).padStart(5, "0");
-  const result = {
-    mobNo: parseInt(str.slice(1, 4), 10),
-    instance: parseInt(str[4], 10),
+  return {
+    mobNo: Math.floor(no / 10) % 1000,
+    instance: no % 10
   };
-  mobIdPartsCache.set(no, result);
-  return result;
 }
 
 function percentKey(info: { elapsedPercent?: number | null }): number {
@@ -140,8 +157,8 @@ function percentKey(info: { elapsedPercent?: number | null }): number {
 }
 
 export function allTabComparator(a: Mob, b: Mob): number {
-  const aInfo = a.repopInfo || { status: "Unknown", isInConditionWindow: false, maxRepop: 0, minRepop: 0, elapsedPercent: 0, isMaintenanceStop: false, isBlockedByMaintenance: false };
-  const bInfo = b.repopInfo || { status: "Unknown", isInConditionWindow: false, maxRepop: 0, minRepop: 0, elapsedPercent: 0, isMaintenanceStop: false, isBlockedByMaintenance: false };
+  const aInfo = a.repopInfo || EMPTY_INFO;
+  const bInfo = b.repopInfo || EMPTY_INFO;
   const aStatus = aInfo.status;
   const bStatus = bInfo.status;
 
@@ -198,14 +215,17 @@ export function allTabComparator(a: Mob, b: Mob): number {
   if (isAConditionActive && !isBConditionActive) return -1;
   if (!isAConditionActive && isBConditionActive) return 1;
 
-  const gKey = getGroupKey(a);
-  if ((gKey === "NEXT" || gKey === "MAINTENANCE") && gKey === getGroupKey(b)) {
+  // グループ判定は1回だけ行う
+  const gA = getGroupKey(a);
+  const gB = getGroupKey(b);
+
+  if ((gA === "NEXT" || gA === "MAINTENANCE") && gA === gB) {
     const at = aInfo.minRepop || Infinity;
     const bt = bInfo.minRepop || Infinity;
     if (at !== bt) return at - bt;
   }
 
-  if (getGroupKey(a) === "WINDOW" && getGroupKey(b) === "WINDOW") {
+  if (gA === "WINDOW" && gB === "WINDOW") {
     const aPct = percentKey(aInfo);
     const bPct = percentKey(bInfo);
     if (aPct !== bPct) return bPct - aPct;

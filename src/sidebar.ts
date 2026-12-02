@@ -1,5 +1,6 @@
 import { getState, setFilter, EXPANSION_MAP, setNotificationEnabled, setNotificationVolume, safeJsonParse, RANKS, CONFIG, DOM, handleAppError, setTelopRead, mobAliasMap, setOpenMobCardNo } from "./dataManager";
-import { filterAndRender, showDetailOnly } from "./app";
+import { showDetailOnly } from "./app";
+import { debounce } from "./cal";
 import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
 import { now as serverNow } from "./servertime";
@@ -72,8 +73,8 @@ function getDefaultFloatingPos(panelArea: HTMLElement): { x: number; y: number }
     };
 }
 
-function clampFloatingPos(x: number, y: number, panelArea: HTMLElement): { x: number; y: number } {
-    const rect = panelArea.getBoundingClientRect();
+function clampFloatingPos(x: number, y: number, panelArea: HTMLElement, size?: { width: number; height: number }): { x: number; y: number } {
+    const rect = size || panelArea.getBoundingClientRect();
     const margin = 8;
     const maxX = Math.max(margin, window.innerWidth - rect.width - margin);
     const maxY = Math.max(margin, window.innerHeight - rect.height - margin);
@@ -153,39 +154,52 @@ function closeRankPanel(): void {
     setActiveNavItem(currentPanel || "home");
 }
 
-function initFloatingRankWindow(): void {
-    if (floatingInitialized) return;
-    const panelArea = getRankPanelEl();
-    const header = document.querySelector("#sidebar-panel-rank .appnav-section-header") as HTMLElement | null;
-    if (!panelArea || !header) return;
-    floatingInitialized = true;
-
+// ランク窓・検索窓で共通の「ドラッグ移動 / ダブルクリックで初期位置 / リサイズ追従」
+function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey: "rankWindowPos" | "searchWindowPos"): void {
     header.addEventListener("pointerdown", (e: PointerEvent) => {
         if (e.button !== 0 || !panelArea.classList.contains("is-floating")) return;
         if ((e.target as HTMLElement).closest(".appnav-popup-close")) return;
         e.preventDefault();
 
         const rect = panelArea.getBoundingClientRect();
+        const size = { width: rect.width, height: rect.height };   // ドラッグ中は大きさが変わらないので1回だけ測る
         const offsetX = e.clientX - rect.left;
         const offsetY = e.clientY - rect.top;
         panelArea.classList.add("is-dragging");
 
-        const onMove = (ev: PointerEvent) => {
-            const next = clampFloatingPos(ev.clientX - offsetX, ev.clientY - offsetY, panelArea);
+        let lastX = e.clientX;
+        let lastY = e.clientY;
+        let raf = 0;
+
+        const place = () => {
+            const next = clampFloatingPos(lastX - offsetX, lastY - offsetY, panelArea, size);
             panelArea.style.left = `${next.x}px`;
             panelArea.style.top = `${next.y}px`;
+            return next;
+        };
+
+        // 1フレームに1回だけ位置を書く
+        const onMove = (ev: PointerEvent) => {
+            lastX = ev.clientX;
+            lastY = ev.clientY;
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+                raf = 0;
+                place();
+            });
         };
 
         const onEnd = () => {
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onEnd);
             window.removeEventListener("pointercancel", onEnd);
-            panelArea.classList.remove("is-dragging");
-            const x = parseFloat(panelArea.style.left);
-            const y = parseFloat(panelArea.style.top);
-            if (!Number.isNaN(x) && !Number.isNaN(y)) {
-                saveState("rankWindowPos", { x, y });
+            if (raf) {
+                cancelAnimationFrame(raf);
+                raf = 0;
             }
+            const last = place();
+            panelArea.classList.remove("is-dragging");
+            saveState(posKey, { x: last.x, y: last.y });
         };
 
         window.addEventListener("pointermove", onMove);
@@ -195,12 +209,34 @@ function initFloatingRankWindow(): void {
 
     header.addEventListener("dblclick", () => {
         if (!panelArea.classList.contains("is-floating")) return;
-        saveState("rankWindowPos", null);
+        saveState(posKey, null);
         const def = getDefaultFloatingPos(panelArea);
         const clamped = clampFloatingPos(def.x, def.y, panelArea);
         panelArea.style.left = `${clamped.x}px`;
         panelArea.style.top = `${clamped.y}px`;
     });
+
+    // リサイズは1フレームに1回だけ処理する
+    let resizeRaf = 0;
+    window.addEventListener("resize", () => {
+        if (resizeRaf || !panelArea.classList.contains("is-floating")) return;
+        resizeRaf = requestAnimationFrame(() => {
+            resizeRaf = 0;
+            if (panelArea.classList.contains("is-floating")) {
+                applyFloatingPosition(panelArea, posKey);
+            }
+        });
+    }, { passive: true });
+}
+
+function initFloatingRankWindow(): void {
+    if (floatingInitialized) return;
+    const panelArea = getRankPanelEl();
+    const header = document.querySelector("#sidebar-panel-rank .appnav-section-header") as HTMLElement | null;
+    if (!panelArea || !header) return;
+    floatingInitialized = true;
+
+    bindFloatingWindow(panelArea, header, "rankWindowPos");
 
     desktopMq.addEventListener("change", () => {
         if (isRankOpen) {
@@ -210,13 +246,9 @@ function initFloatingRankWindow(): void {
             applyRankPanelMode();
         }
     });
-
-    window.addEventListener("resize", () => {
-        if (panelArea.classList.contains("is-floating")) {
-            applyFloatingPosition(panelArea, "rankWindowPos");
-        }
-    });
 }
+
+
 
 // ─── 検索パネル（ランクフィルターと対称） ──────────────────
 function applySearchPanelMode(): void {
@@ -297,47 +329,7 @@ function initFloatingSearchWindow(): void {
 
     attachPanelChrome(panelArea, closeSearchPanel);
 
-    header.addEventListener("pointerdown", (e: PointerEvent) => {
-        if (e.button !== 0 || !panelArea.classList.contains("is-floating")) return;
-        if ((e.target as HTMLElement).closest(".appnav-popup-close")) return;
-        e.preventDefault();
-
-        const rect = panelArea.getBoundingClientRect();
-        const offsetX = e.clientX - rect.left;
-        const offsetY = e.clientY - rect.top;
-        panelArea.classList.add("is-dragging");
-
-        const onMove = (ev: PointerEvent) => {
-            const next = clampFloatingPos(ev.clientX - offsetX, ev.clientY - offsetY, panelArea);
-            panelArea.style.left = `${next.x}px`;
-            panelArea.style.top = `${next.y}px`;
-        };
-
-        const onEnd = () => {
-            window.removeEventListener("pointermove", onMove);
-            window.removeEventListener("pointerup", onEnd);
-            window.removeEventListener("pointercancel", onEnd);
-            panelArea.classList.remove("is-dragging");
-            const x = parseFloat(panelArea.style.left);
-            const y = parseFloat(panelArea.style.top);
-            if (!Number.isNaN(x) && !Number.isNaN(y)) {
-                saveState("searchWindowPos", { x, y });
-            }
-        };
-
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onEnd);
-        window.addEventListener("pointercancel", onEnd);
-    });
-
-    header.addEventListener("dblclick", () => {
-        if (!panelArea.classList.contains("is-floating")) return;
-        saveState("searchWindowPos", null);
-        const def = getDefaultFloatingPos(panelArea);
-        const clamped = clampFloatingPos(def.x, def.y, panelArea);
-        panelArea.style.left = `${clamped.x}px`;
-        panelArea.style.top = `${clamped.y}px`;
-    });
+    bindFloatingWindow(panelArea, header, "searchWindowPos");
 
     desktopMq.addEventListener("change", () => {
         if (isSearchOpen) {
@@ -345,12 +337,6 @@ function initFloatingSearchWindow(): void {
                 closePanel();
             }
             applySearchPanelMode();
-        }
-    });
-
-    window.addEventListener("resize", () => {
-        if (panelArea.classList.contains("is-floating")) {
-            applyFloatingPosition(panelArea, "searchWindowPos");
         }
     });
 }
@@ -565,6 +551,7 @@ export function initNotification(): void {
     });
 
     // ポップアップ外タップ/クリックで閉じる（capture: true で他の要素の stopPropagation をすり抜ける）
+    // touchstart は pointerdown と重複するうえ、スクロールを待たせる原因になるので付けない
     const handleOutside = (e: Event) => {
         if (!popup?.classList.contains('is-open')) return;
         const target = e.target as Node | null;
@@ -575,9 +562,8 @@ export function initNotification(): void {
         closeVolumePopup();
     };
 
-    document.addEventListener('pointerdown', handleOutside, true);
-    document.addEventListener('touchstart', handleOutside, true);
-    document.addEventListener('click', handleOutside, true);
+    document.addEventListener('pointerdown', handleOutside, { capture: true, passive: true });
+    document.addEventListener('click', handleOutside, { capture: true, passive: true });
 
     // 画面スクロール時にも閉じる
     window.addEventListener('scroll', () => {
@@ -706,9 +692,31 @@ function normalizeRank(rank: string): string {
     return rank;
 }
 
+let allAreasCache: string[] | null = null;
 const getAllAreas = (): string[] => {
-    return Array.from(new Set(Object.values(EXPANSION_MAP)));
+    if (!allAreasCache) {
+        allAreasCache = Array.from(new Set(Object.values(EXPANSION_MAP)));
+    }
+    return allAreasCache;
 };
+
+// 検索用の正規化済み文字列(モブ名 + 略称)。名前は変わらないので、一度作って使い回す。
+// 略称辞書は起動後に読み込まれて差し替わるため、差し替わったらキャッシュも作り直す
+let searchTextCache = new Map<string, string[]>();
+let searchTextCacheAliasRef: Map<string, string[]> | null = null;
+
+function getSearchTexts(name: string): string[] {
+    if (searchTextCacheAliasRef !== mobAliasMap) {
+        searchTextCache = new Map();
+        searchTextCacheAliasRef = mobAliasMap;
+    }
+    let texts = searchTextCache.get(name);
+    if (!texts) {
+        texts = [normalizeSearchText(name), ...(mobAliasMap.get(name) || []).map(a => normalizeSearchText(a))];
+        searchTextCache.set(name, texts);
+    }
+    return texts;
+}
 
 export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null): void => {
     const stateVal = getState();
@@ -729,17 +737,30 @@ export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null
     const container = customContainer || document.querySelector("#sidebar-panel-rank .area-grid-container") as HTMLElement | null;
     if (!container) return;
 
-    container.innerHTML = "";
+    const labelOf = (item: string): string =>
+        (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? 'FATE' : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? 'FATE' : `${item} rank`) : item);
 
-    items.forEach(item => {
-        const isSelected = currentSet.has(item);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `area-filter-btn ${isSelected ? 'is-selected' : ''}`;
-        btn.textContent = (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? 'FATE' : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? 'FATE' : `${item} rank`) : item);
-        btn.dataset.value = item;
-        container.appendChild(btn);
-    });
+    // ボタンの顔ぶれが同じなら、作り直さずに選択状態だけ切り替える
+    const children = container.children;
+    const canReuse = children.length === items.length &&
+        items.every((item, i) => (children[i] as HTMLElement).dataset.value === item && children[i].textContent === labelOf(item));
+
+    if (canReuse) {
+        items.forEach((item, i) => children[i].classList.toggle("is-selected", currentSet.has(item)));
+    } else {
+        container.innerHTML = "";
+        const fragment = document.createDocumentFragment();
+        items.forEach(item => {
+            const isSelected = currentSet.has(item);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `area-filter-btn ${isSelected ? 'is-selected' : ''}`;
+            btn.textContent = labelOf(item);
+            btn.dataset.value = item;
+            fragment.appendChild(btn);
+        });
+        container.appendChild(fragment);
+    }
 
     updateCarouselArrows();
 };
@@ -749,6 +770,7 @@ export const handleRankTabClick = (rank: string): void => {
     const stateVal = getState();
     const prevRank = stateVal.filter.rank;
 
+    // setFilter が filterChanged を飛ばし、app.ts 側で再描画されるので、ここで filterAndRender は呼ばない
     if (prevRank === rank) {
         const nextStep = stateVal.filter.clickStep === 2 ? 1 : 2;
         setFilter({ clickStep: nextStep });
@@ -759,8 +781,6 @@ export const handleRankTabClick = (rank: string): void => {
             areaSets: stateVal.filter.areaSets
         });
     }
-
-    filterAndRender();
 };
 
 export function handleAreaFilterClick(e: Event): void {
@@ -771,6 +791,10 @@ export function handleAreaFilterClick(e: Event): void {
 
     const stateVal = getState();
     const uiRank = stateVal.filter.rank;
+
+    // ランクパネル本体のボタンは、setFilter → filterChanged の流れで描き直される。
+    // それ以外の場所のボタン群のときだけ、ここで描き直す
+    const rankTrack = document.querySelector("#sidebar-panel-rank .area-grid-container");
 
     if (uiRank === 'ALL') {
         const currentSet = stateVal.filter.allRankSet instanceof Set ? stateVal.filter.allRankSet : new Set<string>();
@@ -787,8 +811,7 @@ export function handleAreaFilterClick(e: Event): void {
             allRankSet: nextSet
         });
 
-        filterAndRender();
-        renderAreaFilterPanel(customContainer);
+        if (customContainer && customContainer !== rankTrack) renderAreaFilterPanel(customContainer);
         return;
     }
 
@@ -814,8 +837,7 @@ export function handleAreaFilterClick(e: Event): void {
         areaSets: nextAreaSets
     });
 
-    filterAndRender();
-    renderAreaFilterPanel(customContainer);
+    if (customContainer && customContainer !== rankTrack) renderAreaFilterPanel(customContainer);
 }
 
 export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
@@ -824,6 +846,7 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
     const areaSets = filter.areaSets;
     const allRankSet = filter.allRankSet;
     const allExpansions = getAllAreas().length;
+    const normUiRank = normalizeRank(uiRank);   // モブごとに計算しない
 
     const getMobRankKey = (rankStr: string) => {
         if (rankStr === RANKS.S || rankStr === RANKS.A) return rankStr;
@@ -834,16 +857,8 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
 
     return mobs.filter(m => {
         if (searchQuery) {
-            const normalizedName = normalizeSearchText(m.name);
-            // モブ名自体にヒット
-            if (normalizedName.includes(searchQuery)) {
-                // OK（部分一致）
-            } else {
-                // エイリアス辞書も検索
-                const aliases = mobAliasMap.get(m.name) || [];
-                const aliasHit = aliases.some(alias => normalizeSearchText(alias).includes(searchQuery));
-                if (!aliasHit) return false;
-            }
+            // モブ名・略称のどれかに部分一致すればOK
+            if (!getSearchTexts(m.name).some(t => t.includes(searchQuery))) return false;
         }
 
         const mobRank = m.rank;
@@ -869,7 +884,6 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
 
             return targetSet.has(mobExpansion);
         } else {
-            const normUiRank = normalizeRank(uiRank);
             const isRankMatch =
                 (normUiRank === 'S' && mobRank === 'S') ||
                 (normUiRank === 'A' && (mobRank === 'A' || mobRank.startsWith('B'))) ||
@@ -889,8 +903,14 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
 }
 
 // ─── アプリナビ ─────────────────────────────────────────
+// 読み込みは最初の1回だけ。以降はメモリの値を使い、書き込むときだけ localStorage に保存する
+let sidebarStateCache: any = null;
+
 function loadSidebarState(): any {
-    return safeJsonParse(localStorage.getItem("sidebarState"), {});
+    if (!sidebarStateCache) {
+        sidebarStateCache = safeJsonParse(localStorage.getItem("sidebarState"), {}) || {};
+    }
+    return sidebarStateCache;
 }
 
 function saveState(key: string, value: any): void {
@@ -952,11 +972,16 @@ function initSearchPanel(): void {
     const searchNavBtns = document.querySelectorAll('.appnav-btn[data-nav-id="search"]');
     if (!input) return;
 
+    // 一覧の絞り込みは、入力が落ち着いてから1回だけ行う
+    const dispatchFilterChanged = debounce(() => {
+        window.dispatchEvent(new CustomEvent("filterChanged"));
+    }, 120);
+
     const applySearch = () => {
         searchQuery = normalizeSearchText(input.value);
         clearBtn?.classList.toggle("hidden", input.value.length === 0);
         searchNavBtns.forEach(btn => btn.classList.toggle("has-alert", searchQuery.length > 0));
-        window.dispatchEvent(new CustomEvent("filterChanged"));
+        dispatchFilterChanged();
     };
 
     input.addEventListener("input", applySearch);
@@ -1107,7 +1132,7 @@ function showPanel(panelName: string): void {
 
 function syncPanelContents(panelName: string): void {
     if (panelName === "rank") renderSidebarFilterAccordion();
-    else if (panelName === "error") updateErrorPanel();
+    else if (panelName === "error") updateErrorPanel(true);
     else if (panelName === "telop" || panelName === "maintenance") {
         if (typeof (window as any).renderMaintenanceStatus === "function") {
             (window as any).renderMaintenanceStatus();
@@ -1116,36 +1141,50 @@ function syncPanelContents(panelName: string): void {
 }
 
 // ─── エラー ─────────────────────────────────────────────
+// 時刻の書式は一度だけ作る(toLocaleTimeString は呼ぶたびに書式を作り直すので重い)
+const errorTimeFormat = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+function pushErrorLog(msg: string): void {
+    const log = (window as any).errorLog;
+    log.unshift({ time: errorTimeFormat.format(new Date()), msg });
+    if (log.length > MAX_ERROR_LOG) log.pop();
+    updateErrorPanel();
+    updateErrorBadge();
+}
+
+// console.error の引数を、エラー一覧に出せる文字列にする
+function formatLogArg(a: unknown): string {
+    if (a instanceof Error) return `${a.name}: ${a.message}`;
+    if (typeof a === "object" && a !== null) {
+        try {
+            return JSON.stringify(a, null, 2) ?? String(a);
+        } catch {
+            return String(a);   // 循環参照など
+        }
+    }
+    return String(a);
+}
+
 function captureErrors(): void {
     const origError = console.error;
     console.error = (...args) => {
         origError.apply(console, args);
-        const msg = args.map(a => (typeof a === "object" ? JSON.stringify(a, null, 2) : String(a))).join(" ");
-        const time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        (window as any).errorLog.unshift({ time, msg });
-        if ((window as any).errorLog.length > MAX_ERROR_LOG) (window as any).errorLog.pop();
-        updateErrorPanel();
-        updateErrorBadge();
+        pushErrorLog(args.map(formatLogArg).join(" "));
     };
 
     window.addEventListener("error", (e) => {
-        const time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        (window as any).errorLog.unshift({ time, msg: e.message || "Unknown error" });
-        if ((window as any).errorLog.length > MAX_ERROR_LOG) (window as any).errorLog.pop();
-        updateErrorPanel();
-        updateErrorBadge();
+        pushErrorLog(e.message || "Unknown error");
     });
 
     window.addEventListener("unhandledrejection", (e) => {
-        const time = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        (window as any).errorLog.unshift({ time, msg: String(e.reason) });
-        if ((window as any).errorLog.length > MAX_ERROR_LOG) (window as any).errorLog.pop();
-        updateErrorPanel();
-        updateErrorBadge();
+        pushErrorLog(e.reason instanceof Error ? formatLogArg(e.reason) : String(e.reason));
     });
 }
 
-export function updateErrorPanel(): void {
+// エラー画面が開いているときだけ作り直す。開いたときは syncPanelContents が force=true で呼ぶ
+export function updateErrorPanel(force = false): void {
+    if (!force && currentPanel !== "error") return;
+
     const panels = document.querySelectorAll(".js-error-content");
     if (panels.length === 0) return;
 
@@ -1175,20 +1214,32 @@ export function updateErrorPanel(): void {
     });
 }
 
+// バッジを付けるだけなので、renderMaintenanceStatus(画面の文言を全部作り直す処理)は呼ばない
 function updateErrorBadge(): void {
-    if (typeof (window as any).renderMaintenanceStatus === "function") {
-        (window as any).renderMaintenanceStatus();
+    document.querySelectorAll('.appnav-btn[data-nav-id="error"]')
+        .forEach(btn => btn.classList.add("has-alert"));
+}
+
+// 矢印ボタン周りの要素は、一度見つけたら使い回す(スクロールのたびに探さない)
+let carouselEls: { carousel: HTMLElement; prev: HTMLElement; next: HTMLElement } | null = null;
+
+function getCarouselEls(): { carousel: HTMLElement; prev: HTMLElement; next: HTMLElement } | null {
+    if (carouselEls && carouselEls.carousel.isConnected) return carouselEls;
+    const carousel = document.querySelector("#sidebar-panel-rank .appnav-area-carousel") as HTMLElement | null;
+    const prev = document.querySelector("#sidebar-panel-rank .carousel-arrow-prev") as HTMLElement | null;
+    const next = document.querySelector("#sidebar-panel-rank .carousel-arrow-next") as HTMLElement | null;
+    if (!carousel || !prev || !next) {
+        carouselEls = null;
+        return null;
     }
+    carouselEls = { carousel, prev, next };
+    return carouselEls;
 }
 
 export function updateCarouselArrows(): void {
-    const carousel = document.querySelector("#sidebar-panel-rank .appnav-area-carousel") as HTMLElement | null;
-    if (!carousel) return;
-
-    const prevBtn = document.querySelector("#sidebar-panel-rank .carousel-arrow-prev") as HTMLElement | null;
-    const nextBtn = document.querySelector("#sidebar-panel-rank .carousel-arrow-next") as HTMLElement | null;
-
-    if (!prevBtn || !nextBtn) return;
+    const els = getCarouselEls();
+    if (!els) return;
+    const { carousel, prev: prevBtn, next: nextBtn } = els;
 
     const canScrollLeft = carousel.scrollLeft > 2;
     const canScrollRight = carousel.scrollLeft + carousel.clientWidth < carousel.scrollWidth - 2;
@@ -1203,11 +1254,15 @@ export function updateCarouselArrows(): void {
 }
 
 // ─── ランク＆エリアフィルター ─────────────────────────────
+// 最後にパネルを描いたときのフィルタ条件の版。変わっていなければ作り直さない
+let renderedFilterVersion = -1;
+
 function renderSidebarFilterAccordion(): void {
     const container = DOM.filterAccordion;
     if (!container) return;
 
     const stateVal = getState();
+    renderedFilterVersion = stateVal._filterVersion;
     const activeRank = stateVal.filter.rank || RANKS.ALL;
 
     let wrapper = container.querySelector(".appnav-filter-wrapper") as HTMLElement | null;
@@ -1243,8 +1298,14 @@ function renderSidebarFilterAccordion(): void {
     const carousel = wrapper.querySelector(".appnav-area-carousel") as HTMLElement | null;
     if (carousel && !(carousel as any)._hasScrollBound) {
         (carousel as any)._hasScrollBound = true;
+        // スクロール中は1フレームに1回だけ矢印を更新する
+        let arrowRaf = 0;
         carousel.addEventListener("scroll", () => {
-            updateCarouselArrows();
+            if (arrowRaf) return;
+            arrowRaf = requestAnimationFrame(() => {
+                arrowRaf = 0;
+                updateCarouselArrows();
+            });
         }, { passive: true });
     }
 
@@ -1281,5 +1342,7 @@ function renderSidebarFilterAccordion(): void {
 
 // ─── イベントリスナー ───────────────────────────────────
 window.addEventListener("filterChanged", () => {
+    // 検索の入力やメンテ更新でも filterChanged は飛ぶ。ランク・エリアの条件が変わっていないときは作り直さない
+    if (getState()._filterVersion === renderedFilterVersion) return;
     renderSidebarFilterAccordion();
 });

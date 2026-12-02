@@ -1,6 +1,6 @@
 import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, CONFIG, DOM, handleAppError, recalcIfStale } from "./dataManager";
 import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS } from "./cal";
-import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, escapeHtml, initGlobalMagnifier, adjustMemoHeight, preloadMapImages } from "./mobCard";
+import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, escapeHtml, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
@@ -581,8 +581,9 @@ export function updateCardFull(card: HTMLElement, mob: Mob): void {
   const isListItem = card.classList.contains('moblist-item');
 
   if (isDetail) {
-    updateProgressText(card, mob);
-    updateProgressBar(card, mob);
+    const timeLabelObj = computeTimeLabel(mob);
+    updateProgressText(card, mob, timeLabelObj);
+    updateProgressBar(card, mob, timeLabelObj);
     updateMobCount(card, mob);
     updateMapOverlay(card, mob);
     updateExpandablePanel(card, mob);

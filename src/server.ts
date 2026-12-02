@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, Timestamp } from "firebase/firestore";
+import { getFirestore, collection, onSnapshot, doc, setDoc, Timestamp } from "firebase/firestore";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken } from "firebase/app-check";
 
@@ -149,16 +149,22 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
 }
 
 export function subscribeMobLocations(onUpdate: (data: any) => void): () => void {
-    return listenWithRetry((onOk, onError) =>
-        onSnapshot(collection(db, "mob_locations"), (snapshot: any) => {
+    // 全エリア分を持ち続け、変わったドキュメントだけ作り直す
+    const map: Record<string, any> = {};
+    return listenWithRetry((onOk, onError) => {
+        for (const k of Object.keys(map)) delete map[k];   // 再接続時は最初からもらい直す
+        return onSnapshot(collection(db, "mob_locations"), (snapshot: any) => {
             onOk();
-            const map: Record<string, any> = {};
-            snapshot.forEach((docSnap: any) => {
-                map[docSnap.id] = normalizePoints(docSnap.data());
+            snapshot.docChanges().forEach((change: any) => {
+                if (change.type === "removed") {
+                    delete map[change.doc.id];
+                } else {
+                    map[change.doc.id] = normalizePoints(change.doc.data());
+                }
             });
-            onUpdate(map);
-        }, onError)
-    );
+            onUpdate({ ...map });
+        }, onError);
+    });
 }
 
 function normalizePoints(data: any): Record<string, any> {
@@ -357,16 +363,20 @@ async function workerFetch(path: string, init: RequestInit = {}): Promise<Respon
     }
     if (!user) throw new Error("Firebase Auth user could not be initialized.");
 
+    // 2つのトークンは同時に取る
+    const [idToken, appCheckToken] = await Promise.all([
+        user.getIdToken(),
+        getAppCheckToken(appCheck, false).catch((e: any) => {
+            console.warn("App Check token unavailable:", e);
+            return null;
+        })
+    ]);
+
     const headers: Record<string, string> = {
         ...(init.headers as Record<string, string> | undefined),
-        'Authorization': `Bearer ${await user.getIdToken()}`
+        'Authorization': `Bearer ${idToken}`
     };
-    try {
-        const appCheckToken = await getAppCheckToken(appCheck, false);
-        headers['X-Firebase-AppCheck'] = appCheckToken.token;
-    } catch (e) {
-        console.warn("App Check token unavailable:", e);
-    }
+    if (appCheckToken) headers['X-Firebase-AppCheck'] = appCheckToken.token;
     return fetch(`${VERIFICATION_PROXY_URL}${path}`, { ...init, headers });
 }
 
