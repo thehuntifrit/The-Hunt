@@ -395,7 +395,7 @@ function getMobMap(): Map<string, Mob> {
   return getState().mobsMap;
 }
 
-function updateVisibleCardsSet(_updateNew = true): void {
+function updateVisibleCardsSet(): void {
   const container = document.getElementById('moblist-container');
   if (!container) return;
 
@@ -1078,7 +1078,7 @@ export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void
     if (overlay) overlay.classList.add("hidden");
   }
 
-  updateVisibleCardsSet(false);
+  updateVisibleCardsSet();
   updateVisibleCards();
 
   if (focusedMobNo) {
@@ -1119,7 +1119,6 @@ export const updateProgressBarsOptimized = function (force = false): void {
   if (!isTierB && !isTierC) return;
 
   const filtered = getFilteredMobs();
-  let anyStateChanged = false;
   let sortKeyChanged = false;
 
   if (isTierB) {
@@ -1127,9 +1126,7 @@ export const updateProgressBarsOptimized = function (force = false): void {
       const info = mob.repopInfo;
       if (!info || info.status === "Maintenance") return;
 
-      if (updateMobState(mob, nowSec, state)) {
-        anyStateChanged = true;
-      }
+      updateMobState(mob, nowSec, state);
 
       if (hasMobSortKeyChanged(mob)) {
         sortKeyChanged = true;
@@ -1148,9 +1145,7 @@ export const updateProgressBarsOptimized = function (force = false): void {
       const boundary = info.nextBoundarySec || info.maxRepop || 0;
 
       if (boundary && (boundary - nowSec) <= URGENT_WINDOW_SEC) {
-        if (updateMobState(mob, nowSec, state)) {
-          anyStateChanged = true;
-        }
+        updateMobState(mob, nowSec, state);
 
         if (hasMobSortKeyChanged(mob)) {
           sortKeyChanged = true;
