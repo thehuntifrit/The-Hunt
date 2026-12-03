@@ -1,12 +1,13 @@
 /* 1. Backdrop */
 .report-modal-backdrop,
 .auth-modal-backdrop {
-  animation: win-fade 0.16s ease-out;
+  animation: win-fade 0.24s ease-out;
 }
 
 /* 2. Window */
 .modal-content-base {
-  animation: win-pop 0.18s ease-out;
+  animation: win-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
 }
 
 .modal-content-base::before {
@@ -137,10 +138,26 @@
   color: var(--c-toast-error);
   background: rgba(127, 29, 29, 0.35);
   border: 1px solid rgba(248, 113, 113, 0.45);
+  max-height: 160px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    margin-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-width 0.2s ease;
 }
 
 .modal-error-display:empty {
-  display: none;
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* 5. Report Modal */
@@ -373,10 +390,27 @@ label[for="report-force-submit"] {
   font-weight: 600;
   line-height: 1.55;
   text-align: center;
+  max-height: 160px;
+  opacity: 1;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition:
+    max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    margin-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-width 0.2s ease;
 }
 
 .auth-modal-status:empty {
-  display: none;
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .auth-modal-status.text-success {

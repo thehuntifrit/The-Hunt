@@ -200,6 +200,41 @@
   outline: none;
   /* transition は付けない(スクロール負荷対策) */
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--row-h);
+}
+
+.moblist-item.is-entering {
+  animation: moblist-item-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.moblist-item.is-moving,
+.moblist-group-header.is-moving {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@keyframes moblist-item-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moblist-item.is-entering {
+    animation: none;
+  }
+
+  .moblist-item.is-moving,
+  .moblist-group-header.is-moving {
+    transition: none;
+  }
 }
 
 .moblist-item::before {
@@ -675,4 +710,39 @@
 
 #moblist-container.is-scrolling .moblist-item {
   pointer-events: none;
+}
+
+/* ホイール操作中は、一覧全体がマウスに反応しない */
+#moblist-container.is-wheeling {
+  pointer-events: none;
+}
+
+/* 低速モード */
+.low-power .moblist-item:not(.moblist-highlight-white) {
+  box-shadow: none;
+}
+
+.low-power .moblist-item.is-entering {
+  animation: none;
+}
+
+.low-power .moblist-item.is-moving,
+.low-power .moblist-group-header.is-moving {
+  transition: none;
+  will-change: auto;
+}
+
+.low-power .moblist-item.pop-window .moblist-time,
+.low-power .moblist-item.pop-window .mobcard-timer-num {
+  animation: none;
+}
+
+.low-power .status-group-separator,
+.low-power .status-group-toggle-icon {
+  transition: none;
+}
+
+.low-power .moblist-item.is-pre-repop:not(.maintenance-gray-out) {
+  filter: none;
+  opacity: 0.8;
 }

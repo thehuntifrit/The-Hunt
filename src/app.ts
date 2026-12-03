@@ -28,6 +28,83 @@ let lastClickLocationId: string | null = null;
 let locationEventsAttached = false;
 let loadingTimeout: any = null;
 
+// 低速モード: 省電力などで画面の更新が間引かれているときの軽量表示
+let isLowPower = false;
+let lowPowerMeasured = false;
+let lowPowerVotes = 0;
+let frameProbeRunning = false;
+const FRAME_PROBE_COUNT = 36;          // 測るフレーム数
+const LOW_FPS_MEDIAN_MS = 28;          // 間隔の中央値がこれ以上なら約35fps以下
+const LOW_POWER_RECHECK_MS = 60000;    // 測り直す間隔
+
+// スクロール直後の定期更新の見送り(Bの対策)
+let lastScrollInputAt = 0;
+let skippedTicks = 0;
+const SCROLL_QUIET_MS = 250;           // 操作から、この時間は更新を見送る
+const MAX_SKIPPED_TICKS = 2;           // 続けて見送るのは、この回数まで
+
+function setLowPower(on: boolean): void {
+  if (isLowPower === on) return;
+  isLowPower = on;
+  document.documentElement.classList.toggle("low-power", on);
+}
+
+function reportFrameRate(isLow: boolean): void {
+  if (!lowPowerMeasured) {
+    lowPowerMeasured = true;
+    setLowPower(isLow);
+    return;
+  }
+  if (isLow === isLowPower) {
+    lowPowerVotes = 0;
+    return;
+  }
+  // 2回続けて違う結果になったときだけ切り替える
+  if (++lowPowerVotes >= 2) {
+    lowPowerVotes = 0;
+    setLowPower(isLow);
+  }
+}
+
+function probeFrameRate(): void {
+  if (frameProbeRunning || document.visibilityState !== "visible") return;
+  frameProbeRunning = true;
+  const gaps: number[] = [];
+  let prev = 0;
+  const tick = (ts: number) => {
+    if (document.visibilityState !== "visible") {
+      frameProbeRunning = false;
+      return;
+    }
+    if (prev) gaps.push(ts - prev);
+    prev = ts;
+    if (gaps.length < FRAME_PROBE_COUNT) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    frameProbeRunning = false;
+    gaps.sort((a, b) => a - b);
+    reportFrameRate(gaps[gaps.length >> 1] >= LOW_FPS_MEDIAN_MS);
+  };
+  requestAnimationFrame(tick);
+}
+
+function initLowPowerDetection(): void {
+  // 試験用: "on" なら常に低速モード、"off" なら検出しない
+  const forced = localStorage.getItem("huntLowPower");
+  if (forced === "on") {
+    setLowPower(true);
+    return;
+  }
+  if (forced === "off") return;
+
+  probeFrameRate();
+  window.setInterval(probeFrameRate, LOW_POWER_RECHECK_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") probeFrameRate();
+  });
+}
+
 // スクロールバー幅計測
 function updateScrollbarWidthVar(): void {
   const probe = document.createElement("div");
@@ -434,35 +511,61 @@ window.addEventListener('resize', handleScroll, { passive: true });
 const moblistEl = document.getElementById('moblist-container');
 if (moblistEl) moblistEl.addEventListener('scroll', handleScroll, { passive: true });
 
-// スクロール中だけ、その領域に is-scrolling を付ける(止まって約0.12秒後に外す)。
-// 付いている間は、中の要素がマウスに反応しない(ホバーの再描画を避けるため)
 const scrollIdleTimers = new WeakMap<Element, number>();
 document.addEventListener("scroll", (e) => {
+  lastScrollInputAt = performance.now();
   const el = e.target;
   if (!(el instanceof HTMLElement)) return;
   if (!el.matches("#moblist-container, .mobcard-content")) return;
+
+  // ホイール操作中は、一覧がすでにマウスに反応しないので、行ごとの切り替えは不要
+  if (el.classList.contains("is-wheeling")) return;
 
   if (!el.classList.contains("is-scrolling")) el.classList.add("is-scrolling");
   window.clearTimeout(scrollIdleTimers.get(el));
   scrollIdleTimers.set(el, window.setTimeout(() => el.classList.remove("is-scrolling"), 120));
 }, { capture: true, passive: true });
 
+// ホイールを回した瞬間にも記録する(スクロールが始まる前の周期も見送れるように)
+window.addEventListener("wheel", () => { lastScrollInputAt = performance.now(); }, { capture: true, passive: true });
+
 function attachMoblistBackgroundWheel(): void {
   const main = document.querySelector('.main-content-area') as HTMLElement | null;
   if (!main || (main as any).__moblistBgWheelAttached) return;
   (main as any).__moblistBgWheelAttached = true;
 
-  const EASE = 0.18;
+  const EASE = Number(localStorage.getItem("huntWheelEase")) || 0.18;         // 大きいほど、目標に速く追いつく
+  const FIRST_STEP = Number(localStorage.getItem("huntWheelFirst")) || 0.3;   // 止まっている状態からの最初の一押しで、すぐ動かす割合
+  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;   // 残りがこの距離(px)を切ったら、行を選べる状態に戻し始める
+  const RELEASE_DELAY_MS = 30;                                                 // 戻し始めてから実際に戻すまでの余裕
   let current = 0;
   let target = 0;
   let rafId: number | null = null;
   let lastTs = 0;
+
+  // ホイール操作中は、一覧がマウスに反応しない(誤操作と、ホバーの再描画を避けるため)。
+  // 動きが終わったら、少し置いてから解除する
+  let wheelIdleTimer = 0;
+  let lockReleased = true;
+  const releaseWheeling = (delay: number) => {
+    window.clearTimeout(wheelIdleTimer);
+    wheelIdleTimer = window.setTimeout(() => {
+      document.getElementById('moblist-container')?.classList.remove('is-wheeling');
+    }, delay);
+  };
+  const markWheeling = (list: HTMLElement) => {
+    lockReleased = false;
+    if (!list.classList.contains('is-wheeling')) list.classList.add('is-wheeling');
+    releaseWheeling(3000);   // 通常は、動きがほぼ終わった時点で step が解除する。これは念のため
+  };
 
   const stop = () => {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+    lockReleased = true;
+    releaseWheeling(60);
   };
 
   const step = (ts: number) => {
@@ -473,11 +576,22 @@ function attachMoblistBackgroundWheel(): void {
     lastTs = ts;
 
     const diff = target - current;
+
+    // 動きがほぼ終わったら、残りのしっぽを待たずに、行を選べる状態へ戻し始める
+    if (!lockReleased && Math.abs(diff) < RELEASE_PX) {
+      lockReleased = true;
+      releaseWheeling(RELEASE_DELAY_MS);
+    }
+
     if (Math.abs(diff) < 0.5) {
       current = target;
       el.scrollTop = current;
       rafId = null;
       lastTs = 0;
+      if (!lockReleased) {
+        lockReleased = true;
+        releaseWheeling(RELEASE_DELAY_MS);
+      }
       return;
     }
 
@@ -486,10 +600,66 @@ function attachMoblistBackgroundWheel(): void {
     rafId = requestAnimationFrame(step);
   };
 
+  // 背景・一覧の両方から使う。補間の目標位置を動かして、アニメーションを始める
+  const pushDelta = (list: HTMLElement, deltaY: number, deltaMode: number) => {
+    let delta = deltaY;
+    if (deltaMode === 1) delta *= 16;
+    else if (deltaMode === 2) delta *= list.clientHeight;
+
+    // 低速モードのときは、補間アニメーションをやめて、その場で動かす
+    if (isLowPower) {
+      stop();
+      list.scrollTop += delta;
+      markWheeling(list);
+      lockReleased = true;
+      releaseWheeling(150);
+      return;
+    }
+
+    // 寸法の読み取りを先に全部済ませる(クラスを付けたあとに読むと、その場でレイアウトが走る)
+    const wasIdle = rafId === null;
+    if (wasIdle) {
+      current = list.scrollTop;
+      target = current;
+    }
+
+    const max = list.scrollHeight - list.clientHeight;
+    target = Math.max(0, Math.min(max, target + delta));
+
+    if (wasIdle) {
+      // 止まっている状態からの最初の一押しは、次のフレームを待たずに、その場で少し動かす
+      current += (target - current) * FIRST_STEP;
+      list.scrollTop = current;
+      lastTs = 0;
+      rafId = requestAnimationFrame(step);
+    }
+
+    // クラスの付与は、読み取りがすべて終わった最後に行う
+    markWheeling(list);
+  };
+
   const listEl = document.getElementById('moblist-container');
   if (listEl) {
-    listEl.addEventListener('wheel', stop, { passive: true });
     listEl.addEventListener('pointerdown', stop, { passive: true });
+
+    if (localStorage.getItem("huntListWheel") === "native") {
+      // 比較用: 一覧の上は、ブラウザ標準のスクロールに任せる
+      listEl.addEventListener('wheel', stop, { passive: true });
+    } else {
+      // 一覧の上でも、背景と同じ補間スクロールを使う。
+      // ブラウザ標準のスムーズスクロールの有無や、端でのホイール固定に左右されない
+      listEl.addEventListener('wheel', (e: WheelEvent) => {
+        if (e.defaultPrevented || e.deltaY === 0 || e.ctrlKey) return;
+        // トラックパッドや細かい入力は、ブラウザ標準に任せる
+        if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) {
+          stop();
+          return;
+        }
+        if (listEl.scrollHeight <= listEl.clientHeight) return;
+        e.preventDefault();
+        pushDelta(listEl, e.deltaY, e.deltaMode);
+      }, { passive: false });
+    }
   }
 
   main.addEventListener('wheel', (e: Event) => {
@@ -499,7 +669,7 @@ function attachMoblistBackgroundWheel(): void {
     const t = we.target instanceof Element ? we.target : null;
     if (!t) return;
 
-    // リストやカードの上なら、レイアウトを読む前に抜ける(標準のスクロールに任せる)
+    // リストやカードの上なら、レイアウトを読む前に抜ける
     if (t.closest('#moblist-container')) return;
     if (t.closest('.mobcard-card')) return;
     if (t.closest('#manual-modal:not(.hidden), #report-modal:not(.hidden), #auth-modal:not(.hidden)')) return;
@@ -512,22 +682,7 @@ function attachMoblistBackgroundWheel(): void {
       return;
     }
 
-    let delta = we.deltaY;
-    if (we.deltaMode === 1) delta *= 16;
-    else if (we.deltaMode === 2) delta *= list.clientHeight;
-
-    if (rafId === null) {
-      current = list.scrollTop;
-      target = current;
-    }
-
-    const max = list.scrollHeight - list.clientHeight;
-    target = Math.max(0, Math.min(max, target + delta));
-
-    if (rafId === null) {
-      lastTs = 0;
-      rafId = requestAnimationFrame(step);
-    }
+    pushDelta(list, we.deltaY, we.deltaMode);
   }, { passive: true });
 }
 
@@ -647,9 +802,29 @@ export const syncDomOrder = function (): void {
   const currentNodes = Array.from(DOM.pcLeftList.children) as HTMLElement[];
   const nodeMap = new Map<string, HTMLElement>();
   currentNodes.forEach(node => {
+    if (node.classList.contains("is-moving")) {
+      node.classList.remove("is-moving");
+      node.style.transform = "";
+      node.style.transition = "";
+    }
     if (node.dataset.mobNo) nodeMap.set(`mob-${node.dataset.mobNo}`, node);
     else if (node.dataset.groupKey) nodeMap.set(`header-${node.dataset.groupKey}`, node);
   });
+
+  // FLIP用: 並べ替え前の表示範囲内要素のY座標を記録
+  const oldTops = new Map<HTMLElement, number>();
+  const reduceMotion = isLowPower || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduceMotion && currentNodes.length > 0) {
+    const listRect = DOM.pcLeftList.getBoundingClientRect();
+    const minY = listRect.top - 120;
+    const maxY = listRect.bottom + 120;
+    currentNodes.forEach(node => {
+      const r = node.getBoundingClientRect();
+      if (r.bottom >= minY && r.top <= maxY) {
+        oldTops.set(node, r.top);
+      }
+    });
+  }
 
   const groupOrder = ["MAX_OVER", "WINDOW", "NEXT", "MAINTENANCE"];
   groupOrder.forEach(key => {
@@ -713,6 +888,10 @@ export const syncDomOrder = function (): void {
         let item = nodeMap.get(itemKey);
         if (!item) {
           item = createSimpleMobItem(m);
+          if (currentNodes.length > 0 && !reduceMotion) {
+            item.classList.add("is-entering");
+            item.addEventListener("animationend", () => item?.classList.remove("is-entering"), { once: true });
+          }
         }
         item.dataset.groupKey = key;
         idealNodes.push(item);
@@ -737,6 +916,50 @@ export const syncDomOrder = function (): void {
     DOM.pcLeftList.removeChild(last);
   }
 
+  // FLIP: 位置が変わった要素を元の位置から滑らかにスライドさせる
+  if (oldTops.size > 0 && !reduceMotion) {
+    const listRect = DOM.pcLeftList.getBoundingClientRect();
+    const minY = listRect.top - 120;
+    const maxY = listRect.bottom + 120;
+    const movingEls: HTMLElement[] = [];
+
+    idealNodes.forEach(node => {
+      const r = node.getBoundingClientRect();
+      if (r.bottom < minY || r.top > maxY) return;
+
+      const oldTop = oldTops.get(node);
+      let rawDy: number;
+      if (oldTop === undefined) {
+        // 画面外から表示範囲へ順位移動してきた行は、下から軽く滑り込ませる
+        if (!node.dataset.mobNo || node.classList.contains("is-entering")) return;
+        rawDy = 36;
+      } else {
+        rawDy = oldTop - r.top;
+        if (Math.abs(rawDy) < 2) return;
+      }
+
+      const dy = Math.max(-240, Math.min(240, rawDy));
+      node.style.transition = "none";
+      node.style.transform = `translateY(${dy}px)`;
+      movingEls.push(node);
+    });
+
+    if (movingEls.length > 0) {
+      void DOM.pcLeftList.offsetHeight;
+      requestAnimationFrame(() => {
+        movingEls.forEach(node => {
+          if (!node.isConnected) return;
+          node.style.transition = "";
+          node.classList.add("is-moving");
+          node.style.transform = "";
+          const cleanup = () => node.classList.remove("is-moving");
+          node.addEventListener("transitionend", cleanup, { once: true });
+          window.setTimeout(cleanup, 380);
+        });
+      });
+    }
+  }
+
   // 今回の並び順に対応するソート条件を保存する
   rememberMobSortKeys(sortedMobs);
 };
@@ -752,6 +975,7 @@ function renderDetailPane(): void {
   const openMobNo = getState().openMobCardNo;
   if (openMobNo) {
     let cardEl: HTMLElement | null = null;
+    let isNewCard = false;
     if (detailContainer.dataset.renderedMobNo !== String(openMobNo)) {
       const targetMob = getMobMap().get(String(openMobNo));
       if (targetMob) {
@@ -764,12 +988,20 @@ function renderDetailPane(): void {
         observeCard(newCard);
         detailContainer.dataset.renderedMobNo = String(openMobNo);
         cardEl = newCard;
+        isNewCard = true;
       }
     } else {
       cardEl = detailContainer.querySelector(".mobcard-card") as HTMLElement | null;
     }
     if (cardEl) {
-      cardEl.classList.add("is-open");
+      if (isNewCard) {
+        const target = cardEl;
+        requestAnimationFrame(() => {
+          if (target.isConnected) target.classList.add("is-open");
+        });
+      } else {
+        cardEl.classList.add("is-open");
+      }
     }
     pane.classList.add("is-active");
     if (window.innerWidth < 1024) {
@@ -1291,6 +1523,7 @@ function initAppEventListeners(): void {
       lastTierBTime = 0;
       lastTierCTime = 0;
       updateProgressBarsOptimized();
+      window.setTimeout(initLowPowerDetection, 2000);   // 読み込みの重い時期を避けて測る
 
       const isFirstVisit = !localStorage.getItem("has_visited");
       if (isFirstVisit) {
@@ -1454,6 +1687,12 @@ function handleGeneralClick(e: Event): void {
 if ((window as any).appInterval) clearInterval((window as any).appInterval);
 (window as any).appInterval = setInterval(() => {
   if (document.visibilityState === 'hidden') return;
+  // スクロール操作の直後は、この周期を見送る
+  if (performance.now() - lastScrollInputAt < SCROLL_QUIET_MS && skippedTicks < MAX_SKIPPED_TICKS) {
+    skippedTicks++;
+    return;
+  }
+  skippedTicks = 0;
   updateProgressBarsOptimized();
 }, EORZEA_MINUTE_MS);
 
