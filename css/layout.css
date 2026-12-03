@@ -31,7 +31,8 @@ body {
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-bottom: 16px;
+  overscroll-behavior-y: contain;
+  padding: 2px 6px 16px;
 }
 
 
@@ -57,7 +58,6 @@ body {
   }
 
   #moblist-container {
-    flex: 1 1 auto;
     max-width: 440px;
     border-right: 1px solid var(--c-border);
     padding-bottom: 6px;
@@ -340,6 +340,7 @@ body {
 }
 
 @media (min-width: 600px) {
+
   .report-modal-backdrop,
   .auth-modal-backdrop {
     padding: 24px;

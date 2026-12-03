@@ -74,7 +74,6 @@ export const DOM = {
     readmeContainer: document.getElementById('readme-container'),
     body: document.body,
     filterAccordion: document.getElementById('sidebar-filter-accordion'),
-    appNavPanelItems: document.querySelectorAll(".appnav-panel .js-appnav-panel-item"),
     cardTemplate: document.getElementById('mobcard-card-template') as HTMLTemplateElement | null,
     globalMagnifier: document.getElementById('global-magnifier'),
     authCopyCodeBtn: document.getElementById('auth-copy-code'),
@@ -819,15 +818,17 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
 }
 
 // ─── ユーティリティ ─────────────────────────────────────
-export function updateAllMobCullStatuses(locationsMap: any = state.mobLocations): void {
-    const current = state.mobs;
-    state.mobLocations = locationsMap;
-    current.forEach(m => {
-        const instance = m.No % 10;
-        const key = `${m.area}_${instance}`;
-        const dyn = locationsMap[key];
-        m.spawn_cull_status = dyn || {};
-    });
+// メンテ明け時刻(ms)。文字列は変わらない限り、日付の解析をやり直さない
+let serverUpCacheSrc: any = null;
+let serverUpCacheMs = 0;
+
+function getServerUpMs(): number {
+    const src = getState().maintenance?.serverUp;
+    if (src !== serverUpCacheSrc) {
+        serverUpCacheSrc = src;
+        serverUpCacheMs = src ? new Date(src).getTime() : 0;
+    }
+    return serverUpCacheMs;
 }
 
 export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob: Mob | null = null): boolean {
@@ -842,9 +843,7 @@ export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob
 
     const baseLastKillTime = targetSMob ? (targetSMob.last_kill_time || 0) : (mob.last_kill_time || 0);
 
-    const serverUpSec = s.maintenance?.serverUp
-        ? new Date(s.maintenance.serverUp).getTime()
-        : 0;
+    const serverUpSec = getServerUpMs();
 
     const culledMs = pointStatus?.culled_at && typeof (pointStatus.culled_at as any).toMillis === "function"
         ? (pointStatus.culled_at as any).toMillis()

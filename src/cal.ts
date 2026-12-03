@@ -6,6 +6,7 @@ const WEATHER_CYCLE_SEC = 1400;
 const ET_DAY_SEC = ET_HOUR_SEC * 24;
 const MOON_CYCLE_SEC = ET_DAY_SEC * 32;
 const MOON_PHASE_DURATION_SEC = ET_DAY_SEC * 4;
+const EORZEA_SPEED_RATIO = 20.57142857142857;
 const MAX_SEARCH_ITERATIONS = 5000;
 const LIMIT_DAYS = 20;
 export const EORZEA_MINUTE_MS = 2917;
@@ -20,23 +21,12 @@ function parseDate(input: any): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-export function formatDurationDHM(seconds: number): string {
-  if (seconds < 0) seconds = 0;
-  const { h, m } = getDurationDHMParts(seconds);
-  const parts: string[] = [];
-  if (parseInt(h) > 0) parts.push(`${h.trim()}h`);
-  parts.push(`${m.trim()}m`);
-  return parts.join("/");
-}
-
 export interface DHMParts {
   d: string;
   h: string;
   m: string;
-  rawD: number;
   rawH: number;
   rawM: number;
-  rawS: number;
 }
 
 export function getDurationDHMParts(seconds: number): DHMParts {
@@ -44,7 +34,7 @@ export function getDurationDHMParts(seconds: number): DHMParts {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const toString = (v: number) => v.toString();
-  return { d: "0", h: toString(h), m: toString(m), rawD: 0, rawH: h, rawM: m, rawS: seconds };
+  return { d: "0", h: toString(h), m: toString(m), rawH: h, rawM: m };
 }
 
 export function formatDurationColon(seconds: number): string {
@@ -93,11 +83,15 @@ function alignToWeatherCycle(realSec: number): number {
   return Math.floor(realSec / WEATHER_CYCLE_SEC) * WEATHER_CYCLE_SEC;
 }
 
+// 月齢(1以上33未満の小数)。名前やアイコンまでは作らない
+function getMoonPhaseAt(unixSeconds: number): number {
+  const eorzeaTotalDays = (unixSeconds * EORZEA_SPEED_RATIO) / 86400;
+  return (eorzeaTotalDays % 32) + 1;
+}
+
 export function getEorzeaMoonInfo(date: Date = new Date()): { phase: number; label: string | null; icon: string; fullName: string } {
   const unixSeconds = date.getTime() / 1000;
-  const EORZEA_SPEED_RATIO = 20.57142857142857;
-  const eorzeaTotalDays = (unixSeconds * EORZEA_SPEED_RATIO) / 86400;
-  const phase = (eorzeaTotalDays % 32) + 1;
+  const phase = getMoonPhaseAt(unixSeconds);
 
   let label: string | null = null;
   let icon = "🌑";
@@ -184,7 +178,7 @@ function checkTimeRange(timeRange: TimeRange, realSec: number): boolean {
 
 function checkEtCondition(mob: Mob, realSec: number): boolean {
   if (mob.conditions) {
-    const { phase } = getEorzeaMoonInfo(new Date(realSec * 1000));
+    const phase = getMoonPhaseAt(realSec);
     const { firstNight, otherNights } = mob.conditions;
     if (firstNight?.timeRange && isFirstNightPhase(phase)) {
       return checkTimeRange(firstNight.timeRange, realSec);
@@ -406,8 +400,8 @@ function getRemainingSec(p: {
   }
 }
 
-export function calculateRepop(mob: Mob, maintenance: any, options: { skipConditionCalc?: boolean; forceRecalc?: boolean } = {}): RepopInfo {
-  const { skipConditionCalc = false, forceRecalc = false } = options;
+export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecalc?: boolean } = {}): RepopInfo {
+  const { forceRecalc = false } = options;
   const now = serverNow() / 1000;
   const lastKill = mob.last_kill_time || 0;
 
@@ -478,7 +472,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { skipCondit
   }
 
   // ---- 条件区間の計算 ----
-  if (hasCondition && !skipConditionCalc) {
+  if (hasCondition) {
     let needRecalc = forceRecalc;
 
     if (mob._spawnCache) {
@@ -587,13 +581,9 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { skipCondit
     serverUp > maintenanceStart ? serverUp : null
   ];
 
-  let nextBoundarySec = boundaryCandidates
+  const nextBoundarySec = boundaryCandidates
     .filter((t): t is number => t !== null && t > now)
     .reduce((minVal, t) => Math.min(minVal, t), Infinity);
-
-  if (hasCondition && !nextConditionSpawnDate && skipConditionCalc) {
-    nextBoundarySec = 0;
-  }
 
   return {
     minRepop,
@@ -614,31 +604,26 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { skipCondit
   };
 }
 
+// 2桁の数字。毎回 padStart を呼ばず、表から引く
+const PAD2: string[] = Array.from({ length: 60 }, (_, i) => (i < 10 ? `0${i}` : String(i)));
+const p2 = (n: number): string => PAD2[n] ?? String(n).padStart(2, "0");
+
+function toDate(input: any): Date {
+  if (input instanceof Date) return input;
+  if (typeof input === "string") return new Date(input);
+  return new Date(input * 1000);
+}
+
 export function formatMMDDHHmm(input: any): string {
   if (!input) return "--/-- --:--";
-  let date: Date;
-  if (input instanceof Date) date = input;
-  else if (typeof input === "string") date = new Date(input);
-  else date = new Date(input * 1000);
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return `${m}/${d} ${hh}:${mm}`;
+  const date = toDate(input);
+  return `${p2(date.getMonth() + 1)}/${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}`;
 }
 
 export function formatMMDDHHmmss(input: any): string {
   if (!input) return "--/-- --:--:--";
-  let date: Date;
-  if (input instanceof Date) date = input;
-  else if (typeof input === "string") date = new Date(input);
-  else date = new Date(input * 1000);
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  const ss = String(date.getSeconds()).padStart(2, "0");
-  return `${m}/${d} ${hh}:${mm}:${ss}`;
+  const date = toDate(input);
+  return `${p2(date.getMonth() + 1)}/${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}:${p2(date.getSeconds())}`;
 }
 
 function baseResult(status?: string): RepopInfo {

@@ -310,6 +310,7 @@ export function dismissSearch(): void {
 }
 
 export function clearSearch(): void {
+    const hadQuery = searchQuery !== "";
     searchQuery = "";
     const input = document.getElementById("sidebar-search-input") as HTMLInputElement | null;
     const clearBtn = document.getElementById("sidebar-search-clear");
@@ -317,7 +318,7 @@ export function clearSearch(): void {
     if (input) input.value = "";
     clearBtn?.classList.add("hidden");
     searchNavBtns.forEach(btn => btn.classList.remove("has-alert"));
-    window.dispatchEvent(new CustomEvent("filterChanged"));
+    if (hadQuery) window.dispatchEvent(new CustomEvent("filterChanged"));
 }
 
 function initFloatingSearchWindow(): void {
@@ -915,6 +916,8 @@ function loadSidebarState(): any {
 
 function saveState(key: string, value: any): void {
     const s = loadSidebarState();
+    // 値が同じなら書き込まない(クリックのたびに localStorage へ書くのを避ける)
+    if (s[key] === value) return;
     s[key] = value;
     localStorage.setItem("sidebarState", JSON.stringify(s));
 }

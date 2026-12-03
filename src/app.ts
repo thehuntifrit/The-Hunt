@@ -1,6 +1,6 @@
 import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, CONFIG, DOM, handleAppError, recalcIfStale } from "./dataManager";
 import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS } from "./cal";
-import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, escapeHtml, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
+import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
@@ -215,7 +215,7 @@ export function renderMaintenanceStatus(): void {
     p.textContent = "";
     const msgSpan = document.createElement("span");
     if (telopMsg) {
-      const parts = escapeHtml(telopMsg).split(/\/\/|<br>/i);
+      const parts = telopMsg.split(/\/\/|<br>/i);
       parts.forEach((part, i) => {
         msgSpan.appendChild(document.createTextNode(part));
         if (i < parts.length - 1) {
@@ -498,12 +498,14 @@ function attachMoblistBackgroundWheel(): void {
 
     const t = we.target instanceof Element ? we.target : null;
     if (!t) return;
+
+    // リストやカードの上なら、レイアウトを読む前に抜ける(標準のスクロールに任せる)
+    if (t.closest('#moblist-container')) return;
+    if (t.closest('.mobcard-card')) return;
     if (t.closest('#manual-modal:not(.hidden), #report-modal:not(.hidden), #auth-modal:not(.hidden)')) return;
 
     const list = document.getElementById('moblist-container');
     if (!list || list.scrollHeight <= list.clientHeight) return;
-    if (t.closest('#moblist-container')) return;
-    if (t.closest('.mobcard-card')) return;
 
     const pane = document.getElementById('mobcard-pane');
     if (pane && pane.classList.contains('is-active') && window.innerWidth < 900 && t.closest('#mobcard-pane')) {
@@ -549,11 +551,12 @@ export function unobserveCard(el: HTMLElement): void {
     const set = cardCache.get(mobNo);
     if (set) {
       set.delete(el);
+      // 同じモブの別のカード(一覧の行など)が残っているときは、表示中の扱いは変えない
       if (set.size === 0) {
         cardCache.delete(mobNo);
+        visibleCards.delete(mobNo);
       }
     }
-    visibleCards.delete(mobNo);
   }
 }
 
@@ -728,7 +731,10 @@ export const syncDomOrder = function (): void {
   }
 
   while (DOM.pcLeftList.children.length > idealNodes.length) {
-    DOM.pcLeftList.removeChild(DOM.pcLeftList.lastChild!);
+    const last = DOM.pcLeftList.lastChild as HTMLElement;
+    // 画面から外す行は、管理表からも外す
+    if (last.dataset && last.dataset.mobNo) unobserveCard(last);
+    DOM.pcLeftList.removeChild(last);
   }
 
   // 今回の並び順に対応するソート条件を保存する
@@ -747,8 +753,11 @@ function renderDetailPane(): void {
   if (openMobNo) {
     let cardEl: HTMLElement | null = null;
     if (detailContainer.dataset.renderedMobNo !== String(openMobNo)) {
-      const targetMob = getState().mobs.find(m => m.No === openMobNo);
+      const targetMob = getMobMap().get(String(openMobNo));
       if (targetMob) {
+        // 作り直す前に、古い詳細カードを管理表から外す
+        const oldCard = detailContainer.querySelector(".mobcard-card") as HTMLElement | null;
+        if (oldCard) unobserveCard(oldCard);
         detailContainer.innerHTML = "";
         const newCard = createMobCard(targetMob, true);
         detailContainer.appendChild(newCard);
@@ -772,6 +781,7 @@ function renderDetailPane(): void {
       cardEl.classList.remove("is-open");
     }
     if (detailContainer.dataset.renderedMobNo !== "none") {
+      if (cardEl) unobserveCard(cardEl);
       detailContainer.innerHTML = window.innerWidth >= 1024 ? '<div class="text-center text-gray-500 mt-20 text-sm">モブを選択すると詳細が表示されます</div>' : "";
       detailContainer.dataset.renderedMobNo = "none";
     }
@@ -1369,14 +1379,9 @@ function initAppEventListeners(): void {
   window.addEventListener('mobsUpdated', () => updateProgressBarsOptimized());
   window.addEventListener('locationDataReady', () => {
     updateVisibleCards();
-    const mobMap = getMobMap();
-    if (mobMap) updateVisibleDetailCard(mobMap);
   });
   window.addEventListener('locationsUpdated', () => {
-    invalidateFilterCache();
     updateVisibleCards();
-    const mobMap = getMobMap();
-    if (mobMap) updateVisibleDetailCard(mobMap);
   });
 
   window.addEventListener('appNotify', (e: any) => {
