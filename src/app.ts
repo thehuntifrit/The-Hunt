@@ -427,7 +427,11 @@ function updateVisibleCardsSet(updateNew = true): void {
   }
 }
 
-const handleScroll = debounce(() => updateVisibleCardsSet(), 80);
+const handleScroll = debounce(() => {
+  // 一時テスト：スクロール時の表示範囲チェックを停止
+  return;
+}, 80);
+
 window.addEventListener('scroll', handleScroll, { passive: true });
 window.addEventListener('resize', handleScroll, { passive: true });
 
@@ -1129,9 +1133,9 @@ export const updateProgressBarsOptimized = function (force = false): void {
     syncDomOrder();
   }
 
-  if (document.visibilityState === 'visible' && (window as any).enablePeriodicCardUpdate !== false) {
-    updateVisibleCards();
-  }
+if (document.visibilityState === 'visible') {
+  updateVisibleCards();
+}
 };
 
 const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean {
