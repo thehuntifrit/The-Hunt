@@ -32,7 +32,7 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding: 2px 6px 16px;
+  padding: 2px 6px 0;
 }
 
 
@@ -60,7 +60,7 @@ body {
   #moblist-container {
     max-width: 440px;
     border-right: 1px solid var(--c-border);
-    padding-bottom: 6px;
+    padding-bottom: 0;
   }
 
   #mobcard-pane {

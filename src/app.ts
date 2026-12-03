@@ -448,6 +448,7 @@ document.addEventListener("scroll", (e) => {
   scrollIdleTimers.set(el, window.setTimeout(() => el.classList.remove("is-scrolling"), 120));
 }, { capture: true, passive: true });
 
+
 function attachMoblistBackgroundWheel(): void {
   const main = document.querySelector('.main-content-area') as HTMLElement | null;
   if (!main || (main as any).__moblistBgWheelAttached) return;
@@ -455,25 +456,47 @@ function attachMoblistBackgroundWheel(): void {
 
   const EASE = Number(localStorage.getItem("huntWheelEase")) || 0.18;         // 大きいほど、目標に速く追いつく
   const FIRST_STEP = Number(localStorage.getItem("huntWheelFirst")) || 0.3;   // 止まっている状態からの最初の一押しで、すぐ動かす割合
-  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;   // 残りがこの距離(px)を切ったら、行を選べる状態に戻し始める
+  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;  // 残りがこの距離(px)を切ったら、行を選べる状態に戻し始める
   const RELEASE_DELAY_MS = 30;                                                 // 戻し始めてから実際に戻すまでの余裕
   let current = 0;
   let target = 0;
   let rafId: number | null = null;
   let lastTs = 0;
 
-  // ホイール操作中は、一覧がマウスに反応しない(誤操作と、ホバーの再描画を避けるため)。
+  // ホイール操作中は、一覧の上に透明な板を重ねて、マウスに反応させない(誤操作と、ホバーの再描画を避けるため)。
+  // 一覧の中身のスタイルは変えないので、全要素の再計算が起きない。板は main の中に置く(ホイールを main で受けるため)
+  const shield = document.createElement('div');
+  shield.id = 'moblist-shield';
+  shield.addEventListener('pointerdown', () => stop(), { passive: true });
+  main.appendChild(shield);
+
+  // 板の位置と大きさ。表示するときに1回だけ測る(書き込みの前に読む)
+  const measureShield = (list: HTMLElement) => {
+    const lr = list.getBoundingClientRect();
+    const mr = main.getBoundingClientRect();
+    return { left: lr.left - mr.left, top: lr.top - mr.top, width: lr.width, height: lr.height };
+  };
+
   // 動きが終わったら、少し置いてから解除する
   let wheelIdleTimer = 0;
   let lockReleased = true;
   const releaseWheeling = (delay: number) => {
     window.clearTimeout(wheelIdleTimer);
     wheelIdleTimer = window.setTimeout(() => {
+      shield.classList.remove('is-on');
       document.getElementById('moblist-container')?.classList.remove('is-wheeling');
     }, delay);
   };
-  const markWheeling = (list: HTMLElement) => {
+  const markWheeling = (list: HTMLElement, box: { left: number; top: number; width: number; height: number } | null) => {
     lockReleased = false;
+    if (box) {
+      shield.style.left = `${box.left}px`;
+      shield.style.top = `${box.top}px`;
+      shield.style.width = `${box.width}px`;
+      shield.style.height = `${box.height}px`;
+      shield.classList.add('is-on');
+    }
+    // スクロールの受け口が見る目印。CSS は付いていないので、付けても再計算は起きない
     if (!list.classList.contains('is-wheeling')) list.classList.add('is-wheeling');
     releaseWheeling(3000);   // 通常は、動きがほぼ終わった時点で step が解除する。これは念のため
   };
@@ -521,11 +544,13 @@ function attachMoblistBackgroundWheel(): void {
 
   // 背景・一覧の両方から使う。補間の目標位置を動かして、アニメーションを始める
   const pushDelta = (list: HTMLElement, deltaY: number, deltaMode: number) => {
+    // 寸法の読み取りは、書き込みの前にすべて済ませる
+    const box = shield.classList.contains('is-on') ? null : measureShield(list);
+
     let delta = deltaY;
     if (deltaMode === 1) delta *= 16;
     else if (deltaMode === 2) delta *= list.clientHeight;
 
-    // 寸法の読み取りを先に全部済ませる(クラスを付けたあとに読むと、その場でレイアウトが走る)
     const wasIdle = rafId === null;
     if (wasIdle) {
       current = list.scrollTop;
@@ -543,8 +568,8 @@ function attachMoblistBackgroundWheel(): void {
       rafId = requestAnimationFrame(step);
     }
 
-    // クラスの付与は、読み取りがすべて終わった最後に行う
-    markWheeling(list);
+    // 板の表示は、読み取りがすべて終わった最後に行う
+    markWheeling(list, box);
   };
 
   const listEl = document.getElementById('moblist-container');
