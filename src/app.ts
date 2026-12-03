@@ -395,48 +395,16 @@ function getMobMap(): Map<string, Mob> {
   return getState().mobsMap;
 }
 
-function updateVisibleCardsSet(updateNew = true): void {
+function updateVisibleCardsSet(_updateNew = true): void {
   const container = document.getElementById('moblist-container');
   if (!container) return;
 
-  const vh = window.innerHeight;
-  const items = Array.from(container.querySelectorAll<HTMLElement>('.moblist-item'));
-  const mobMap = getMobMap();
-  const rects = items.map(el => el.getBoundingClientRect());
+  const items = container.querySelectorAll<HTMLElement>('.moblist-item');
 
-  const prevVisible = new Set(visibleCards);
-  visibleCards.clear();
-  const toUpdate: Array<[HTMLElement, Mob]> = [];
-
-  items.forEach((htmlEl, i) => {
-    const rect = rects[i];
-    if (rect.bottom > -100 && rect.top < vh + 100) {
-      const mobNo = htmlEl.dataset.mobNo!;
-      visibleCards.add(mobNo);
-      observeCard(htmlEl);
-
-      if (!prevVisible.has(mobNo)) {
-        const mob = mobMap.get(mobNo);
-        if (mob) toUpdate.push([htmlEl, mob]);
-      }
-    }
+  items.forEach(el => {
+    observeCard(el);
   });
-
-  if (updateNew) {
-    toUpdate.forEach(([el, mob]) => updateCardFull(el, mob));
-  }
 }
-
-const handleScroll = debounce(() => {
-  // 一時テスト：スクロール時の表示範囲チェックを停止
-  return;
-}, 80);
-
-window.addEventListener('scroll', handleScroll, { passive: true });
-window.addEventListener('resize', handleScroll, { passive: true });
-
-const moblistEl = document.getElementById('moblist-container');
-if (moblistEl) moblistEl.addEventListener('scroll', handleScroll, { passive: true });
 
 const scrollIdleTimers = new WeakMap<Element, number>();
 document.addEventListener("scroll", (e) => {
@@ -668,32 +636,103 @@ function attachMoblistBackgroundWheel(): void {
 attachMoblistBackgroundWheel();
 attachListWarmUp();
 
+const cardIntersectionState = new WeakMap<HTMLElement, boolean>();
+let cardIntersectionObserver: IntersectionObserver | null = null;
+
+function getCardIntersectionObserver(): IntersectionObserver | null {
+  const container = document.getElementById('moblist-container');
+  if (!container) return null;
+
+  if (!cardIntersectionObserver) {
+    cardIntersectionObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const el = entry.target as HTMLElement;
+        const mobNo = el.dataset.mobNo;
+        if (!mobNo) continue;
+
+        const wasVisible = visibleCards.has(mobNo);
+        cardIntersectionState.set(el, entry.isIntersecting);
+
+        const cards = cardCache.get(mobNo);
+        const hasVisibleListCard = cards
+          ? Array.from(cards).some(card =>
+              card.isConnected &&
+              card.closest('#moblist-container') &&
+              cardIntersectionState.get(card) === true
+            )
+          : false;
+
+        if (hasVisibleListCard) {
+          visibleCards.add(mobNo);
+
+          if (!wasVisible) {
+            const mob = getMobMap().get(mobNo);
+            if (mob) updateCardFull(el, mob);
+          }
+        } else {
+          visibleCards.delete(mobNo);
+        }
+      }
+    }, {
+      root: container,
+      rootMargin: '100px 0px',
+      threshold: 0
+    });
+  }
+
+  return cardIntersectionObserver;
+}
+
 export function observeCard(el: HTMLElement): void {
-  if (el && el.dataset.mobNo) {
-    const mobNo = el.dataset.mobNo;
-    let set = cardCache.get(mobNo);
-    if (!set) {
-      set = new Set<HTMLElement>();
-      cardCache.set(mobNo, set);
-    }
-    set.add(el);
+  if (!el || !el.dataset.mobNo) return;
+
+  const mobNo = el.dataset.mobNo;
+  let set = cardCache.get(mobNo);
+
+  if (!set) {
+    set = new Set<HTMLElement>();
+    cardCache.set(mobNo, set);
+  }
+
+  set.add(el);
+
+  // 一覧内のカードだけを監視する
+  if (el.closest('#moblist-container')) {
+    getCardIntersectionObserver()?.observe(el);
   }
 }
 
 export function unobserveCard(el: HTMLElement): void {
-  if (el && el.dataset.mobNo) {
-    const mobNo = el.dataset.mobNo;
-    const set = cardCache.get(mobNo);
-    if (set) {
-      set.delete(el);
-      // 同じモブの別のカード(一覧の行など)が残っているときは、表示中の扱いは変えない
-      if (set.size === 0) {
-        cardCache.delete(mobNo);
-        visibleCards.delete(mobNo);
-      }
+  if (!el || !el.dataset.mobNo) return;
+
+  const mobNo = el.dataset.mobNo;
+
+  if (el.closest('#moblist-container')) {
+    cardIntersectionObserver?.unobserve(el);
+    cardIntersectionState.delete(el);
+  }
+
+  const set = cardCache.get(mobNo);
+
+  if (set) {
+    set.delete(el);
+
+    if (set.size === 0) {
+      cardCache.delete(mobNo);
+      visibleCards.delete(mobNo);
+      return;
     }
+
+    const hasVisibleListCard = Array.from(set).some(card =>
+      card.isConnected &&
+      card.closest('#moblist-container') &&
+      cardIntersectionState.get(card) === true
+    );
+
+    if (!hasVisibleListCard) visibleCards.delete(mobNo);
   }
 }
+
 
 export function updateCardFull(card: HTMLElement, mob: Mob): void {
   const info = mob.repopInfo || {} as RepopInfo;
