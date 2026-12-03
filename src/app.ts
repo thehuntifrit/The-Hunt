@@ -656,19 +656,14 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
         const cards = cardCache.get(mobNo);
         const hasVisibleListCard = cards
           ? Array.from(cards).some(card =>
-              card.isConnected &&
-              card.closest('#moblist-container') &&
-              cardIntersectionState.get(card) === true
-            )
+            card.isConnected &&
+            card.closest('#moblist-container') &&
+            cardIntersectionState.get(card) === true
+          )
           : false;
 
         if (hasVisibleListCard) {
           visibleCards.add(mobNo);
-
-          if (!wasVisible) {
-            const mob = getMobMap().get(mobNo);
-            if (mob) updateCardFull(el, mob);
-          }
         } else {
           visibleCards.delete(mobNo);
         }
@@ -1172,9 +1167,9 @@ export const updateProgressBarsOptimized = function (force = false): void {
     syncDomOrder();
   }
 
-if (document.visibilityState === 'visible') {
-  updateVisibleCards();
-}
+  if (document.visibilityState === 'visible') {
+    updateVisibleCards();
+  }
 };
 
 const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean {
