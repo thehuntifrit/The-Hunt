@@ -671,7 +671,7 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
       }
     }, {
       root: container,
-      rootMargin: '300px 0px',
+      rootMargin: '800px 0px',
       threshold: 0
     });
   }
