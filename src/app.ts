@@ -28,83 +28,6 @@ let lastClickLocationId: string | null = null;
 let locationEventsAttached = false;
 let loadingTimeout: any = null;
 
-// 低速モード: 省電力などで画面の更新が間引かれているときの軽量表示
-let isLowPower = false;
-let lowPowerMeasured = false;
-let lowPowerVotes = 0;
-let frameProbeRunning = false;
-const FRAME_PROBE_COUNT = 36;          // 測るフレーム数
-const LOW_FPS_MEDIAN_MS = 28;          // 間隔の中央値がこれ以上なら約35fps以下
-const LOW_POWER_RECHECK_MS = 60000;    // 測り直す間隔
-
-// スクロール直後の定期更新の見送り(Bの対策)
-let lastScrollInputAt = 0;
-let skippedTicks = 0;
-const SCROLL_QUIET_MS = 250;           // 操作から、この時間は更新を見送る
-const MAX_SKIPPED_TICKS = 2;           // 続けて見送るのは、この回数まで
-
-function setLowPower(on: boolean): void {
-  if (isLowPower === on) return;
-  isLowPower = on;
-  document.documentElement.classList.toggle("low-power", on);
-}
-
-function reportFrameRate(isLow: boolean): void {
-  if (!lowPowerMeasured) {
-    lowPowerMeasured = true;
-    setLowPower(isLow);
-    return;
-  }
-  if (isLow === isLowPower) {
-    lowPowerVotes = 0;
-    return;
-  }
-  // 2回続けて違う結果になったときだけ切り替える
-  if (++lowPowerVotes >= 2) {
-    lowPowerVotes = 0;
-    setLowPower(isLow);
-  }
-}
-
-function probeFrameRate(): void {
-  if (frameProbeRunning || document.visibilityState !== "visible") return;
-  frameProbeRunning = true;
-  const gaps: number[] = [];
-  let prev = 0;
-  const tick = (ts: number) => {
-    if (document.visibilityState !== "visible") {
-      frameProbeRunning = false;
-      return;
-    }
-    if (prev) gaps.push(ts - prev);
-    prev = ts;
-    if (gaps.length < FRAME_PROBE_COUNT) {
-      requestAnimationFrame(tick);
-      return;
-    }
-    frameProbeRunning = false;
-    gaps.sort((a, b) => a - b);
-    reportFrameRate(gaps[gaps.length >> 1] >= LOW_FPS_MEDIAN_MS);
-  };
-  requestAnimationFrame(tick);
-}
-
-function initLowPowerDetection(): void {
-  // 試験用: "on" なら常に低速モード、"off" なら検出しない
-  const forced = localStorage.getItem("huntLowPower");
-  if (forced === "on") {
-    setLowPower(true);
-    return;
-  }
-  if (forced === "off") return;
-
-  probeFrameRate();
-  window.setInterval(probeFrameRate, LOW_POWER_RECHECK_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") probeFrameRate();
-  });
-}
-
 // スクロールバー幅計測
 function updateScrollbarWidthVar(): void {
   const probe = document.createElement("div");
@@ -513,7 +436,6 @@ if (moblistEl) moblistEl.addEventListener('scroll', handleScroll, { passive: tru
 
 const scrollIdleTimers = new WeakMap<Element, number>();
 document.addEventListener("scroll", (e) => {
-  lastScrollInputAt = performance.now();
   const el = e.target;
   if (!(el instanceof HTMLElement)) return;
   if (!el.matches("#moblist-container, .mobcard-content")) return;
@@ -525,9 +447,6 @@ document.addEventListener("scroll", (e) => {
   window.clearTimeout(scrollIdleTimers.get(el));
   scrollIdleTimers.set(el, window.setTimeout(() => el.classList.remove("is-scrolling"), 120));
 }, { capture: true, passive: true });
-
-// ホイールを回した瞬間にも記録する(スクロールが始まる前の周期も見送れるように)
-window.addEventListener("wheel", () => { lastScrollInputAt = performance.now(); }, { capture: true, passive: true });
 
 function attachMoblistBackgroundWheel(): void {
   const main = document.querySelector('.main-content-area') as HTMLElement | null;
@@ -605,16 +524,6 @@ function attachMoblistBackgroundWheel(): void {
     let delta = deltaY;
     if (deltaMode === 1) delta *= 16;
     else if (deltaMode === 2) delta *= list.clientHeight;
-
-    // 低速モードのときは、補間アニメーションをやめて、その場で動かす
-    if (isLowPower) {
-      stop();
-      list.scrollTop += delta;
-      markWheeling(list);
-      lockReleased = true;
-      releaseWheeling(150);
-      return;
-    }
 
     // 寸法の読み取りを先に全部済ませる(クラスを付けたあとに読むと、その場でレイアウトが走る)
     const wasIdle = rafId === null;
@@ -813,7 +722,7 @@ export const syncDomOrder = function (): void {
 
   // FLIP用: 並べ替え前の表示範囲内要素のY座標を記録
   const oldTops = new Map<HTMLElement, number>();
-  const reduceMotion = isLowPower || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduceMotion && currentNodes.length > 0) {
     const listRect = DOM.pcLeftList.getBoundingClientRect();
     const minY = listRect.top - 120;
@@ -1523,7 +1432,6 @@ function initAppEventListeners(): void {
       lastTierBTime = 0;
       lastTierCTime = 0;
       updateProgressBarsOptimized();
-      window.setTimeout(initLowPowerDetection, 2000);   // 読み込みの重い時期を避けて測る
 
       const isFirstVisit = !localStorage.getItem("has_visited");
       if (isFirstVisit) {
@@ -1687,12 +1595,6 @@ function handleGeneralClick(e: Event): void {
 if ((window as any).appInterval) clearInterval((window as any).appInterval);
 (window as any).appInterval = setInterval(() => {
   if (document.visibilityState === 'hidden') return;
-  // スクロール操作の直後は、この周期を見送る
-  if (performance.now() - lastScrollInputAt < SCROLL_QUIET_MS && skippedTicks < MAX_SKIPPED_TICKS) {
-    skippedTicks++;
-    return;
-  }
-  skippedTicks = 0;
   updateProgressBarsOptimized();
 }, EORZEA_MINUTE_MS);
 

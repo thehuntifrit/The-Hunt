@@ -200,8 +200,6 @@
   outline: none;
   /* transition は付けない(スクロール負荷対策) */
   contain: layout style;
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--row-h);
 }
 
 .moblist-item.is-entering {
@@ -715,34 +713,4 @@
 /* ホイール操作中は、一覧全体がマウスに反応しない */
 #moblist-container.is-wheeling {
   pointer-events: none;
-}
-
-/* 低速モード */
-.low-power .moblist-item:not(.moblist-highlight-white) {
-  box-shadow: none;
-}
-
-.low-power .moblist-item.is-entering {
-  animation: none;
-}
-
-.low-power .moblist-item.is-moving,
-.low-power .moblist-group-header.is-moving {
-  transition: none;
-  will-change: auto;
-}
-
-.low-power .moblist-item.pop-window .moblist-time,
-.low-power .moblist-item.pop-window .mobcard-timer-num {
-  animation: none;
-}
-
-.low-power .status-group-separator,
-.low-power .status-group-toggle-icon {
-  transition: none;
-}
-
-.low-power .moblist-item.is-pre-repop:not(.maintenance-gray-out) {
-  filter: none;
-  opacity: 0.8;
 }

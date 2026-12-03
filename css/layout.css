@@ -685,29 +685,3 @@ body {
     padding: 10px 16px;
   }
 }
-
-/* 低速モード(app.ts が省電力などを検出したとき、html に .low-power を付ける) */
-.low-power .toast-item-base {
-  backdrop-filter: none;
-  transition: none;
-}
-
-.low-power .loading-overlay {
-  transition: none;
-  will-change: auto;
-}
-
-.low-power #manual-modal .app-backdrop,
-.low-power .manual-modal-content,
-.low-power #readme-container,
-.low-power .mobile-moon-tooltip.is-open {
-  animation: none;
-}
-
-.low-power .manual-modal-content {
-  will-change: auto;
-}
-
-.low-power .mobile-clock-moon {
-  transition: none;
-}
