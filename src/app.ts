@@ -645,6 +645,7 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
 
   if (!cardIntersectionObserver) {
     cardIntersectionObserver = new IntersectionObserver((entries) => {
+
       for (const entry of entries) {
         const el = entry.target as HTMLElement;
         const mobNo = el.dataset.mobNo;
@@ -670,7 +671,7 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
       }
     }, {
       root: container,
-      rootMargin: '100px 0px',
+      rootMargin: '300px 0px',
       threshold: 0
     });
   }
