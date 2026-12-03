@@ -449,11 +449,14 @@ document.addEventListener("scroll", (e) => {
 }, { capture: true, passive: true });
 
 // 一覧の上でマウスが動いたあと、しばらくの間だけ、画面更新を細かく起こし続ける。
-// 休止のあとの動き出しで、GPU の復帰待ちでメインスレッドが止まるのを避けるため
+// 休止のあとの動き出しで、GPU の復帰待ちでメインスレッドが止まるのを避けるため。
+// マウスのあるPC専用(スマホはタップのたびにマウス操作の通知が出るので、対象にしない)
 function attachListWarmUp(): void {
   const list = document.getElementById('moblist-container');
   if (!list || (list as any).__warmUpAttached) return;
   (list as any).__warmUpAttached = true;
+
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
   const stored = localStorage.getItem("huntWarmMs");            // "0" で無効にできる(試験用)
   const WARM_MS = stored === null ? 8000 : (Number(stored) || 0);
@@ -477,7 +480,8 @@ function attachListWarmUp(): void {
     requestAnimationFrame(loop);
   };
 
-  list.addEventListener('mousemove', () => {
+  list.addEventListener('pointermove', (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
     until = performance.now() + WARM_MS;
     if (!running) {
       running = true;
