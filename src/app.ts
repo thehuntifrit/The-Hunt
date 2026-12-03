@@ -1129,7 +1129,7 @@ export const updateProgressBarsOptimized = function (force = false): void {
     syncDomOrder();
   }
 
-  if (document.visibilityState === 'visible') {
+  if (document.visibilityState === 'visible' && (window as any).enablePeriodicCardUpdate !== false) {
     updateVisibleCards();
   }
 };
