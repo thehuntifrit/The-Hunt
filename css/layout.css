@@ -685,3 +685,17 @@ body {
     padding: 10px 16px;
   }
 }
+
+/* 一覧の暖機用の目に見えない点(app.ts の attachListWarmUp が使う) */
+#warm-dot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  background: #fff;
+  opacity: 0.03;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+}

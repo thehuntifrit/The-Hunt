@@ -448,6 +448,43 @@ document.addEventListener("scroll", (e) => {
   scrollIdleTimers.set(el, window.setTimeout(() => el.classList.remove("is-scrolling"), 120));
 }, { capture: true, passive: true });
 
+// 一覧の上でマウスが動いたあと、しばらくの間だけ、画面更新を細かく起こし続ける。
+// 休止のあとの動き出しで、GPU の復帰待ちでメインスレッドが止まるのを避けるため
+function attachListWarmUp(): void {
+  const list = document.getElementById('moblist-container');
+  if (!list || (list as any).__warmUpAttached) return;
+  (list as any).__warmUpAttached = true;
+
+  const stored = localStorage.getItem("huntWarmMs");            // "0" で無効にできる(試験用)
+  const WARM_MS = stored === null ? 8000 : (Number(stored) || 0);
+  if (WARM_MS <= 0) return;
+
+  const dot = document.createElement('div');
+  dot.id = 'warm-dot';
+  document.body.appendChild(dot);
+
+  let until = 0;
+  let running = false;
+  let flip = false;
+
+  const loop = () => {
+    if (document.visibilityState !== 'visible' || performance.now() >= until) {
+      running = false;
+      return;
+    }
+    flip = !flip;
+    dot.style.transform = flip ? 'translateX(1px)' : 'translateX(0)';
+    requestAnimationFrame(loop);
+  };
+
+  list.addEventListener('mousemove', () => {
+    until = performance.now() + WARM_MS;
+    if (!running) {
+      running = true;
+      requestAnimationFrame(loop);
+    }
+  }, { passive: true });
+}
 
 function attachMoblistBackgroundWheel(): void {
   const main = document.querySelector('.main-content-area') as HTMLElement | null;
@@ -621,6 +658,7 @@ function attachMoblistBackgroundWheel(): void {
 }
 
 attachMoblistBackgroundWheel();
+attachListWarmUp();
 
 export function observeCard(el: HTMLElement): void {
   if (el && el.dataset.mobNo) {
