@@ -345,7 +345,8 @@
   font-size: 15px;
   height: 16px;
   min-width: 18px;
-  padding: 0 3px;
+  padding: 0 3px 0 2px;
+  gap: 1px;
   --badge-text-y: 0.7px;
 }
 
@@ -356,7 +357,8 @@
   font-weight: 500;
   font-size: 14px;
   height: 16px;
-  padding: 0 3px;
+  padding: 0 2px;
+  gap: 0;
   --badge-text-y: 0.6px;
 }
 
