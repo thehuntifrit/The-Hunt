@@ -523,12 +523,12 @@ body {
   font-size: 13px;
   font-weight: 600;
   color: var(--c-text-lo);
-  letter-spacing: 0.1em;
+  letter-spacing: 0em;
   line-height: 1;
   position: relative;
   top: 4px;
   margin-right: 0.6px;  
-  transform: translateX(8px);
+  transform: translateX(4px);
 }
 
 .mobile-clock-val {
@@ -538,7 +538,7 @@ body {
   color: var(--c-gold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  transform: translateX(8px);
+  transform: translateX(6px);
 }
 
 .mobile-clock-val:not(:last-child) {
@@ -553,7 +553,7 @@ body {
   position: relative;
   display: inline-flex;
   align-items: center;
-  transform: translateX(4px);
+  transform: translateX(2px);
 }
 
 .mobile-clock-moon {
