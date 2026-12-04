@@ -732,6 +732,7 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
 
   if (!cardIntersectionObserver) {
     cardIntersectionObserver = new IntersectionObserver((entries) => {
+      const newlyVisible: string[] = [];
 
       for (const entry of entries) {
         const el = entry.target as HTMLElement;
@@ -752,8 +753,22 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
 
         if (hasVisibleListCard) {
           visibleCards.add(mobNo);
+          if (!wasVisible) newlyVisible.push(mobNo);
         } else {
           visibleCards.delete(mobNo);
+        }
+      }
+
+      // 画面の近くに来たばかりの行は、次の定期更新を待たずに、いま最新の内容にする
+      if (newlyVisible.length > 0) {
+        const mobMap = getMobMap();
+        for (const mobNo of newlyVisible) {
+          const mob = mobMap.get(mobNo);
+          const cards = cardCache.get(mobNo);
+          if (!mob || !cards) continue;
+          cards.forEach(card => {
+            if (card.closest('#moblist-container')) updateCardFull(card, mob);
+          });
         }
       }
     }, {
@@ -1657,7 +1672,7 @@ function initAppEventListeners(): void {
       }
     }
   }, { once: true });
-  
+
   window.addEventListener('characterNameSet', () => renderMaintenanceStatus());
 
   window.addEventListener('mobsBatchUpdated', (e: any) => {
