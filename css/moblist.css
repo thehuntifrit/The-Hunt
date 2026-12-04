@@ -586,6 +586,11 @@
   margin-right: 1px;
 }
 
+.mobcard-timer-part.m-part {
+  min-inline-size: 34px;
+  justify-content: flex-end;
+}
+
 .mobcard-timer-num {
   font-family: var(--font-mono);
   font-size: 16px;
