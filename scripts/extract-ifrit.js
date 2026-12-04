@@ -69,7 +69,10 @@ for (const mob of ifritWindows) {
     continue;
   }
 
-  const mobNo = String(mapped.mobNo);
+  // Firestore同期対象はSランク・Fランクのみ
+  if (!["S", "F"].includes(mapped.rank)) {
+    continue;
+  }
 
   // 逆引きマップとの整合性確認
   if (reverseMap[mobNo] !== faloopMobId) {
@@ -105,7 +108,7 @@ for (const mob of ifritWindows) {
 }
 
 // ランク・Mob ID順に整理
-const rankOrder = { S: 0, A: 1, F: 2 };
+const rankOrder = { S: 0, F: 1 };
 
 mobs.sort((a, b) => {
   const rankDiff = rankOrder[a.rank] - rankOrder[b.rank];

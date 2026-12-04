@@ -28,7 +28,8 @@ export let mobAliasMap: Map<string, string[]> = new Map();
 
 // 設定値
 export const CONFIG = {
-    APP_LOAD_TIMEOUT: 6000,
+    CONNECTION_NOTICE_MS: 3000,
+    LOADING_FORCE_END_MS: 5000,
     TIER_B_UPDATE_INTERVAL: 60000,
     TOAST_DURATION: 4000,
     CLICK_THRESHOLD: 1000,
@@ -38,7 +39,7 @@ export const CONFIG = {
     MAINTENANCE_SHOW_BEFORE_MS: 604800000,
     MAINTENANCE_SHOW_AFTER_MS: 345600000,
     MAP_ZOOM_SCALE: 2.0,
-    AUTH_TIMEOUT: 10000,
+    AUTH_TIMEOUT: 5000,
     REPORT_FUTURE_THRESHOLD: 600000,
     REPORT_EARLY_THRESHOLD: 300000,
     MEMO_MAX_LENGTH: 30,
@@ -124,12 +125,16 @@ export function handleAppError(error: any, context = "エラーが発生しま�
     }
 }
 
+// 以前の版が保存していた認証情報は、信用しないので消す
+["user_uuid", "lodestone_id", "character_name", "is_verified"].forEach(k => localStorage.removeItem(k));
+
 // State
 export const state: AppState = {
-    userId: localStorage.getItem("user_uuid") || null,
-    lodestoneId: localStorage.getItem("lodestone_id") || null,
-    characterName: localStorage.getItem("character_name") || null,
-    isVerified: localStorage.getItem("is_verified") === "true",
+    // 認証情報は保存しない。起動時に、サーバーが署名したトークンから読み直す
+    userId: null,
+    lodestoneId: null,
+    characterName: null,
+    isVerified: false,
     mobs: [],
     maintenance: null,
     initialLoadComplete: false,
@@ -211,35 +216,30 @@ export function getState(): AppState {
 
 export function setUserId(uid: string | null): void {
     state.userId = uid;
-    if (uid) {
-        localStorage.setItem("user_uuid", uid);
-    } else {
-        localStorage.removeItem("user_uuid");
-    }
 }
 
 export function setLodestoneId(id: string | null): void {
     state.lodestoneId = id;
-    if (id) {
-        localStorage.setItem("lodestone_id", id);
-    } else {
-        localStorage.removeItem("lodestone_id");
-    }
 }
 
 export function setCharacterName(name: string | null): void {
     state.characterName = name;
-    if (name) {
-        localStorage.setItem("character_name", name);
-    } else {
-        localStorage.removeItem("character_name");
-    }
     window.dispatchEvent(new CustomEvent('characterNameSet'));
 }
 
 export function setVerified(verified: boolean): void {
     state.isVerified = verified;
-    localStorage.setItem("is_verified", verified ? "true" : "false");
+}
+
+// 認証の確認が終わったか。認証済みでも未認証でも、サーバーのトークンで確認できたら true
+let authChecked = false;
+
+export function isAuthChecked(): boolean {
+    return authChecked;
+}
+
+export function setAuthChecked(checked: boolean): void {
+    authChecked = checked;
 }
 
 function setMobs(data: Mob[]): void {
@@ -419,18 +419,30 @@ async function loadMaintenance(): Promise<any> {
     }
 }
 
-export async function loadBaseMobData(): Promise<void> {
+// 一定時間で打ち切る fetch(止まったままの通信で、読み込みが永久に終わらないのを防ぐ)
+function fetchWithTimeout(url: string, ms: number): Promise<Response> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+
+// 戻り値: "ok" 成功 / "retry" 失敗(やり直す価値がある) / "fatal" やり直しても無駄(ファイルから直接開いている場合)
+export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fatal"> {
+    // 試すたびに待つ時間を延ばす(遅い回線でも、いつかは読み終えられるように)
+    const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
+    let freshData: any;
+    let locationsData: any = null;
+
     try {
         const [mobRes, locRes, aliasRes] = await Promise.all([
-            fetch(MOB_DATA_URL),
-            fetch(MOB_LOCATIONS_URL).catch(() => null),
-            fetch(MOB_ALIASES_URL).catch(() => null)
+            fetchWithTimeout(MOB_DATA_URL, timeoutMs),
+            fetchWithTimeout(MOB_LOCATIONS_URL, timeoutMs).catch(() => null),
+            fetchWithTimeout(MOB_ALIASES_URL, timeoutMs).catch(() => null)
         ]);
 
         if (!mobRes.ok) throw new Error("Mob data failed to load.");
-        const freshData = await mobRes.json();
+        freshData = await mobRes.json();
 
-        let locationsData: any = null;
         if (locRes && locRes.ok) {
             locationsData = await locRes.json();
         } else {
@@ -451,6 +463,21 @@ export async function loadBaseMobData(): Promise<void> {
             }
         }
 
+        // 位置データがないと地図が出ないので、数回はやり直す。それでも読めなければ、ない状態で進める
+        if (!locationsData && attempt < 3) return "retry";
+    } catch (e) {
+        handleAppError(e, "基礎データ読み込み失敗", false);
+        if (location.protocol === "file:") {
+            console.error("データの読み込みに失敗しました。");
+            window.dispatchEvent(new CustomEvent('criticalDataLoadError', {
+                detail: { message: "基礎データの読み込みに失敗しました。\nアプリをファイルから直接開いている場合は、VS CodeのLive Serverなどを使って開いてください。" }
+            }));
+            return "fatal";
+        }
+        return "retry";
+    }
+
+    try {
         const processed = processMobData(freshData, locationsData);
         setMobs(processed);
 
@@ -462,12 +489,11 @@ export async function loadBaseMobData(): Promise<void> {
             applyPendingRealtimeData();
         }
     } catch (e) {
-        handleAppError(e, "基礎データ読み込み失敗");
-        console.error("データの読み込みに失敗しました。");
-        window.dispatchEvent(new CustomEvent('criticalDataLoadError', {
-            detail: { message: "基礎データの読み込みに失敗しました。\nアプリをファイルから直接開いている場合は、VS CodeのLive Serverなどを使って開いてください。" }
-        }));
+        handleAppError(e, "基礎データの反映失敗", false);
+        // データの反映まで済んでいるときに、読み込み直すと、討伐時刻などが消えるので、やり直さない
+        return state.mobs.length > 0 ? "ok" : "retry";
     }
+    return "ok";
 }
 
 // ─── 初期化 ─────────────────────────────────────────────

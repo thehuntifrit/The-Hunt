@@ -24,6 +24,10 @@ let syncing = false;
 let hasSynced = false;
 
 /** Worker の /time に問い合わせて、ずれを更新する。全部失敗した場合は前回の値を維持する */
+let retryDelayMs = 2000;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Worker の /time に問い合わせて、ずれを更新する。全部失敗した場合は前回の値を維持する */
 export async function syncTime(): Promise<void> {
     if (syncing) return;
     syncing = true;
@@ -32,9 +36,11 @@ export async function syncTime(): Promise<void> {
         const samples = hasSynced ? TIME_SYNC_REGULAR_SAMPLES : TIME_SYNC_FIRST_SAMPLES;
 
         for (let i = 0; i < samples; i++) {
+            const ctrl = new AbortController();
+            const abortTimer = setTimeout(() => ctrl.abort(), TIME_SYNC_MAX_RTT_MS + 1000);
             try {
                 const t0 = Date.now();
-                const res = await fetch(`${WORKER_BASE_URL}time?_=${t0}`, { cache: "no-store" });
+                const res = await fetch(`${WORKER_BASE_URL}time?_=${t0}`, { cache: "no-store", signal: ctrl.signal });
                 if (!res.ok) continue;
                 const data = (await res.json()) as { t?: number };
                 const t1 = Date.now();
@@ -46,13 +52,21 @@ export async function syncTime(): Promise<void> {
                 if (!best || rtt < best.rtt) best = { rtt, offset: off };
             } catch {
                 // 失敗した計測は無視
+            } finally {
+                clearTimeout(abortTimer);
             }
         }
 
         if (best) {
             offset = best.offset;
             hasSynced = true;
+            retryDelayMs = 2000;
             syncListeners.forEach(cb => { try { cb(); } catch { /* 通知側の失敗は無視 */ } });
+        } else if (!hasSynced) {
+            // 最初の同期が全部失敗したときは、1時間後を待たず、間隔を延ばしながらやり直す
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => void syncTime(), retryDelayMs);
+            retryDelayMs = Math.min(retryDelayMs * 2, 60000);
         }
     } finally {
         syncing = false;
@@ -68,6 +82,9 @@ export function startTimeSync(): void {
 
     void syncTime();
     setInterval(() => void syncTime(), TIME_SYNC_INTERVAL_MS);
+
+    // 回線が戻ったときに、まだ一度も同期できていなければ、すぐやり直す
+    window.addEventListener("online", () => { if (!hasSynced) void syncTime(); });
 
     let hiddenAt = 0;
     document.addEventListener("visibilitychange", () => {

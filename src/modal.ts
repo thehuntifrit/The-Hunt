@@ -1,4 +1,4 @@
-import { getState, setLodestoneId, setCharacterName, setVerified, extractLodestoneId, DOM, handleAppError } from "./dataManager";
+import { getState, setLodestoneId, setCharacterName, setVerified, extractLodestoneId, isAuthChecked, DOM, handleAppError } from "./dataManager";
 import { verifyLodestoneCharacter, fetchVerificationCode } from "./server";
 import { now as serverNow } from "./servertime";
 import { renderNameWithInstance } from "./mobCard";
@@ -45,6 +45,13 @@ export function closeReportModal(): void {
 let currentVerificationCode = "";
 
 export function openAuthModal(): void {
+    // 認証の確認が終わる前は、未認証と決めつけて認証画面を出さない
+    if (!isAuthChecked()) {
+        window.dispatchEvent(new CustomEvent('appNotify', {
+            detail: { message: "認証を確認しています。少し待ってからやり直してください。", type: 'info' }
+        }));
+        return;
+    }
     currentVerificationCode = "";
     if (DOM.authVCode) {
         DOM.authVCode.textContent = "取得中...";
@@ -208,8 +215,8 @@ export function initModal(): void {
                     DOM.authStatus.classList.add('text-success');
 
                     setLodestoneId(lodestoneId);
-                    setCharacterName(result.characterName);
                     setVerified(true);
+                    setCharacterName(result.characterName);
 
                     setTimeout(() => {
                         closeAuthModal();

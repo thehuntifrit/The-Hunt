@@ -699,3 +699,24 @@ body {
   will-change: transform;
   z-index: 1;
 }
+
+/* 接続中の案内(app.ts の startConnectionMonitor が出す) */
+#connection-notice {
+  position: fixed;
+  top: calc(var(--header-h) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 28px);
+  padding: 8px 16px;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-toast-info);
+  background: var(--c-toast-bg);
+  border: 1px solid var(--c-gold);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}

@@ -1,10 +1,10 @@
-import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, CONFIG, DOM, handleAppError, recalcIfStale } from "./dataManager";
+import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, isAuthChecked, setAuthChecked, CONFIG, DOM, handleAppError, recalcIfStale } from "./dataManager";
 import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS } from "./cal";
 import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
-import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus } from "./server";
+import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected } from "./server";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
 import { Mob, RepopInfo } from "./types/mob";
 
@@ -26,7 +26,130 @@ const UNCULLED_CLASS_MAP: Record<string, string> = {
 let lastClickTime = 0;
 let lastClickLocationId: string | null = null;
 let locationEventsAttached = false;
-let loadingTimeout: any = null;
+// ─── 起動時の接続(認証・基礎データ)とローディング表示 ─────────────
+const CONNECTION_NOTICE_TEXT = "情報の取得に時間がかかっています。再接続しています";
+let connectionMonitorTimer: number | null = null;
+let connectionNoticeEl: HTMLElement | null = null;
+
+// 指定時間待つ。回線が戻った(online)ら、その時点で待ちを終える
+function waitOrOnline(ms: number): Promise<void> {
+  return new Promise(resolve => {
+    const done = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = window.setTimeout(done, ms);
+    window.addEventListener("online", done, { once: true });
+  });
+}
+
+// 認証の結果を画面の状態に反映する。順番に意味がある(名前の更新イベントは、認証済みの状態で出す)
+function applyUserData(userData: { lodestone_id: string; character_name: string } | null): void {
+  if (userData && userData.lodestone_id) {
+    setLodestoneId(userData.lodestone_id);
+    setVerified(true);
+    setCharacterName(userData.character_name || null);
+  } else {
+    setVerified(false);
+    setLodestoneId(null);
+    setCharacterName(null);
+  }
+}
+
+// 認証: 成功するまで、間隔を延ばしながらやり直す。保存した認証情報は使わず、毎回トークンから読む
+async function authenticateWithRetry(): Promise<void> {
+  let delay = 1000;
+  for (;;) {
+    try {
+      const userId = await initializeAuth();
+      if (userId) {
+        setUserId(userId);
+        applyUserData(await getUserData(userId));
+        setAuthChecked(true);
+        return;
+      }
+    } catch (err) {
+      handleAppError(err, "認証確認失敗(再接続します)", false);
+    }
+    await waitOrOnline(delay);
+    delay = Math.min(delay * 2, 30000);
+  }
+}
+
+// 基礎データ: 成功するまで、間隔を延ばしながらやり直す
+async function loadBaseWithRetry(): Promise<void> {
+  let delay = 1000;
+  for (let attempt = 0; ; attempt++) {
+    const result = await loadBaseMobData(attempt);
+    if (result === "ok") {
+      preloadMapImages(getState().mobs);
+      return;
+    }
+    if (result === "fatal") return;
+    await waitOrOnline(delay);
+    delay = Math.min(delay * 2, 15000);
+  }
+}
+
+// 認証・基礎データ・Firestore のどれかが、まだ終わっていないか
+function isConnectionPending(): boolean {
+  return !isAuthChecked() || getState().mobs.length === 0 || !isRealtimeConnected();
+}
+
+function setConnectionNotice(show: boolean): void {
+  if (show && !connectionNoticeEl) {
+    connectionNoticeEl = document.createElement("div");
+    connectionNoticeEl.id = "connection-notice";
+    connectionNoticeEl.setAttribute("role", "status");
+    connectionNoticeEl.textContent = CONNECTION_NOTICE_TEXT;
+    document.body.appendChild(connectionNoticeEl);
+  }
+  connectionNoticeEl?.classList.toggle("hidden", !show);
+}
+
+// 終わっていなくても、ローディング画面を閉じて、今あるデータで一覧を出す
+function endLoadingScreen(): void {
+  const overlay = DOM.loadingOverlay;
+  if (!overlay || overlay.classList.contains("hidden")) return;
+  console.warn("Loading timeout: Forcing UI display.");
+  if (!getState().initialLoadComplete) {
+    window.dispatchEvent(new CustomEvent('initialDataLoaded'));
+  }
+  overlay.classList.add("hidden");
+}
+
+function stopConnectionMonitor(): void {
+  if (connectionMonitorTimer !== null) {
+    window.clearInterval(connectionMonitorTimer);
+    connectionMonitorTimer = null;
+  }
+}
+
+// 3秒でローディング画面に案内を出し、5秒でローディングを終える。案内は、接続が完了するまで出し続ける
+function startConnectionMonitor(): void {
+  const startedAt = performance.now();
+  connectionMonitorTimer = window.setInterval(() => {
+    if (!isConnectionPending()) {
+      setConnectionNotice(false);
+      stopConnectionMonitor();
+      return;
+    }
+
+    const elapsed = performance.now() - startedAt;
+    if (elapsed >= CONFIG.LOADING_FORCE_END_MS) endLoadingScreen();
+
+    if (elapsed >= CONFIG.CONNECTION_NOTICE_MS) {
+      const overlay = DOM.loadingOverlay;
+      if (!overlay || overlay.classList.contains("hidden")) {
+        setConnectionNotice(true);
+      } else {
+        const text = overlay.querySelector(".loading-text");
+        if (text && text.textContent !== CONNECTION_NOTICE_TEXT) text.textContent = CONNECTION_NOTICE_TEXT;
+      }
+    }
+  }, 250);
+}
 
 // スクロールバー幅計測
 function updateScrollbarWidthVar(): void {
@@ -58,34 +181,8 @@ async function initApp(): Promise<void> {
     onTimeSynced(() => { updateHeaderTime(); scheduleHeaderClock(); });
     startTimeSync();
 
-    void loadBaseMobData().then(() => {
-      preloadMapImages(getState().mobs);
-    });
-
-    initializeAuth().then(async (userId) => {
-      if (userId) {
-        setUserId(userId);
-        const userData = await getUserData(userId);
-        if (userData && userData.lodestone_id) {
-          setLodestoneId(userData.lodestone_id);
-          if (userData.character_name) setCharacterName(userData.character_name);
-          setVerified(true);
-        } else {
-          setVerified(false);
-          setLodestoneId(null);
-          setCharacterName(null);
-        }
-      } else {
-        setVerified(false);
-        setUserId(null);
-        setLodestoneId(null);
-        setCharacterName(null);
-      }
-    }).catch(err => {
-      handleAppError(err, "Auth初期化失敗");
-      setVerified(false);
-      window.dispatchEvent(new CustomEvent('initialDataLoaded'));
-    });
+    void loadBaseWithRetry();
+    void authenticateWithRetry();
 
     startRealtime();
     setOpenMobCardNo(null);
@@ -98,17 +195,7 @@ async function initApp(): Promise<void> {
     attachGlobalEventListeners();
     (window as any).renderMaintenanceStatus = renderMaintenanceStatus;
 
-    loadingTimeout = setTimeout(() => {
-      const overlay = DOM.loadingOverlay;
-      if (overlay && !overlay.classList.contains("hidden")) {
-        console.warn("Loading timeout: Forcing UI display.");
-        if (!getState().initialLoadComplete) {
-          window.dispatchEvent(new CustomEvent('initialDataLoaded'));
-        }
-        overlay.classList.add("hidden");
-        showToast("データ同期がタイムアウトしました。既存のデータで表示します。", "info");
-      }
-    }, CONFIG.APP_LOAD_TIMEOUT);
+    startConnectionMonitor();
 
   } catch (e) {
     handleAppError(e, "アプリ初期化致命的エラー");
@@ -1523,9 +1610,21 @@ function initAppEventListeners(): void {
     }
   });
 
+  let initialRendered = false;
   window.addEventListener('initialDataLoaded', () => {
-    if (loadingTimeout) clearTimeout(loadingTimeout);
     try {
+      if (initialRendered) {
+        // 2回目以降: 遅れて届いたデータで、一覧を描き直す
+        renderMaintenanceStatus();
+        invalidateFilterCache();
+        filterAndRender();
+        lastTierBTime = 0;
+        lastTierCTime = 0;
+        updateProgressBarsOptimized();
+        return;
+      }
+      initialRendered = true;
+
       renderMaintenanceStatus();
       updateErrorPanel();
       updateHeaderTime();
@@ -1543,10 +1642,10 @@ function initAppEventListeners(): void {
       console.error("初期ロード処理失敗:", e);
       DOM.loadingOverlay?.classList.add("hidden");
     }
-  }, { once: true });
+  });
 
   window.addEventListener('criticalDataLoadError', (e: any) => {
-    if (loadingTimeout) clearTimeout(loadingTimeout);
+    stopConnectionMonitor();
     const overlay = DOM.loadingOverlay;
     if (overlay) {
       const spinner = overlay.querySelector('.loading-spinner');
@@ -1558,7 +1657,7 @@ function initAppEventListeners(): void {
       }
     }
   }, { once: true });
-
+  
   window.addEventListener('characterNameSet', () => renderMaintenanceStatus());
 
   window.addEventListener('mobsBatchUpdated', (e: any) => {

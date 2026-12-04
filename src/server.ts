@@ -32,39 +32,46 @@ const appCheck = initializeAppCheck(app, {
     isTokenAutoRefreshEnabled: true
 });
 
+let anonymousSignInInFlight = false;
+
 export async function initializeAuth(): Promise<string | null> {
     return new Promise((resolve) => {
+        let settled = false;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const finish = (uid: string | null) => {
+            if (settled) return;
+            settled = true;
+            if (timer) clearTimeout(timer);
+            unsubscribe();
+            resolve(uid);
+        };
         const unsubscribe = onAuthStateChanged(auth, (user: any) => {
             if (user) {
-                unsubscribe();
-                resolve(user.uid);
-            } else {
+                finish(user.uid);
+            } else if (!anonymousSignInInFlight) {
+                // やり直しのたびに、別のユーザーを作らないよう、ログイン処理は同時に1つだけにする
+                anonymousSignInInFlight = true;
                 signInAnonymously(auth)
                     .catch((error: any) => {
                         console.error("Anonymous sign-in failed:", error);
-                        unsubscribe();
-                        resolve(null);
-                    });
+                        finish(null);
+                    })
+                    .finally(() => { anonymousSignInInFlight = false; });
             }
         });
-        setTimeout(() => {
-            unsubscribe();
-            resolve(auth.currentUser ? auth.currentUser.uid : null);
-        }, CONFIG.AUTH_TIMEOUT);
+        timer = setTimeout(() => finish(auth.currentUser ? auth.currentUser.uid : null), CONFIG.AUTH_TIMEOUT);
     });
 }
 
+// 認証済みかどうかは、サーバーが署名したトークンから読む。
+// 通信などで確認できなかったときは例外を投げる(「未認証」と取り違えない)。未認証なら null
 export async function getUserData(uid: string): Promise<any | null> {
-    try {
-        const user = auth.currentUser;
-        if (!user || user.uid !== uid) return null;
-        const result = await user.getIdTokenResult();
-        const c = result.claims as any;
-        if (c.verified === true && c.lid) {
-            return { lodestone_id: String(c.lid), character_name: c.cname ? String(c.cname) : "" };
-        }
-    } catch (error) {
-        handleAppError(error, "ユーザーデータ取得失敗", false);
+    const user = auth.currentUser;
+    if (!user || user.uid !== uid) throw new Error("ログイン中のユーザーが一致しません");
+    const result = await user.getIdTokenResult();
+    const c = result.claims as any;
+    if (c.verified === true && c.lid) {
+        return { lodestone_id: String(c.lid), character_name: c.cname ? String(c.cname) : "" };
     }
     return null;
 }
@@ -107,15 +114,25 @@ function listenWithRetry(
     };
 }
 
+// 4つの購読が、それぞれサーバーから最新のデータを受け取れたか(キャッシュ由来のものは数えない)
+const realtimeOk = { status: false, memo: false, maintenance: false, locations: false };
+
+export function isRealtimeConnected(): boolean {
+    return realtimeOk.status && realtimeOk.memo && realtimeOk.maintenance && realtimeOk.locations;
+}
+
 export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolean) => void): () => void {
     const docIds = ["s_latest", "a_latest", "f_latest"];
     const mobStatusDataMap: Record<string, any> = {};
     const receivedIds = new Set<string>();
+    const serverIds = new Set<string>();
     const unsubs = docIds.map(id =>
         listenWithRetry((onOk, onError) =>
             onSnapshot(doc(db, "mob_status", id), (snap: any) => {
                 onOk();
                 receivedIds.add(id);
+                if (!snap.metadata?.fromCache) serverIds.add(id);
+                if (serverIds.size === docIds.length) realtimeOk.status = true;
                 const data = snap.data();
                 if (data) mobStatusDataMap[id] = data;
                 onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
@@ -130,6 +147,7 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
     return listenWithRetry((onOk, onError) =>
         onSnapshot(memoDocRef, (snap: any) => {
             onOk();
+            if (!snap.metadata?.fromCache) realtimeOk.memo = true;
             onUpdate(snap.data() || {});
         }, onError)
     );
@@ -140,6 +158,7 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
     return listenWithRetry((onOk, onError) =>
         onSnapshot(maintenanceDocRef, (snap: any) => {
             onOk();
+            if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
         }, (err: any) => {
             onUpdate(null);
@@ -155,6 +174,7 @@ export function subscribeMobLocations(onUpdate: (data: any) => void): () => void
         for (const k of Object.keys(map)) delete map[k];   // 再接続時は最初からもらい直す
         return onSnapshot(collection(db, "mob_locations"), (snapshot: any) => {
             onOk();
+            if (!snapshot.metadata?.fromCache) realtimeOk.locations = true;
             snapshot.docChanges().forEach((change: any) => {
                 if (change.type === "removed") {
                     delete map[change.doc.id];
