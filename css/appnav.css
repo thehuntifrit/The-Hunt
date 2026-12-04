@@ -493,6 +493,7 @@
 }
 
 .js-maintenance-content.is-maint-time {
+  font-family: var(--font-mono);
   font-size: 18px;
   text-align: center;
 }

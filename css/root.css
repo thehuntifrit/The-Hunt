@@ -94,7 +94,7 @@
 
   /* typography */
   --font-ui: 'Inter', sans-serif;
-  --font-mono: 'Roboto Condensed', monospace;
+  --font-mono: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
   --font-display: "Cinzel", var(--font-ui);
 
   /* rgb (for rgba) */

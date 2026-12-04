@@ -341,25 +341,49 @@
   background: var(--c-cyan);
   border: 1px solid var(--c-cyan);
   color: var(--c-on-cyan);
-  font-weight: 500;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 16px;
   height: 16px;
   min-width: 18px;
   padding: 0 3px 0 2px;
   gap: 1px;
-  --badge-text-y: 0.7px;
+  --badge-text-y: 0.3px;
 }
 
 .count-badge.is-multiple {
   background: rgba(174, 187, 210, 0.12);
   border: 1px solid rgba(174, 187, 210, 0.55);
   color: var(--c-text-mid);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 14px;
   height: 16px;
   padding: 0 2px;
-  gap: 0;
+  gap: 1px;
   --badge-text-y: 0.6px;
+}
+
+/* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
+@media (min-width: 900px) {
+  .count-badge.is-single {
+    --badge-text-y: -0.4px;
+    --count-icon-y: 0px;
+  }
+
+  .count-badge.is-multiple {
+    --badge-text-y: 0.8px;
+    --count-icon-y: 0px;
+  }
+
+  /* アイコンの高さは、枠の内側(14px)に対して偶数にして、中央が整数 px になるようにする */
+  .count-badge.is-single .count-icon {
+    width: 9px;
+    height: 12px;
+  }
+
+  .count-badge.is-multiple .count-icon {
+    width: 12px;
+    height: 12px;
+  }
 }
 
 .count-badge .count-num {
