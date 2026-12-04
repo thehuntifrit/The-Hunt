@@ -69,7 +69,10 @@ for (const mob of ifritWindows) {
     continue;
   }
 
-  // Firestore同期対象はSランク・Fランクのみ
+  // Mob番号を取得
+  const mobNo = String(mapped.mobNo);
+
+  // Sランク・Fランクのみ対象
   if (!["S", "F"].includes(mapped.rank)) {
     continue;
   }
@@ -97,12 +100,8 @@ for (const mob of ifritWindows) {
     name: mapped.name,
     rank: mapped.rank,
     area: mapped.area,
-
-    // 通常の討伐報告時刻
     last_kill_time: mob.startedAt ?? null,
     prev_kill_time: mob.prevStartedAt ?? null,
-
-    // Firestoreの保存先
     firestoreDocument: `${mapped.rank.toLowerCase()}_latest`
   });
 }
