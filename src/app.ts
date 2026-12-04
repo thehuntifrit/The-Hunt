@@ -60,7 +60,7 @@ function applyUserData(userData: { lodestone_id: string; character_name: string 
 // 認証: 成功するまで、間隔を延ばしながらやり直す。保存した認証情報は使わず、毎回トークンから読む
 async function authenticateWithRetry(): Promise<void> {
   let delay = 1000;
-  for (; ;) {
+  for (;;) {
     try {
       const userId = await initializeAuth();
       if (userId) {
@@ -360,12 +360,8 @@ function positionTooltipAtMouse(tip: HTMLElement, e: MouseEvent): void {
 }
 
 function initMoonTooltip(): void {
-  console.log('[MoonTooltip] init called');
-
   const btns = document.querySelectorAll<HTMLElement>('.js-moon-clock');
   const tooltips = document.querySelectorAll<HTMLElement>('.js-moon-tooltip');
-
-  console.log('[MoonTooltip] elements:', btns.length, tooltips.length);
   if (btns.length === 0 || tooltips.length === 0) return;
 
   const closeAll = () => {
@@ -381,8 +377,6 @@ function initMoonTooltip(): void {
 
     // PC: マウスを乗せている間だけ、マウスの右側に表示して追従させる
     btn.addEventListener('mouseenter', (e) => {
-      console.log('[MoonTooltip] mouseenter', canHover.matches);
-
       if (!canHover.matches) return;
       closeAll();
       tip.classList.add('is-open');
