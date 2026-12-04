@@ -428,6 +428,16 @@ function closeVolumePopup(): void {
     DOM.notifyPopup?.classList.remove('is-open');
 }
 
+// 通知をオンにしたとき、ベルを1回だけ揺らす
+function ringBell(label: HTMLElement | null): void {
+    if (!label) return;
+    label.classList.remove('is-ring');
+    requestAnimationFrame(() => {
+        label.classList.add('is-ring');
+        window.setTimeout(() => label.classList.remove('is-ring'), 800);
+    });
+}
+
 export function initNotification(): void {
     loadAudioBuffer();
 
@@ -484,6 +494,7 @@ export function initNotification(): void {
         setNotificationEnabled(enabled);
 
         if (enabled) {
+            ringBell(label);
             requestNotificationPermission();
             const unlocking = unlockAudio();
             openVolumePopup();

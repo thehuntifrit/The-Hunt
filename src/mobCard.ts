@@ -801,6 +801,12 @@ export function adjustMemoHeight(el: HTMLElement | null): void {
   textArea.style.setProperty('--memo-h', textArea.scrollHeight + 'px');
 }
 
+// マップの画像が出た直後だけ、点を弾ませる(点を押すたびの描き直しでは動かさない)
+function popSpawnPoints(container: HTMLElement): void {
+  container.classList.add("is-popping");
+  window.setTimeout(() => container.classList.remove("is-popping"), 900);
+}
+
 export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
   const isDetail = card.classList.contains('mobcard-card');
   const mapContainer = getEl(card, '.map-container', 'mapContainer');
@@ -852,11 +858,13 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
         mapContainer.style.setProperty("--map-ratio", rememberMapRatio(mapName, mapImg.naturalWidth, mapImg.naturalHeight));
       }
       mapImg.classList.add("is-loaded");
+      popSpawnPoints(mapContainer);
     };
     mapImg.src = `./maps/${mapName}`;
     if (mapImg.complete && mapImg.naturalWidth) {
       mapContainer.style.setProperty("--map-ratio", rememberMapRatio(mapName, mapImg.naturalWidth, mapImg.naturalHeight));
       mapImg.classList.add("is-loaded");
+      popSpawnPoints(mapContainer);
     }
     mapImg.alt = `${mob.area} Map`;
     mapImg.dataset.mobMap = mob.mapImage;

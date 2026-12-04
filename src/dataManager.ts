@@ -895,19 +895,38 @@ export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob
 }
 
 // ─── 長時間の非表示(セーブモード等)からの復帰 ───────────
+// ─── 裏に回ったときの扱い ───────────────────────────────
 const RESUME_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;
+const BACKGROUND_SUSPEND_MS = 5 * 60 * 1000;   // 通知がオフのとき、裏に回ってからこの時間で購読を止める
 let hiddenAt = 0;
+let suspendTimer: ReturnType<typeof setTimeout> | null = null;
+let realtimeSuspended = false;
+
+function suspendRealtime(): void {
+    if (realtimeSuspended || document.visibilityState !== 'hidden') return;
+    if (state.notificationEnabled) return;   // 通知がオンなら、受信を続ける
+    unsubscribes.forEach(fn => fn && fn());
+    unsubscribes = [];
+    realtimeSuspended = true;
+}
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
         hiddenAt = Date.now();
+        if (suspendTimer) clearTimeout(suspendTimer);
+        suspendTimer = setTimeout(suspendRealtime, BACKGROUND_SUSPEND_MS);
         return;
+    }
+    if (suspendTimer) {
+        clearTimeout(suspendTimer);
+        suspendTimer = null;
     }
     if (!hiddenAt) return;
     const awayMs = Date.now() - hiddenAt;
     hiddenAt = 0;
-    if (awayMs < RESUME_REFRESH_THRESHOLD_MS) return;
     if (state.mobs.length === 0) return;
-
-    startRealtime({ resume: true });
+    if (realtimeSuspended || awayMs >= RESUME_REFRESH_THRESHOLD_MS) {
+        realtimeSuspended = false;
+        startRealtime({ resume: true });
+    }
 });

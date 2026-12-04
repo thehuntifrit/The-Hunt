@@ -753,3 +753,33 @@
 #moblist-shield.is-on {
   display: block;
 }
+
+/* Open / Over に新しく入った行が、1回だけ光る */
+.moblist-item.is-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  animation: row-flash 0.9s ease-out both;
+}
+
+@keyframes row-flash {
+  0% {
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moblist-item.is-flash::after {
+    animation: none;
+  }
+}

@@ -26,6 +26,8 @@ const UNCULLED_CLASS_MAP: Record<string, string> = {
 let lastClickTime = 0;
 let lastClickLocationId: string | null = null;
 let locationEventsAttached = false;
+let needsCatchUp = false;   // 裏のタブで更新を見送ったか。戻ったときにまとめて更新する
+
 // ─── 起動時の接続(認証・基礎データ)とローディング表示 ─────────────
 const CONNECTION_NOTICE_TEXT = "情報の取得に時間がかかっています。再接続しています";
 let connectionMonitorTimer: number | null = null;
@@ -60,7 +62,7 @@ function applyUserData(userData: { lodestone_id: string; character_name: string 
 // 認証: 成功するまで、間隔を延ばしながらやり直す。保存した認証情報は使わず、毎回トークンから読む
 async function authenticateWithRetry(): Promise<void> {
   let delay = 1000;
-  for (;;) {
+  for (; ;) {
     try {
       const userId = await initializeAuth();
       if (userId) {
@@ -126,10 +128,51 @@ function stopConnectionMonitor(): void {
   }
 }
 
+// ローディング画面の飾りと、進み具合の表示(認証 / 基礎データ / 同期)
+const LOADING_STEPS: Array<{ id: string; label: string; done: () => boolean }> = [
+  { id: "auth", label: "認証", done: () => isAuthChecked() },
+  { id: "base", label: "基礎データ", done: () => getState().mobs.length > 0 },
+  { id: "sync", label: "同期", done: () => isRealtimeConnected() }
+];
+const loadingStepEls: Record<string, HTMLElement> = {};
+
+function buildLoadingDecor(): void {
+  const overlay = DOM.loadingOverlay;
+  if (!overlay || overlay.querySelector(".loading-gem")) return;
+
+  const gem = document.createElement("div");
+  gem.className = "loading-gem";
+  overlay.insertBefore(gem, overlay.firstChild);
+
+  const list = document.createElement("ul");
+  list.className = "loading-steps";
+  for (const step of LOADING_STEPS) {
+    const li = document.createElement("li");
+    li.className = "loading-step";
+    const mark = document.createElement("span");
+    mark.className = "loading-step-mark";
+    const label = document.createElement("span");
+    label.textContent = step.label;
+    li.append(mark, label);
+    list.appendChild(li);
+    loadingStepEls[step.id] = li;
+  }
+  overlay.appendChild(list);
+}
+
+function updateLoadingSteps(): void {
+  for (const step of LOADING_STEPS) {
+    const li = loadingStepEls[step.id];
+    if (li && !li.classList.contains("is-done") && step.done()) li.classList.add("is-done");
+  }
+}
+
 // 3秒でローディング画面に案内を出し、5秒でローディングを終える。案内は、接続が完了するまで出し続ける
 function startConnectionMonitor(): void {
+  buildLoadingDecor();
   const startedAt = performance.now();
   connectionMonitorTimer = window.setInterval(() => {
+    updateLoadingSteps();
     if (!isConnectionPending()) {
       setConnectionNotice(false);
       stopConnectionMonitor();
@@ -831,8 +874,10 @@ export function unobserveCard(el: HTMLElement): void {
   }
 }
 
-
 export function updateCardFull(card: HTMLElement, mob: Mob): void {
+  // 裏のタブでは画面を更新しない(戻ったとき、まとめて更新する)
+  if (document.visibilityState === 'hidden') { needsCatchUp = true; return; }
+
   const info = mob.repopInfo || {} as RepopInfo;
 
   let cullHash = "";
@@ -1010,7 +1055,17 @@ export const syncDomOrder = function (): void {
             item.addEventListener("animationend", () => item?.classList.remove("is-entering"), { once: true });
           }
         }
+        const prevKey = item.dataset.groupKey;
         item.dataset.groupKey = key;
+        // Open / Over に新しく入った行は、1回だけ光って知らせる
+        if (prevKey && prevKey !== key && !reduceMotion && (key === "WINDOW" || key === "MAX_OVER")) {
+          const flashEl = item;
+          flashEl.classList.remove("is-flash");
+          requestAnimationFrame(() => {
+            flashEl.classList.add("is-flash");
+            window.setTimeout(() => flashEl.classList.remove("is-flash"), 1000);
+          });
+        }
         idealNodes.push(item);
       });
     }
@@ -1148,6 +1203,10 @@ export function showDetailOnly(): void {
 
 export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void {
   const { isInitialLoad = false } = options;
+  if (document.visibilityState === 'hidden' && !isInitialLoad) {
+    needsCatchUp = true;
+    return;
+  }
   const state = getState();
   if (!state.initialLoadComplete && !isInitialLoad) {
     return;
@@ -1326,6 +1385,7 @@ export function showToast(message: string, type: "error" | "success" | "info" = 
   const colorClass = type === "error" ? "toast-error" : type === "success" ? "toast-success" : "toast-info";
   toast.className = `toast-item-base ${colorClass} opacity-0 translate-x-full whitespace-pre-wrap`;
   toast.textContent = message;
+  toast.style.setProperty("--toast-ms", `${CONFIG.TOAST_DURATION}ms`);
 
   container.appendChild(toast);
 
@@ -1665,6 +1725,7 @@ function initAppEventListeners(): void {
     if (overlay) {
       const spinner = overlay.querySelector('.loading-spinner');
       if (spinner) spinner.classList.add('u-hidden');
+      overlay.querySelector('.loading-gem')?.classList.add('hidden');
       const text = overlay.querySelector('.loading-text');
       if (text) {
         text.classList.add('u-pre-wrap', 'u-text-error');
@@ -1817,6 +1878,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     updateHeaderTime();
     updateProgressBarsOptimized(true);
+    if (needsCatchUp) {
+      needsCatchUp = false;
+      invalidateSortCache();
+      filterAndRender();
+    }
   }
 });
 
