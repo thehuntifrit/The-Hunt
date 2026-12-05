@@ -633,6 +633,7 @@
 .moblist-item .moblist-percent[data-digits="3"] {
   padding-top: 0px;
   padding-left: -1px;
+  color: var(--c-text-mid);
 }
 
 .moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0),
