@@ -778,8 +778,37 @@
   }
 }
 
+/* 一覧から外れる行の残像(app.ts の spawnGhosts が置く) */
+#moblist-ghosts {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.moblist-ghost {
+  position: absolute;
+  pointer-events: none;
+  animation: ghost-out 0.2s ease-out forwards;
+}
+
+@keyframes ghost-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moblist-item.is-flash::after {
     animation: none;
+  }
+
+  .moblist-ghost {
+    animation: none;
+    opacity: 0;
   }
 }

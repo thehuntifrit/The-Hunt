@@ -130,9 +130,8 @@ function stopConnectionMonitor(): void {
 
 // ローディング画面の飾りと、進み具合の表示(認証 / 基礎データ / 同期)
 const LOADING_STEPS: Array<{ id: string; label: string; done: () => boolean }> = [
-  { id: "auth", label: "認証", done: () => isAuthChecked() },
   { id: "base", label: "基礎データ", done: () => getState().mobs.length > 0 },
-  { id: "sync", label: "同期", done: () => isRealtimeConnected() }
+  { id: "auth", label: "サーバー認証", done: () => isAuthChecked() }
 ];
 const loadingStepEls: Record<string, HTMLElement> = {};
 
@@ -167,12 +166,43 @@ function updateLoadingSteps(): void {
   }
 }
 
+// ローディング画面を閉じる(閉じる直前に、最後のチェックを付ける。画面は0.38秒かけて薄れる)
+function hideLoadingOverlay(): void {
+  updateLoadingSteps();
+  DOM.loadingOverlay?.classList.add("hidden");
+}
+
+// 同期の状態を、エラーのボタンのアイコンと、パネルの見出しに出す
+type SyncState = "connecting" | "synced" | "offline";
+const SYNC_LABELS: Record<SyncState, string> = { connecting: "同期接続中", synced: "同期済み", offline: "オフライン" };
+let lastSyncState: SyncState | null = null;
+
+function updateSyncStatus(): void {
+  const s: SyncState = !navigator.onLine ? "offline" : (isRealtimeConnected() ? "synced" : "connecting");
+  if (s === lastSyncState) return;
+  lastSyncState = s;
+  document.querySelectorAll<HTMLElement>('.appnav-btn[data-nav-id="error"]').forEach(btn => { btn.dataset.sync = s; });
+  document.querySelectorAll<HTMLElement>(".js-sync-status").forEach(el => {
+    el.textContent = SYNC_LABELS[s];
+    el.dataset.sync = s;
+  });
+}
+
 // 3秒でローディング画面に案内を出し、5秒でローディングを終える。案内は、接続が完了するまで出し続ける
 function startConnectionMonitor(): void {
   buildLoadingDecor();
+  updateSyncStatus();
+  window.addEventListener("online", updateSyncStatus);
+  window.addEventListener("offline", updateSyncStatus);
+
   const startedAt = performance.now();
   connectionMonitorTimer = window.setInterval(() => {
     updateLoadingSteps();
+    updateSyncStatus();
+
+    // 基礎データと認証の確認が、そろったら、ローディング画面を閉じる
+    if (getState().initialLoadComplete && isAuthChecked()) hideLoadingOverlay();
+
     if (!isConnectionPending()) {
       setConnectionNotice(false);
       stopConnectionMonitor();
@@ -951,8 +981,36 @@ export const sortAndRedistribute = (options: { immediate?: boolean } = {}): void
 
 const collapsedGroups = new Set<string>();
 
+// 一覧から外れる行の「残像」を置く層。行をいきなり消さず、短く薄れさせる
+let ghostLayer: HTMLElement | null = null;
+
+function spawnGhosts(listRect: DOMRect, ghosts: Array<{ node: HTMLElement; rect: DOMRect }>): void {
+  if (ghosts.length === 0) return;
+  if (!ghostLayer) {
+    ghostLayer = document.createElement("div");
+    ghostLayer.id = "moblist-ghosts";
+    document.body.appendChild(ghostLayer);
+  }
+  ghostLayer.style.left = `${listRect.left}px`;
+  ghostLayer.style.top = `${listRect.top}px`;
+  ghostLayer.style.width = `${listRect.width}px`;
+  ghostLayer.style.height = `${listRect.height}px`;
+
+  const made: HTMLElement[] = [];
+  for (const { node, rect } of ghosts) {
+    const g = node.cloneNode(true) as HTMLElement;
+    g.className = node.className.replace(/\bis-(entering|moving|flash)\b/g, "").trim() + " moblist-ghost";
+    g.removeAttribute("id");
+    g.style.cssText = `position:absolute;left:${rect.left - listRect.left}px;top:${rect.top - listRect.top}px;width:${rect.width}px;height:${rect.height}px;margin:0;`;
+    ghostLayer.appendChild(g);
+    made.push(g);
+  }
+  window.setTimeout(() => made.forEach(g => g.remove()), 260);
+}
+
 export const syncDomOrder = function (): void {
   if (!DOM.pcLeftList) return;
+  const list = DOM.pcLeftList;
 
   const sortedMobs = getSortedFilteredMobs();
   const groups: Record<string, Mob[]> = { MAX_OVER: [], WINDOW: [], NEXT: [], MAINTENANCE: [] };
@@ -961,7 +1019,7 @@ export const syncDomOrder = function (): void {
   });
 
   const idealNodes: HTMLElement[] = [];
-  const currentNodes = Array.from(DOM.pcLeftList.children) as HTMLElement[];
+  const currentNodes = Array.from(list.children) as HTMLElement[];
   const nodeMap = new Map<string, HTMLElement>();
   currentNodes.forEach(node => {
     if (node.classList.contains("is-moving")) {
@@ -973,21 +1031,17 @@ export const syncDomOrder = function (): void {
     else if (node.dataset.groupKey) nodeMap.set(`header-${node.dataset.groupKey}`, node);
   });
 
-  // FLIP用: 並べ替え前の表示範囲内要素のY座標を記録
-  const oldTops = new Map<HTMLElement, number>();
+  // FLIP用: 並べ替え前の、全要素の位置を記録する(画面1つ分の範囲だけを、あとで動かす)
+  const oldRects = new Map<HTMLElement, DOMRect>();
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const listRect = list.getBoundingClientRect();
+  const minY = listRect.top - 120;
+  const maxY = listRect.bottom + 120;
   if (!reduceMotion && currentNodes.length > 0) {
-    const listRect = DOM.pcLeftList.getBoundingClientRect();
-    const minY = listRect.top - 120;
-    const maxY = listRect.bottom + 120;
-    currentNodes.forEach(node => {
-      const r = node.getBoundingClientRect();
-      if (r.bottom >= minY && r.top <= maxY) {
-        oldTops.set(node, r.top);
-      }
-    });
+    currentNodes.forEach(node => oldRects.set(node, node.getBoundingClientRect()));
   }
 
+  let enterCount = 0;
   const groupOrder = ["MAX_OVER", "WINDOW", "NEXT", "MAINTENANCE"];
   groupOrder.forEach(key => {
     const groupMobs = groups[key];
@@ -1051,8 +1105,14 @@ export const syncDomOrder = function (): void {
         if (!item) {
           item = createSimpleMobItem(m);
           if (currentNodes.length > 0 && !reduceMotion) {
-            item.classList.add("is-entering");
-            item.addEventListener("animationend", () => item?.classList.remove("is-entering"), { once: true });
+            // 新しく出る行は、最初の9行だけ、少しずつ時間をずらして現れる
+            const enteringEl = item;
+            enteringEl.classList.add("is-entering");
+            enteringEl.style.animationDelay = `${Math.min(enterCount++, 8) * 18}ms`;
+            enteringEl.addEventListener("animationend", () => {
+              enteringEl.classList.remove("is-entering");
+              enteringEl.style.animationDelay = "";
+            }, { once: true });
           }
         }
         const prevKey = item.dataset.groupKey;
@@ -1071,53 +1131,62 @@ export const syncDomOrder = function (): void {
     }
   });
 
+  // 一覧から外れる行(折りたたみ・絞り込み)は、いきなり消さず、元の位置で短く薄れさせる
+  if (!reduceMotion && oldRects.size > 0) {
+    const keep = new Set(idealNodes);
+    const ghosts: Array<{ node: HTMLElement; rect: DOMRect }> = [];
+    for (const node of currentNodes) {
+      if (keep.has(node)) continue;
+      const rect = oldRects.get(node);
+      if (!rect || rect.bottom < minY || rect.top > maxY) continue;
+      ghosts.push({ node, rect });
+      if (ghosts.length >= 14) break;
+    }
+    spawnGhosts(listRect, ghosts);
+  }
+
   for (let i = 0; i < idealNodes.length; i++) {
     const ideal = idealNodes[i];
-    const current = DOM.pcLeftList.children[i] as HTMLElement | null;
+    const current = list.children[i] as HTMLElement | null;
 
     if (current !== ideal) {
-      DOM.pcLeftList.insertBefore(ideal, current || null);
+      list.insertBefore(ideal, current || null);
     }
     if (ideal.dataset.mobNo) observeCard(ideal);
   }
 
-  while (DOM.pcLeftList.children.length > idealNodes.length) {
-    const last = DOM.pcLeftList.lastChild as HTMLElement;
+  while (list.children.length > idealNodes.length) {
+    const last = list.lastChild as HTMLElement;
     // 画面から外す行は、管理表からも外す
     if (last.dataset && last.dataset.mobNo) unobserveCard(last);
-    DOM.pcLeftList.removeChild(last);
+    list.removeChild(last);
   }
 
-  // FLIP: 位置が変わった要素を元の位置から滑らかにスライドさせる
-  if (oldTops.size > 0 && !reduceMotion) {
-    const listRect = DOM.pcLeftList.getBoundingClientRect();
-    const minY = listRect.top - 120;
-    const maxY = listRect.bottom + 120;
+  // FLIP: 位置が変わった要素を、元の位置から滑らかにスライドさせる(画面1つ分の範囲だけ)
+  if (oldRects.size > 0 && !reduceMotion) {
+    const maxShift = Math.max(listRect.height, 200);
+    const newRects = idealNodes.map(node => node.getBoundingClientRect());   // 読み取りを先にまとめる
     const movingEls: HTMLElement[] = [];
 
-    idealNodes.forEach(node => {
-      const r = node.getBoundingClientRect();
-      if (r.bottom < minY || r.top > maxY) return;
+    idealNodes.forEach((node, i) => {
+      const oldRect = oldRects.get(node);
+      if (!oldRect) return;   // 新しい行は、出現の動きに任せる
+      const r = newRects[i];
+      const inOld = oldRect.bottom >= minY && oldRect.top <= maxY;
+      const inNew = r.bottom >= minY && r.top <= maxY;
+      if (!inOld && !inNew) return;   // 前も後も画面の外なら、動かさない
 
-      const oldTop = oldTops.get(node);
-      let rawDy: number;
-      if (oldTop === undefined) {
-        // 画面外から表示範囲へ順位移動してきた行は、下から軽く滑り込ませる
-        if (!node.dataset.mobNo || node.classList.contains("is-entering")) return;
-        rawDy = 36;
-      } else {
-        rawDy = oldTop - r.top;
-        if (Math.abs(rawDy) < 2) return;
-      }
+      const rawDy = oldRect.top - r.top;
+      if (Math.abs(rawDy) < 2) return;
 
-      const dy = Math.max(-240, Math.min(240, rawDy));
+      const dy = Math.max(-maxShift, Math.min(maxShift, rawDy));
       node.style.transition = "none";
       node.style.transform = `translateY(${dy}px)`;
       movingEls.push(node);
     });
 
     if (movingEls.length > 0) {
-      void DOM.pcLeftList.offsetHeight;
+      void list.offsetHeight;
       requestAnimationFrame(() => {
         movingEls.forEach(node => {
           if (!node.isConnected) return;
@@ -1125,7 +1194,12 @@ export const syncDomOrder = function (): void {
           node.classList.add("is-moving");
           node.style.transform = "";
           const cleanup = () => node.classList.remove("is-moving");
-          node.addEventListener("transitionend", cleanup, { once: true });
+          const onEnd = (e: TransitionEvent) => {
+            if (e.target !== node || e.propertyName !== "transform") return;   // 中身の小さな動きの終わりでは、片付けない
+            node.removeEventListener("transitionend", onEnd);
+            cleanup();
+          };
+          node.addEventListener("transitionend", onEnd);
           window.setTimeout(cleanup, 380);
         });
       });
@@ -1234,10 +1308,8 @@ export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void
 
   renderDetailPane();
 
-  if (isInitialLoad) {
-    const overlay = document.getElementById("loading-overlay");
-    if (overlay) overlay.classList.add("hidden");
-  }
+  // ローディング画面は、認証の確認もそろっているときだけ、ここで閉じる(そろっていなければ、監視側が閉じる)
+  if (isInitialLoad && isAuthChecked()) hideLoadingOverlay();
 
   updateVisibleCardsSet();
   updateVisibleCards();
