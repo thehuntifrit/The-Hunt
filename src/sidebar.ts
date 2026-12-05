@@ -11,7 +11,6 @@ const SOUND_FILE = "./sound/01 FFXIV_Linkshell_Transmission.mp3";
 
 let audioCtx: AudioContext | null = null;
 let audioBuffer: AudioBuffer | null = null;
-let audioUnlocked = false;
 const notifiedCycles = new Set<string>();
 let currentPanel: string | null = null;
 (window as any).errorLog = (window as any).errorLog || [];
@@ -394,30 +393,37 @@ function applyPanelMode(panelName: string | null): void {
 
 // ─── 通知 ───────────────────────────────────────────────
 let gainNode: GainNode | null = null;
+let audioLoading: Promise<void> | null = null;
 
 async function loadAudioBuffer(): Promise<void> {
-    try {
-        audioCtx = new AudioContext();
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = getState().notificationVolume / 100;
-        gainNode.connect(audioCtx.destination);
-
-        const res = await fetch(SOUND_FILE);
-        const arrayBuf = await res.arrayBuffer();
-        audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
-    } catch (e) {
-        handleAppError(e, "通知音の読み込み失敗", false);
-    }
+    if (audioBuffer) return;
+    if (audioLoading) return audioLoading;
+    audioLoading = (async () => {
+        try {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+                gainNode = audioCtx.createGain();
+                gainNode.gain.value = getState().notificationVolume / 100;
+                gainNode.connect(audioCtx.destination);
+            }
+            const res = await fetch(SOUND_FILE);
+            if (!res.ok) throw new Error(`通知音を取得できません (${res.status})`);
+            const arrayBuf = await res.arrayBuffer();
+            audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+        } catch (e) {
+            handleAppError(e, "通知音の読み込み失敗", false);
+        } finally {
+            audioLoading = null;
+        }
+    })();
+    return audioLoading;
 }
 
 function unlockAudio(): Promise<void> {
-    if (audioCtx && audioCtx.state === "suspended") {
-        return audioCtx.resume()
-            .then(() => { audioUnlocked = audioCtx!.state === "running"; })
-            .catch(err => { handleAppError(err, "音声の有効化失敗", false); });
-    }
-    audioUnlocked = true;
-    return Promise.resolve();
+    if (!audioCtx || audioCtx.state === "running") return Promise.resolve();
+    // suspended のほか、iPhone の interrupted(他のアプリや電話で止められた状態)も、ここで再開する
+    return audioCtx.resume()
+        .catch(err => { handleAppError(err, "音声の有効化失敗", false); });
 }
 
 function openVolumePopup(): void {
@@ -463,16 +469,13 @@ export function initNotification(): void {
         if (valEl) valEl.textContent = String(vol);
     }
 
-    // ユーザー操作でAudioContext unlock
-    const onFirstUserAction = () => {
-        unlockAudio().then(() => {
-            if (!audioUnlocked) return;   // 失敗したら次の操作で再試行
-            document.removeEventListener('click', onFirstUserAction);
-            document.removeEventListener('touchend', onFirstUserAction);
-        });
+    // 画面を触るたびに、音声が止められていないか確かめて、止められていたら再開する
+    // (スマホは、裏に回ったり、電話などで止められる。再開は、ユーザー操作の中で行うのが確実)
+    const onUserAction = () => {
+        if (audioCtx && audioCtx.state !== 'running') void unlockAudio();
     };
-    document.addEventListener('click', onFirstUserAction);
-    document.addEventListener('touchend', onFirstUserAction);
+    document.addEventListener('click', onUserAction, { capture: true, passive: true });
+    document.addEventListener('touchend', onUserAction, { capture: true, passive: true });
 
     // 通知設定変更イベント（外部からの同期用）
     window.addEventListener('notificationSettingChanged', (e: Event) => {
@@ -593,9 +596,20 @@ async function requestNotificationPermission(): Promise<void> {
     }
 }
 
+let lastAudioHintAt = 0;
+function showAudioHint(message: string): void {
+    const now = Date.now();
+    if (now - lastAudioHintAt < 60000) return;   // 連発しない
+    lastAudioHintAt = now;
+    window.dispatchEvent(new CustomEvent('appNotify', { detail: { message, type: 'info' } }));
+}
+
 export function playNotificationSound(): void {
-    if (!audioCtx || !audioBuffer || !gainNode) return;
-    if (!audioUnlocked) return;
+    if (!audioCtx || !audioBuffer || !gainNode) {
+        void loadAudioBuffer();   // 読み込めていなければ、次のために、もう一度読み込む
+        showAudioHint("通知音を読み込めていません。接続が戻れば、自動で読み込み直します。");
+        return;
+    }
 
     const doPlay = () => {
         const source = audioCtx!.createBufferSource();
@@ -604,13 +618,19 @@ export function playNotificationSound(): void {
         source.start(0);
     };
 
-    if (audioCtx.state === "suspended") {
-        audioCtx.resume().then(doPlay).catch(err => {
-            handleAppError(err, "通知音の再生失敗", false);
-        });
-    } else {
+    if (audioCtx.state === "running") {
         doPlay();
+        return;
     }
+
+    // 止められている。再開できれば、そのまま鳴らす
+    audioCtx.resume().then(() => {
+        if (audioCtx!.state === "running") doPlay();
+        else showAudioHint("通知音が止められています。画面を一度タップすると、鳴るようになります。");
+    }).catch(err => {
+        handleAppError(err, "通知音の再生失敗", false);
+        showAudioHint("通知音が止められています。画面を一度タップすると、鳴るようになります。");
+    });
 }
 
 export async function sendBrowserNotification(title: string, body: string): Promise<void> {
