@@ -138,6 +138,7 @@ body {
 .moblist-percent.max-over,
 .percent.max-over {
   --ring-color: var(--c-ring-red);
+  color: var(--c-text-mid);
 }
 
 .moblist-percent.pct-0,

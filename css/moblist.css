@@ -633,7 +633,6 @@
 .moblist-item .moblist-percent[data-digits="3"] {
   padding-top: 0px;
   padding-left: -1px;
-  color: var(--c-text-mid);
 }
 
 .moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0),
@@ -651,6 +650,18 @@
   --ring-color: var(--c-ring-orange);
 }
 
+@media (min-width: 900px) {
+  .moblist-item .moblist-percent {
+    margin-right: 6px;
+    padding-top: 0px;
+    padding-left: 0px;
+  }
+
+  .moblist-item .moblist-percent[data-digits="3"] {
+    padding-top: 0px;
+    padding-left: 0px;
+  }
+}
 
 /* 7. 報告ボタン */
 .moblist-item .moblist-report-btn {
