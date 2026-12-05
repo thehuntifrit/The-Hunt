@@ -174,7 +174,7 @@ function hideLoadingOverlay(): void {
 
 // 同期の状態を、エラーのボタンのアイコンと、パネルの見出しに出す
 type SyncState = "connecting" | "synced" | "offline";
-const SYNC_LABELS: Record<SyncState, string> = { connecting: "同期接続中", synced: "同期済み", offline: "オフライン" };
+const SYNC_LABELS: Record<SyncState, string> = { connecting: "サーバー接続中…", synced: "サーバー同期済み", offline: "オフライン" };
 let lastSyncState: SyncState | null = null;
 
 function updateSyncStatus(): void {
