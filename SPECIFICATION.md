@@ -1,734 +1,323 @@
-# The Hunt — AI向けプロジェクト仕様書
+# The Hunt プロジェクト仕様書
 
-> **目的**: AIが本プロジェクトの仕様を素早く正確に理解し、誤った実装を防ぐための包括的ドキュメント。
-> 最終更新: 2026-11-16
+> 本仕様書は、リポジトリ内のソースコード・設定ファイル・静的データ・CI/CD 定義を直接参照して記述した実装仕様です。
 
 ---
 
 ## 1. プロジェクト概要
 
-FFXIV (ファイナルファンタジー14) **Ifritサーバー**のモブハント情報を、ユーザー間でリアルタイム共有するWebアプリケーション。
-討伐時刻の報告・出現タイミングの計算・スポーン地点の座標埋め・メモ共有を主要機能とする。
+**The Hunt** は、『FINAL FANTASY XIV』Ifrit サーバーにおけるモブハント（S ランク・A ランク・F.A.T.E.）の出現予測・討伐報告・出現候補地（座標埋め）・共有メモをリアルタイムに管理・共有するための Web アプリケーション（SPA / PWA）です。
 
----
+### 1.1 技術スタック
 
-## 2. 技術スタック
+| 領域                      | 採用技術                                             | 備考                                                                 |
+| ------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------- |
+| フロントエンド            | TypeScript (`^5.4.0`), Vite (`^5.2.0`), Vanilla CSS  | `tsconfig.json` (`ES2022`, `strict: true`)                           |
+| BaaS / リアルタイムDB     | Firebase (`^12.4.0`)                                 | Cloud Firestore, Anonymous Auth, App Check (reCAPTCHA Enterprise)    |
+| エッジプロキシ / 時刻同期 | Cloudflare Workers                                   | Lodestone キャラクター認証、カスタムクレーム付与、サーバー時刻配信   |
+| マークダウン描画          | `marked.min.js`, `purify.min.js`                     | `public/js/lib/` より読み込み、`docs/USER_GUIDE.md` をサニタイズ描画 |
+| PWA / キャッシュ          | Service Worker (`public/sw.js`)                      | `hunt-cache-v7`                                                      |
+| 自動取得 / バッチ同期     | Playwright (`^1.65.1`), `firebase-admin` (`^14.5.1`) | GitHub Actions による定期データ同期                                  |
+| ホスティング / CI/CD      | GitHub Actions → GitHub Pages                        | `.github/workflows/deploy.yml`                                       |
 
-| カテゴリ | 技術 | 備考 |
-| --- | --- | --- |
-| フロントエンド | TypeScript + Vite | SPA（フレームワーク不使用） |
-| スタイリング | Vanilla CSS (8ファイル) | CSS変数によるテーマ管理 |
-| 時刻同期 | サーバータイム同期 (`servertime.ts`) | Cloudflare Worker への HEAD リクエストによる NTP 風オフセット補正 |
-| バックエンド | Firebase (Firestore, Auth, App Check) | SDK v12 ESM CDN直接インポート |
-| 認証 | Firebase Anonymous Auth + Lodestone認証 | Cloudflare Worker経由のスクレイピング |
-| 外部連携 | Faloop WebSocket → Firestore (Python) | サーバーサイドブリッジ |
-| ホスティング | Firebase Hosting / GitHub Pages | `.github/workflows/` でCI/CD |
-| PWA | Service Worker | 静的アセットのオフラインキャッシュ (`public/sw.js`) |
+### 1.2 ディレクトリ構成
 
-### ビルド・開発コマンド
-
-```bash
-npm run dev      # Vite開発サーバー (port 3000)
-npm run build    # tsc + vite build → dist/
-npm run preview  # ビルド結果プレビュー
-npm run check    # TypeScript型チェック (noEmit)
-# Windows環境では start-dev.bat のダブルクリック、または VS Code (Ctrl+Shift+B) でも起動可能
-```
-
----
-
-## 3. ディレクトリ構成
-
-```
+```text
 The-Hunt/
-├── index.html                 # SPAエントリ（HTML テンプレート多数）
-├── vite.config.js             # Vite設定
-├── tsconfig.json              # TypeScript設定 (ES2022, strict)
-├── package.json               # the-hunt v1.0.0
-├── start-dev.bat              # ローカルテスト用起動バッチ (npm.cmd run dev)
-├── .vscode/tasks.json         # VS Code 開発タスク (Ctrl+Shift+B)
-├── SPECIFICATION.md           # 本ドキュメント
-├── README.md                  # リポジトリ概要（GitHub向け）
-├── docs/USER_GUIDE.md         # ユーザーマニュアル（アプリ内マニュアル用）
-│
-├── src/                       # メインソースコード
-│   ├── app.ts                 # (1,362行) アプリ初期化・UIレンダリング・更新サイクル
-│   ├── dataManager.ts         # (1,125行) 状態管理・データロード・Firestore同期
-│   ├── server.ts              # (435行) Firebase Auth/Firestore CRUD・報告バリデーション
-│   ├── servertime.ts          # (80行) サーバー時刻同期・NTP風オフセット管理
-│   ├── cal.ts                 # (651行) エオルゼア時間・天候・月齢・リポップ計算
-│   ├── mobCard.ts             # (869行) モブカード描画・マップ・スポーン地点・拡大鏡
-│   ├── mobSorter.ts           # (289行) ソート・フィルタ・グループ化
-│   ├── sidebar.ts             # (715行) ナビ・通知・ランク/エリアフィルター
-│   ├── modal.ts               # (172行) 討伐報告モーダル・認証モーダル
-│   ├── readme.ts              # (167行) ユーザーマニュアル表示
-│   ├── types/
-│   │   ├── mob.ts             # Mob, RepopInfo, CullStatus 等の型定義
-│   │   ├── state.ts           # AppState, FilterState の型定義
-│   │   └── vite-env.d.ts      # Vite環境変数の型定義
-│   └── workers/
-│       └── calWorker.ts       # (31行) Web Worker（リポップ計算のオフロード）
-│
-├── css/                       # スタイルシート
-│   ├── root.css               # (507行) CSS変数・テーマ・リセット・ユーティリティ
-│   ├── layout.css             # (109行) メインレイアウト
-│   ├── loading.css            # (40行) ローディングオーバーレイ
-│   ├── appnav.css             # (708行) サイドナビゲーション
-│   ├── moblist.css            # (710行) モブリスト一覧
-│   ├── mobcard.css            # (1,042行) モブカード詳細パネル
-│   ├── modal.css              # (427行) モーダルダイアログ
-│   └── manual.css             # (369行) ユーザーマニュアル
-│
-├── public/                    # 静的アセット (Viteのpublic)
-│   ├── json/
-│   │   ├── mob_data.json      # 全モブ定義（拡張1〜6のS/A/Fモブ）
-│   │   ├── mob_locations.json # 全エリアのスポーン地点座標
-│   │   └── maintenance.json   # メンテナンス予定
-│   ├── maps/                  # マップ画像 (13エリア, WebP)
-│   ├── icon/                  # ファビコン
-│   ├── sound/                 # 通知音（リンクシェル音）
-│   ├── js/lib/                # 外部ライブラリ (marked, DOMPurify)
-│   └── sw.js                  # Service Worker (本番用キャッシュ)
-│
-├── scripts/                   # 運用・連携スクリプト
-│   └── faloop.py              # Faloop WebSocket → Firestoreブリッジ
-│
-├── server/                    # サーバーサイドコンポーネント
-│   ├── cloudflare-worker.js   # Lodestone認証プロキシ・時刻取得
-│   └── firestore.rules        # Firestoreセキュリティルール
-│
-└── old/                       # 旧版（JS版バックアップ + specification.md）
+├── index.html                   # SPA エントリポイント・各種 <template> 定義
+├── package.json                 # 依存関係・npm scripts (dev / build / preview / check)
+├── tsconfig.json                # TypeScript コンパイラ設定
+├── vite.config.js               # Vite 設定 (root: './', outDir: 'dist', port: 3000)
+├── SPECIFICATION.md             # 本仕様書
+├── README.md                    # リポジトリ概要
+├── docs/
+│   └── USER_GUIDE.md            # アプリ内「説明 (USER GUIDE)」モーダル用マニュアル
+├── css/
+│   ├── root.css                 # カラー・レイアウト・z-index 等の CSS 変数、汎用ユーティリティ
+│   ├── layout.css               # 全体レイアウト・モバイルトップバー・リスト/詳細ペイン配置
+│   ├── loading.css              # ローディングオーバーレイ・接続通知バナー
+│   ├── appnav.css               # 下部ナビゲーションバー・フローティング/ドックパネル・音量ポップアップ
+│   ├── moblist.css              # モブ一覧・グループ帯・進捗リング・FLiP/残像アニメーション
+│   ├── mobcard.css              # モブ詳細カード・マップ・スポーンポイント・拡大鏡・メモ欄
+│   ├── manual.css               # ユーザーガイドモーダル・Markdown スタイル
+│   └── modal.css                # 討伐報告モーダル・Lodestone 認証モーダル
+├── src/
+│   ├── app.ts                   # アプリ初期化、UIイベント委譲、描画ループ、スクロール/最適化制御
+│   ├── cal.ts                   # リポップ計算、メンテ補正、ET/月齢/天候シード計算
+│   ├── dataManager.ts           # アプリ状態管理、JSON読込、Firestore購読統合、タイマー管理、座標消去判定
+│   ├── mobCard.ts               # モブリスト行・詳細カードDOM生成/差分更新、拡大鏡、マッププリロード
+│   ├── mobSorter.ts             # グループ分類、ソート比較関数、フィルタ/ソートキャッシュ、変更検知
+│   ├── modal.ts                 # 討伐報告モーダル・Lodestone認証モーダルの制御と入力サニタイズ
+│   ├── readme.ts                # USER GUIDE モーダル制御
+│   ├── server.ts                # Firebase初期化、Auth/AppCheck、Firestore購読・書き込み、Worker通信
+│   ├── servertime.ts            # Cloudflare Worker `/time` を用いたサーバー時刻同期 (RTT補正)
+│   ├── sidebar.ts               # ナビパネル制御、ランク/エリア/検索フィルタ、通知音/システム通知、エラーログ
+│   ├── signals.ts               # 外部依存ゼロの軽量 Signal / Channel リアクティブ通知基盤
+│   └── types/
+│       ├── mob.ts               # Mob / RepopInfo / SpawnPoint / CullStatus 等の型定義とランク判定
+│       ├── state.ts             # AppState / FilterState 型定義
+│       └── vite-env.d.ts        # `*?raw` モジュール型宣言
+├── public/
+│   ├── sw.js                    # Service Worker
+│   ├── icon/The_Hunt.png        # アプリアイコン・通知アイコン
+│   ├── sound/                   # リンクシェル通知音 MP3
+│   ├── js/lib/                  # marked.min.js, purify.min.js
+│   ├── maps/                    # エリアマップ画像 (.webp)
+│   └── json/                    # 静的マスタJSON群
+├── server/
+│   ├── cloudflare-worker.js     # Cloudflare Worker 本体 (/time, /code, /verify)
+│   └── firestore.rules          # Firestore セキュリティルール
+├── scripts/
+│   ├── fetch-faloop.js          # Playwright による Faloop API レスポンス取得
+│   ├── extract-ifrit.js         # Gaia レスポンスから Ifrit S/F ランク討伐データ抽出
+│   ├── sync-firestore.js        # ifrit-kills.json と Firestore (s_latest / f_latest) の差分同期
+│   └── faloop.py                # Faloop Socket.IO WebSocket リスナー（補助スクリプト）
+└── .github/workflows/
+    ├── deploy.yml               # GitHub Pages ビルド＆デプロイ
+    └── fal-fetch.yml            # 定期 Faloop 取得＆Firestore 同期ワークフロー
 ```
 
 ---
 
-## 4. アーキテクチャ全体図
+## 2. データモデルと静的マスタ
 
-```
-┌────────────────────── クライアント (SPA) ──────────────────────┐
-│                                                                  │
-│  app.ts ─→ dataManager.ts ─→ server.ts ─→ Firebase (Firestore) │
-│    │              │                            ↕                 │
-│    │              ├─→ cal.ts (計算)     Firebase Auth + AppCheck │
-│    │              ├─→ servertime.ts (時刻補正)                   │
-│    │              └─→ calWorker.ts (Worker)                      │
-│    │                                                             │
-│    ├─→ mobCard.ts (カード描画・拡大鏡)                           │
-│    ├─→ mobSorter.ts (ソート・フィルタ)                           │
-│    ├─→ sidebar.ts (ナビ・通知・フィルター)                       │
-│    └─→ modal.ts (モーダル)                                       │
-│                                                                  │
-└──────────────────────────────────────────────────────────────────┘
-         ↕                              ↕
-  Cloudflare Worker              Faloop WebSocket
-(認証 / サーバー時刻同期)          (faloop.py → Firestore)
-```
+### 2.1 モブ番号体系 (`MobNo`)
 
----
+`MobNo` は **5桁の数値 (`E AA S I`)** で構成されます（例: `10111`）。
 
-## 5. 状態管理 (dataManager.ts)
+- **1桁目 (`E`)**: 拡張パッケージ ID (`Math.floor(no / 10000)`)
+  - `EXPANSION_MAP`: `1: "新生"`, `2: "蒼天"`, `3: "紅蓮"`, `4: "漆黒"`, `5: "暁月"`, `6: "黄金"`
+- **2〜3桁目 (`AA`)**: エリア番号
+- **4桁目 (`S`)**: ランク枠 (`Math.floor(no / 10) % 10`)
+  - `getRankFromNo(no)` により判定:
+    - `1, 2` → `"S"`
+    - `3, 4, 5` → `"A"`
+    - `6, 7, 8, 9` → `"F"`
+- **5桁目 (`I`)**: インスタンス番号 (`no % 10`)。モブ名先頭が `"1_〜"` のように数字＋アンダースコアで始まる場合、`renderNameWithInstance()` によりインスタンスバッジとして分離表示されます。
 
-### 5.1 AppState（シングルトン）
+### 2.2 静的 JSON スキーマ (`public/json/`)
 
-`dataManager.ts` の `state` オブジェクトでアプリ全体の状態を一元管理する。
-`getState()` でアクセスし、各setter関数で更新する。
+| ファイル                  | 役割                                 | 主な構造                                                                                                                                                             |
+| ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mob_data.json`           | 全モブのマスタ定義                   | `{ "mobs": { "<mobNo>": { r, n, a, min, max, cond?, moonPhase?, timeRange?, timeRanges?, weatherSeedRange?, weatherSeedRanges?, weatherDuration?, conditions? } } }` |
+| `mob_locations.json`      | エリア別マップ画像と出現座標         | `{ "<エリア名>": { "mapImage": "<ファイル名>.webp", "locations": [{ "id", "x", "y", "mob_ranks": string[] }] } }`                                                    |
+| `mob_aliases.json`        | モブ名検索用の略称・別名辞書         | `{ "<モブ名>": ["略称1", ... ] }` (`_` 始まりキーはコメント扱いとして除外)                                                                                           |
+| `maintenance.json`        | メンテ情報フォールバック             | `{ "maintenance": { "start", "end", "serverUp", "message"? } }`                                                                                                      |
+| `faloop-mob-map.json`     | Faloop ID → The Hunt 管理番号変換    | `{ "<faloopMobId>": { "mobNo", "name", "rank", "area" } }`                                                                                                           |
+| `faloop-reverse-map.json` | The Hunt 管理番号 → Faloop ID 逆引き | `{ "<mobNo>": "<faloopMobId>" }`                                                                                                                                     |
 
-```typescript
-interface AppState {
-  userId: string | null;          // Firebase Anonymous Auth UID
-  lodestoneId: string | null;     // Lodestone キャラクターID
-  characterName: string | null;   // キャラクター名
-  isVerified: boolean;            // Lodestone認証済みか
+`dataManager.ts` の `processMobData()` にて、`mob_data.json` の短縮キーは `Mob` 型フィールド（`rank`, `name`, `area`, `repopSeconds`, `maxRepopSeconds`, `condition`, `Expansion`, `ExpansionId`, `mapImage`, `locations`）に正規化されます。
 
-  baseMobData: Mob[];             // 基礎モブデータ（JSONから読み込み）
-  mobs: Mob[];                    // 現在のモブ配列（リアルタイム情報を含む）
-  mobsMap: Map<string, Mob>;      // MobNo → Mob の高速参照マップ
-  sMobMap: Map<string, Mob>;      // "{area}_{instance}" → Sモブ の参照マップ
+### 2.3 アプリケーション状態 (`AppState`) と永続化 (`localStorage`)
 
-  maintenance: any | null;        // メンテナンス情報
-  initialLoadComplete: boolean;   // 初期ロード完了フラグ
-  worker: Worker | null;          // Web Worker インスタンス
+`src/dataManager.ts` がシングルトン `state: AppState` を保持します。セキュリティ上、認証情報（`userId`, `lodestoneId`, `characterName`, `isVerified`）は `localStorage` に保存せず、起動時に Firebase ID トークンのカスタムクレームから復元します（旧キー `user_uuid`, `lodestone_id`, `character_name`, `is_verified` は起動時に削除）。
 
-  filter: FilterState;            // 現在のフィルター状態
-  openMobCardNo: number | null;   // 現在開いているモブカードの番号
-  notificationEnabled: boolean;   // 通知有効/無効
+`localStorage` に保存される設定・キャッシュキーは以下の通りです。
 
-  pendingCalculationMobs: Set<number>;  // 計算中のモブ番号
-  pendingStatusMap: any | null;         // 初期ロード前に受信した討伐データ
-  pendingMaintenanceData: any | null;   // 初期ロード前のメンテデータ
-  pendingLocationsMap: any | null;      // 初期ロード前の位置データ
-  pendingMemoData: any | null;          // 初期ロード前のメモデータ
+| キー                                                                                 | 用途                                                                                                                      |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `huntFilterState`                                                                    | 選択中のランクタブ (`rank`)、拡張展開状態 (`clickStep`)、ランク別エリア集合 (`areaSets`)、Favo用ランク集合 (`allRankSet`) |
+| `huntNotificationEnabled`                                                            | 通知 ON/OFF (`"true"` / `"false"`)                                                                                        |
+| `huntNotificationVolume`                                                             | 通知音量 (`0`〜`100`、初期値 `80`)                                                                                        |
+| `huntLastSeenTelopMessage`                                                           | 既読済みの告知メッセージ文字列                                                                                            |
+| `sidebarState`                                                                       | PC フローティング窓の位置 (`rankWindowPos`, `searchWindowPos`)、開閉状態 (`rankOpen`, `searchOpen`, `panel`)              |
+| `mapRatioCache_v1`                                                                   | マップ画像ごとのアスペクト比 (`"${w} / ${h}"`) キャッシュ                                                                 |
+| `has_visited`                                                                        | 初回訪問フラグ（未設定時は初期ロード完了後に USER GUIDE を自動表示）                                                      |
+| `huntWarmMs`, `huntWheelEase`, `huntWheelFirst`, `huntWheelRelease`, `huntListWheel` | 試験・調整用のスクロール／ウォームアップ設定オーバーライド                                                                |
 
-  _filterVersion: number;         // フィルタキャッシュのバージョン
-  hasUnreadTelop: boolean;        // 未読の告知があるか
-  mobLocations?: Record<string, Record<string, CullStatus>>;  // 座標埋め状態
-}
-```
+### 2.4 リアクティブ状態連携 (`src/signals.ts`)
 
-### 5.2 永続化
+モジュール間の状態通知は `window.dispatchEvent(new CustomEvent(...))` を介さず、外部依存ゼロの軽量 Signal / Channel 機構で型安全に直接ディスパッチします。
 
-| データ | 保存先 | キー |
-| --- | --- | --- |
-| ユーザーID | localStorage | `user_uuid` |
-| LodestoneID | localStorage | `lodestone_id` |
-| キャラクター名 | localStorage | `character_name` |
-| 認証状態 | localStorage | `is_verified` |
-| フィルター状態 | localStorage | `huntFilterState` |
-| 通知設定 | localStorage | `huntNotificationEnabled` |
-| 基礎モブデータ | IndexedDB (HuntDB) | `mobDataCache` |
-| 討伐ステータス | IndexedDB (HuntDB) | `mobStatusCache` |
-| スポーン条件キャッシュ | IndexedDB (HuntDB) | `spawnConditionCache` |
-| 位置データ | IndexedDB (HuntDB) | `mobLocationsCache` |
+- **`Signal<T>` (`createSignal`)**: `Object.is` による同値スキップ付きの値保持・購読通知（`maintenanceSignal`, `characterNameSignal`, `notificationEnabledSignal`, `filterSignal`, `locationsSignal`）。
+- **`Channel<T>` (`createChannel`)**: 単発イベント用の型安全リスナー呼び出し（`initialDataLoadedChannel`, `criticalDataErrorChannel`, `mobUpdatedChannel`, `mobsBatchUpdatedChannel`, `mobsTickChannel`, `appNotifyChannel`）。
 
 ---
 
-## 6. データ構造
+## 3. 時刻同期・リポップ計算・出現条件エンジン
 
-### 6.1 モブ番号体系 (MobNo)
+### 3.1 サーバー時刻同期 (`src/servertime.ts`)
 
-5桁の数値: `EEMMN`
+端末時計のずれを補正するため、Cloudflare Worker の `GET /time` からサーバー時刻を取得します。
 
-| 桁 | 意味 | 例 |
-| --- | --- | --- |
-| EE (上2桁) | 拡張版ID | 01=新生, 02=蒼天, 03=紅蓮, 04=漆黒, 05=暁月, 06=黄金 |
-| MM (中2桁) | モブ固有ID | 01〜 |
-| N (下1桁) | インスタンス番号 | 1〜3 |
+- **RTT 補正**: リクエスト送信時刻 `t0` と受信時刻 `t1` から `rtt = t1 - t0` を算出し、`rtt <= 3000ms` のサンプルのうち最小 RTT のものを用いて `offset = data.t + rtt / 2 - t1` を採用します。
+- **サンプリングと更新周期**:
+  - 初回同期: 3 サンプル計測（すべて失敗した場合は 2 秒から最大 60 秒まで指数バックオフで再試行、`online` イベントでも再試行）
+  - 定期同期: 60 分間隔（2 サンプル計測）
+  - バックグラウンド復帰: 非表示時間が 10 分以上経過して復帰した場合に再同期
 
-**例**: `06011` = 黄金(06), モブ01, インスタンス1
+### 3.2 エオルゼア時間 (ET)・月齢・天候シード (`src/cal.ts`)
 
-### 6.2 mob_data.json の構造
+| 項目           | 計算仕様                                                                                                                                                                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ET 時間**    | ET 1 時間 = `175` 秒、ET 1 日 = `4200` 秒 (`175 * 24`)、ET 1 分 = `175000 / 60` ms (`EORZEA_MINUTE_MS = 2917`)                                                                                                                                                             |
+| **月齢**       | 1 周期 = 32 ET 日 (`134400` 秒)、`EORZEA_SPEED_RATIO = 20.57142857142857`。`phase` (`1.0 <= phase < 33.0`) を算出し、4 ET 日ごとに 8 相（新月: `>=32.5                                                                                                                     |  | <4.5`, 満月: `16.5 <= phase < 20.5` 等）を判定 |
+| **天候シード** | `WEATHER_CYCLE_SEC = 1400` 秒（ET 8 時間）ごとに更新。`seed = eorzeanDays * 100 + timeChunk` に対し `step1 = (seed << 11) ^ seed`, `step2 = ((step1 >>> 8) ^ step1) >>> 0` を行い `step2 % 100` (`0`〜`99`) を算出。`weatherSeedCache` に最大 `10000` サイクル分キャッシュ |
 
-```json
-{
-  "mobs": {
-    "11011": {
-      "r": "A",           // ランク (S/A/F)
-      "n": "醜男のヴォガージャ",  // 名前
-      "a": "中央ラノシア",       // エリア
-      "min": 12600,       // 最短リポップ秒数
-      "max": 16200,       // 最大リポップ秒数
-      "cond": "",         // 出現条件テキスト（任意）
-      // Sモブのみの追加フィールド:
-      "moonPhase": "新月",              // 月齢条件
-      "timeRange": {"start": 18, "end": 6},  // ET時間範囲
-      "weatherSeedRange": [0, 19],      // 天候シード範囲
-      "weatherDuration": {"minutes": 46},// 必要天候持続時間
-      "conditions": {...}               // 複合条件
-    }
-  }
-}
-```
+### 3.3 メンテナンス補正 (`getMaintenanceRepop`)
 
-正規化後（`processMobData()`）:
+- 定数: `MAINT_FACTOR = 0.6`（F ランクは係数 `1`）。
+- メンテ開始後 30 分間（`1800` 秒）は猶予期間（`inGrace`）とし、サーバー停止前の状態として計算します（ただし既に新しい `serverUp > maintenanceStart` が設定されている場合を除く）。
+- メンテ開始から 30 分経過し、まだ `serverUp` を迎えていない間は `serverUp = maintenanceStart` と見なします。
+- `lastKill === 0 || lastKill <= serverUp` の場合、`minRepop = serverUp + repopSeconds * factor`、`maxRepop = serverUp + maxRepopSeconds * factor` となります。それ以外は通常の `lastKill + repopSeconds` / `lastKill + maxRepopSeconds` を使用します。
 
-```typescript
-interface Mob {
-  No: number;              // モブ番号 (5桁)
-  rank: "S" | "A" | "F";
-  name: string;            // 表示名（"1_ボナコン" 形式あり）
-  area: string;            // エリア名（日本語）
-  repopSeconds: number;    // 最短リポップ秒
-  maxRepopSeconds: number; // 最大リポップ秒
-  condition: string;       // 出現条件テキスト
-  Expansion: string;       // 拡張名（"新生"〜"黄金"）
-  ExpansionId: number;     // 拡張ID (1〜6)
+### 3.4 出現条件探索とステータス判定 (`calculateRepop`, `findNextSpawn`)
 
-  last_kill_time: number;          // 最終討伐Unix秒（Firestoreから）
-  prev_kill_time: number;          // 前回討伐Unix秒
-  spawn_cull_status: Record<string, CullStatus>;  // 座標埋め状態
-  memo_text: string;               // 共有メモ
-  repopInfo: RepopInfo;            // 計算済みリポップ情報
-  _spawnCache: SpawnCache | null;  // 条件探索キャッシュ
-
-  // Sモブ特殊条件
-  moonPhase?: string;
-  timeRange?: TimeRange;
-  weatherSeedRange?: [number, number];
-  weatherDuration?: WeatherDuration;
-  conditions?: MobConditions;
-}
-```
-
-### 6.3 mob_locations.json の構造
-
-```json
-{
-  "高地ラノシア": {
-    "mapImage": "Upper_La_Noscea.webp",
-    "locations": [
-      {"id": "UN_101", "x": 33.5, "y": 8.0, "mob_ranks": ["S","A","B1"]},
-      ...
-    ]
-  }
-}
-```
-
-### 6.4 表示名規則
-
-- インスタンスがある場合: `"1_ボナコン"` → `"①ボナコン"` のようにレンダリング
-- `renderNameWithInstance()` で処理
+1. **条件区間探索 (`findNextSpawn`)**:
+   - `getMoonPhaseIntervals`（月齢：1 周期ずつ遅延生成）→ `getValidWeatherIntervals`（`weatherSeedRange` / `weatherSeedRanges` および継続時間 `weatherDuration.minutes`）→ `getValidEtIntervals`（`timeRange` / `timeRanges` / `conditions.firstNight`・`otherNights`）の順に区間を交差させます。
+   - **計算経路の最適化**:
+     - **未来探索上限と過去遡及の分離**: 未来方向は `LIMIT_DAYS = 20` 日先まで探索（長周期の複合条件モブ対応）しつつ、過去方向の天候遡及は `weatherDuration` に基づく `requiredSec` 分のみに限定（継続時間条件なしの場合は過去遡及ゼロ）。
+     - **ET ブロック枝刈り (`doesWeatherCycleIntersectEt`)**: 継続時間条件がないモブでは、天候サイクル（ET 8 時間＝1400 秒）が `timeRange` / `timeRanges` と交差しない場合に天候シード計算をスキップします。
+     - **ET 区間の O(1) 生成**: `timeRange` / `timeRanges` は 175 秒刻みで走査せず、ET 1 日（`4200` 秒）周期の算術計算で直接区間を生成します（複合月齢条件 `conditions` のみ従来走査）。
+     - **探索開始余白 (`searchAnchor`)**: `baseSec - Math.max(ET_DAY_SEC, requiredWeatherSec + WEATHER_CYCLE_SEC)` とし、過剰な遡及を防止します。
+   - ループ安全上限は `MAX_SEARCH_ITERATIONS = 5000` 回です。
+   - 結果は `mob._spawnCache` に保持され、`appliedFactor`・`minRepop` が変わらず、かつ `now < _spawnCache.end` の間は `forceRecalc` 指定時も含めて再利用されます。
+2. **ステータス判定 (`RepopStatus`)**:
+   - `now >= maxRepop` → `"MaxOver"` (`elapsedPercent = 100`)
+   - `now < minRepop` → `"Next"` (`elapsedPercent = 0`)
+   - `minRepop <= now < maxRepop`:
+     - 条件付きモブかつ次回条件区間が未来 → `"NextCondition"`
+     - それ以外 → `"PopWindow"`
+   - 条件区間内かつ `now >= minRepop` かつ `"MaxOver"` でない場合 → `"ConditionActive"`
+   - メンテナンス停止中（`now >= maintenanceStart + 1800` かつ `serverUp` 未到達）、または猶予中に `minRepop >= maintenanceStart` もしくは `nextConditionSpawnDate >= maintenanceStart` の場合 → `"Maintenance"`
+3. **残り時間算出と境界キャッシュ (`getRemainingSec`, `nextBoundarySec`)**:
+   - `getRemainingSec` を `cal.ts` と `app.ts`（`updateMobState`）で共通化し、状態ごとの残り時間計算式を統一しています。
+   - `minRepop`, `maxRepop`, `nextConditionSpawnDate`, `conditionWindowEnd`, `maintenanceStart`, `maintenanceStart + 1800`, `serverUp` のうち現在時刻より先の最小値を `nextBoundarySec` とし、`now < nextBoundarySec` の間は完全再計算をスキップして進捗率と残り時間のみ更新します。また `dataManager.ts` 側で `nextBoundarySec` に合わせた `setTimeout` タイマーを予約します。
 
 ---
 
-## 7. Firestore コレクション構造
+## 4. リアルタイム同期・認証・バックエンド
 
-| コレクション | ドキュメント | フィールド | 説明 |
-| --- | --- | --- | --- |
-| `mob_status` | `s_latest` | `{mobNo}: {last_kill_time, prev_kill_time, reporter_id}` | Sモブ討伐時刻 |
-| `mob_status` | `a_latest` | 同上 | Aモブ討伐時刻 |
-| `mob_status` | `f_latest` | 同上 | Fモブ（FATE）討伐時刻 |
-| `mob_locations` | `{area}_{instance}` | `points.{locationId}.{culled_at, uncull_at, reporter_id}` | 座標埋め状態 |
-| `shared_data` | `memo` | `{mobNo}: [{memo_text, created_at, reporter_id}]` | 共有メモ |
-| `shared_data` | `maintenance` | `{start, end, serverUp, message}` | メンテナンス情報 |
-| `users` | `{uid}` | `{lodestone_id, character_name, updated_at}` | ユーザー情報 |
+### 4.1 Firestore データ構造と購読 (`src/server.ts`, `src/dataManager.ts`)
 
-### リアルタイムリスナー（`startRealtime()`で登録）
+| パス                                          | 用途                                                                                                 | 書き込み主体                                                 |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `mob_status/s_latest`, `a_latest`, `f_latest` | ランク別討伐時刻 (`{ [mobNo]: { last_kill_time, prev_kill_time, reporter_id } }`)                    | 認証済みユーザー / `fal-fetch` (`s_latest`, `f_latest` のみ) |
+| `mob_locations/{area}_{instance}`             | S モブ座標消去状態 (`points.{locId}.{culled_at, uncull_at, reporter_id}`)                            | 認証済みユーザー                                             |
+| `shared_data/memo`                            | モブ別共有メモ (`{ [mobNo]: [{ memo_text, created_at, reporter_id }] }` または `[]`)                 | 認証済みユーザー                                             |
+| `shared_data/maintenance`                     | メンテナンス日時・告知メッセージ (`{ start, end, serverUp, message }` または `{ maintenance: ... }`) | 管理者のみ（クライアント書き込み不可）                       |
+| `users/{userId}`                              | 旧仕様の遺物                                                                                         | 読み書き全面禁止 (`allow read, write: if false`)             |
 
-1. **mob_status** (`s_latest`, `a_latest`, `f_latest`): 討伐時刻の変更を監視
-2. **mob_locations**: 座標埋め状態の変更を監視
-3. **shared_data/memo**: メモの変更を監視
-4. **shared_data/maintenance**: メンテナンス情報の変更を監視
+- **リトライ制御 (`listenWithRetry`)**: 各 `onSnapshot` はエラー時に指数バックオフ（通常ベース `1000ms`、`resource-exhausted` 時は `60000ms`、上限 `300000ms`、ランダムジッター `0.5〜1.5` 倍）で最大 8 回再接続を試みます。
+- **キャッシュ除外**: `snap.metadata.fromCache === false` のデータを受信して初めて `realtimeOk` の各フラグが `true` となり、ヘッダー／エラーパネルの同期表示が「サーバー同期済み」になります。
+- **初期ロードタイムアウト**: `FIRESTORE_LOAD_TIMEOUT = 8000ms` 経過しても `status` と `maintenance` が揃わない場合は強制完了させ、`maintenance` 未取得時は `./json/maintenance.json` へフォールバックします。
+- **バックグラウンド省電力**: 通知が OFF の状態でタブが非表示になってから `5分` (`BACKGROUND_SUSPEND_MS`) 経過すると Firestore 購読を停止し、再表示時に再開します。また `10分` (`RESUME_REFRESH_THRESHOLD_MS`) 以上非表示だった場合も復帰時に再購読します。
 
----
+### 4.2 Lodestone キャラクター認証 (`server/cloudflare-worker.js`, `src/modal.ts`)
 
-## 8. 初期化フロー
+1. **匿名ログイン & App Check**: 起動時に Firebase Anonymous Auth で `uid` を取得し、`ReCaptchaEnterpriseProvider` による App Check トークンを有効化します（`localhost` / `127.0.0.1` ではデバッグトークンを使用）。
+2. **認証コード取得 (`GET /code`)**:
+   - クライアントが Firebase ID トークン (`Authorization: Bearer`) と App Check トークン (`X-Firebase-AppCheck`) を付与して Worker に要求。
+   - Worker は `HMAC-SHA256(HUNT_SECRET, "hunt-verify:" + uid)` の先頭 5 バイトを大文字 16 進数化した `HUNT-XXXXXXXXXX` を返却します。
+3. **検証とクレーム付与 (`POST /verify`)**:
+   - クライアントが Lodestone キャラクター URL または数字 ID（20 桁以内）を送信。
+   - Worker は Origin チェック、Bot UA 拒否、Cloudflare `request.cf.country === 'JP'` 制限、レート制限（1 時間あたり `uid` ごとに最大 10 回）を実施。
+   - `https://jp.finalfantasyxiv.com/lodestone/character/{lodestoneId}/` を取得し、`frame__chara__name` からキャラクター名、`character__selfintroduction` から認証コードの存在を検証。
+   - 一致した場合、サービスアカウント JWT を用いて Google Identity Toolkit API (`accounts:update`) を呼び出し、対象 `uid` にカスタムクレーム `{ verified: true, lid: lodestoneId, cname: name }` を付与します。
+   - クライアントは `user.getIdToken(true)` でトークンを強制更新し、クレームを取り込みます。
 
-```
-起動 (DOMContentLoaded または readyState 判定)
-  └→ initApp() [二重実行ガード: isAppInitialized / __theHuntInitialized]
-      ├→ updateScrollbarWidthVar()      // スクロールバー幅(--sbw)の測定
-      ├→ initAppEventListeners()       // メンテ・通知等のイベント登録
-      ├→ attachMobCardEvents()          // カード・リストクリックイベント
-      ├→ initGlobalMagnifier()          // マップ拡大鏡初期化 (右クリック)
-      ├→ startTimeSync()                // サーバー時刻オフセット同期開始
-      ├→ await loadBaseMobData()        // 基礎データロード
-      │   ├→ IDB.get(mobDataCache)      // キャッシュから暫定表示
-      │   ├→ fetch(mob_data.json)       // 最新データ取得
-      │   ├→ processMobData()           // 正規化・初期計算
-      │   └→ loadLocationData()         // スポーン地点ロード
-      │
-      ├→ initializeAuth()               // Firebase Anonymous Auth
-      │   └→ getUserData() → 認証状態復元
-      │
-      ├→ startRealtime()                // Firestoreリスナー開始
-      │   ├→ subscribeMobStatusDocs()   // 討伐時刻
-      │   ├→ subscribeMobLocations()    // 座標埋め
-      │   ├→ subscribeMobMemos()        // メモ
-      │   └→ subscribeMaintenance()     // メンテ
-      │
-      ├→ initModal()                    // モーダル初期化 (FF風コーナー装飾)
-      ├→ initAppNav()                   // ナビゲーション・RANKカルーセル初期化
-      ├→ attachLocationEvents()         // スポーン地点タップイベント
-      ├→ attachGlobalEventListeners()   // ナビ開閉・メモ入力等のグローバルイベント
-      └→ setTimeout(6s) → ローディングタイムアウト
-```
+### 4.3 Firestore セキュリティルール (`server/firestore.rules`)
 
-### 初期ロード完了条件
-
-`checkInitialLoadComplete()` が以下すべて `true` のとき `initialLoadComplete = true` となる:
-
-1. `initialLoadState.status` = true（mob_statusデータ受信済み）
-2. `initialLoadState.maintenance` = true（メンテナンスデータ受信済み）
-3. `pendingCalculationMobs.size === 0`（全条件計算完了）
-
-完了時に `initialDataLoaded` イベント発火 → `filterAndRender({ isInitialLoad: true })` で初回描画。
-
-**タイムアウト**: Firestoreが8秒以内に応答しない場合、キャッシュデータで強制初期化。
+- `verified()` 関数（`request.auth != null && request.auth.token.verified == true`）を満たすユーザーのみ書き込み可能。
+- `mob_status/{s_latest,a_latest,f_latest}`: 1 回の更新で変更できるキーは 1 つまで、ドキュメント内キー数上限 500、削除不可。
+- `mob_locations/{docId}`: 新規作成時は `docId` が `.+_[0-9]` かつ 60 文字未満・2 キー以下、更新時は変更キー数 2 以下・上限 1000、削除不可。
+- `shared_data/memo`: 1 回の更新で変更できるキーは 1 つまで、上限 500、削除不可。
+- `shared_data/maintenance`: 読み取り専用。
 
 ---
 
-## 9. 更新サイクル（Tier）
+## 5. UI・インタラクション・最適化仕様
 
-### 9.1 メインループ
+### 5.1 画面レイアウトとレスポンシブ設計
 
-`setInterval(updateProgressBarsOptimized, EORZEA_MINUTE_MS)` で約2,917ms (エオルゼア1分) ごとに実行。
+- **ブレークポイント**:
+  - `900px` (`desktopMq`): モバイルレイアウト（下部ナビ＋全画面/オーバーレイ詳細）と PC 2 カラムレイアウトの切り替え。ランク／検索パネルのドック表示 vs フローティング窓表示もこの基準で切り替わります。
+  - `1024px` (`CONFIG.BREAKPOINT_PC`): 詳細ペインの `body-lock` 制御、通知方法の分岐（PC: システム通知 / モバイル: Web Audio 音声再生）に使用。
+- **スクロールバー幅補正**: 起動時およびリサイズ時に `--sbw` CSS 変数を計測し、レイアウトズレを防止します。
 
-### 9.2 Tier B — 1分周期（論理監視）
+### 5.2 グループ分け・ソート・リストアニメーション (`src/mobSorter.ts`, `src/app.ts`)
 
-- **間隔**: 60,000ms
-- **対象**: `getFilteredMobs()` の全件
-- **処理**: `updateMobState()` → `checkAndNotify()`
-- **動作条件**: 表示/非表示**問わず**実行（通知のため）
-- **重要**: Tier B 実行時は `lastTierCTime` も同時にリセット（重複防止）
+1. **グループ分類 (`getGroupKey`)**:
+   - `MAINTENANCE` (`Maintenance`): `isMaintenanceStop || isBlockedByMaintenance`
+   - `MAX_OVER` (`Over`): `status === "MaxOver"`
+   - `WINDOW` (`Open`): `status === "PopWindow" || "ConditionActive" || "NextCondition"`
+   - `NEXT` (`Cooldown`): その他（`Next`, `Unknown` 等）
+   - 各グループのヘッダーをクリック／Enter・Space キーで折りたたみ可能（`collapsedGroups`）。`MAINTENANCE` は該当モブが 0 体のときは非表示。
+2. **ソート順 (`allTabComparator`)**:
+   - メンテ停止中を最下位、`"MaxOver"` を最上位に配置。
+   - `"MaxOver"` 同士（A ランク以外）は条件区間中を優先し、`maxRepop` 昇順 → ランク優先度（`S > F > A`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
+   - 条件区間中（`isInConditionWindow`）のモブを優先。
+   - `NEXT` / `MAINTENANCE` 内は `minRepop` 昇順。
+   - `WINDOW` 内およびその他は `elapsedPercent`（整数切り捨て）降順 → ランク優先度（`S > A > F`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
+3. **描画・アニメーション**:
+   - `syncDomOrder()` は既存 DOM ノードを再利用し、FLIP 法で位置変化をスライドアニメーションさせます。
+   - 削除・折りたたみされる行は `ghostLayer` (`#moblist-ghosts`) に残像を生成してフェードアウト／スライドアウトさせます。
+   - `WINDOW` または `MAX_OVER` に新しく入った行は `is-flash` クラスで 1 回発光させます。
 
-### 9.3 Tier C — 約3秒周期（境界直前の高精度更新）
+### 5.3 パフォーマンス最適化 (`src/app.ts`, `src/mobCard.ts`, `src/dataManager.ts`)
 
-- **間隔**: 2,917ms（エオルゼア1分）
-- **対象**: `nextBoundarySec - nowSec <= 60` のモブのみ
-- **動作条件**: `hasUrgentMob` が `true` のときのみ実行
-- **目的**: 境界（minRepop / maxRepop / conditionWindowEnd等）まで残り1分を切ったモブの高精度更新
+- **初期・メンテ更新時の優先計算 (`calculateMobsPrioritized`)**: 現在のフィルタ条件に一致するモブを優先して同期計算し、非一致モブは `requestIdleCallback`（フォールバック `setTimeout`）でバックグラウンド計算します。フィルタ切替時は `ensureAllMobsCalculated()` で未計算分を即時補完します。
+- **可視範囲監視**: `IntersectionObserver` (`rootMargin: '800px 0px'`) により、画面付近のモブ行だけを `visibleCards` として更新対象にします。
+- **差分ハッシュ**: `updateCardFull()` は `status`, `timeRemaining`, `Math.floor(elapsedPercent)`（整数％）, `isInConditionWindow`, `spawn_cull_status`, `memo`, `lodestoneId` から `stateHash` を生成し、変化がない場合は DOM 更新をスキップします。
+- **2 段階更新タイマーと折りたたみスキップ**: `EORZEA_MINUTE_MS` (約 2.917 秒) ごとのループ内で、全件更新する **Tier B (`60000ms`)** と、次の境界まで `125` 秒 (`URGENT_WINDOW_SEC`) 以内のモブのみ更新する **Tier C (`EORZEA_MINUTE_MS`)** を使い分けます。通知 OFF かつ折りたたみグループ内（詳細ペイン未表示）のモブは更新をスキップし、グループ展開時に `recalcIfStale()` で最新化します。
+- **バックグラウンド描画抑制**: `document.visibilityState === 'hidden'` の間は DOM 更新を見送り、`needsCatchUp = true` を立てて復帰時に一括反映します。
+- **カスタムホイールスクロール**: PC 環境でリスト上・余白上のホイール操作を線形補間し、操作中は透明シールド (`#moblist-shield`) を被せて不要なホバー再計算を防ぎます（`localStorage.huntListWheel === "native"` で標準スクロールへ切替可）。
+- **GPU ウォームアップ**: マウス移動後 2 秒間、`#warm-dot` を 1px 振動させて GPU スリープによるフレーム落ちを抑制します（`prefers-reduced-motion: reduce` 時は無効）。
 
-### 9.4 可視性ガード
+### 5.4 モブカード・座標埋め・拡大鏡 (`src/mobCard.ts`, `src/dataManager.ts`, `src/app.ts`)
 
-- **非表示時**: `updateVisibleCards()`（DOM描画）をスキップ。論理監視は継続。
-- **復帰時**: `visibilitychange → visible` で `updateProgressBarsOptimized(force=true)` を即時実行。
+- **共有メモ**: 最大 30 文字（改行除去）。入力確定 (`change`) 時に楽観的 UI 更新を行い、`shared_data/memo` へ保存します。メモ更新時刻が最終討伐時刻以降（または未討伐）の場合、リスト行にメモアイコン (`📝`) とツールチップを表示します。
+- **座標消去判定 (`isCulled`)**:
+  - 同一エリア・同一インスタンスの **S ランクモブの `last_kill_time`**（存在しない場合は対象モブ自身の `last_kill_time`）および **メンテ明け時刻 (`serverUp`)** より後の `culled_at` / `uncull_at` タイムスタンプのみを有効と見なし、最新の操作に応じて消去済み (`true`) / 未消去 (`false`) を判定します。
+  - S/A ランク共有ポイントのみ操作可能（B ランク専用ポイントは表示のみ）。未確認地点が残り 1 か所になると `(確)` 強調表示（緑）となり、リスト行には `📍番号` が表示されます。複数残っている場合は残数バッジが表示されます。
+  - 操作方法: PC は左クリック、タッチデバイス (`hover: none`) は `1000ms` (`CLICK_THRESHOLD`) 以内のダブルタップで切り替え（楽観的更新＋失敗時ロールバック）。
+  - 詳細カードのマップ描画（`updateMapOverlay`）では `getSpawnCountInfo` で判定済みの `validSpawnPoints` を再利用し、`isCulled` の二重計算を排除しています。
+- **マップ拡大鏡 (`#global-magnifier`)**: `.map-container` 上で右クリック長押し（`button === 2`）すると、2.0 倍 (`MAP_ZOOM_SCALE`) に拡大したクローンをカーソル追従表示します。
+- **画像プリロードと比率キャッシュ**: 初期データ読込後に `requestIdleCallback` で F ランク以外のマップ画像を順次デコードし、縦横比を `mapRatioCache_v1` に保存してレイアウトシフトを防止します。
 
----
+### 5.5 ナビゲーション・検索・通知・報告モーダル (`src/sidebar.ts`, `src/modal.ts`, `src/readme.ts`)
 
-## 10. リポップ計算 (cal.ts)
-
-### 10.1 エオルゼア時間の定数
-
-| 定数 | 値 | 説明 |
-| --- | --- | --- |
-| `ET_HOUR_SEC` | 175 | 1ET時間 = 175リアル秒 |
-| `WEATHER_CYCLE_SEC` | 1400 | 天候サイクル = 8ET時間 |
-| `ET_DAY_SEC` | 4200 | 1ET日 = 24ET時間 |
-| `MOON_CYCLE_SEC` | 134400 | 1月齢サイクル = 32ET日 |
-| `EORZEA_MINUTE_MS` | 2917 | 1ET分 ≈ 2,917リアルms |
-| `MAINT_FACTOR` | 0.6 | メンテ後リポップ係数 |
-
-### 10.2 `calculateRepop()` — 主要リポップ計算関数
-
-```
-入力: Mob, maintenance, options
-出力: RepopInfo
-```
-
-**計算フロー**:
-
-1. `getMaintenanceRepop()` で `minRepop` / `maxRepop` を算出（メンテ補正込み）
-2. 特殊条件モブ（天候/月齢/ET）の場合、`findNextSpawn()` で次回出現時刻を探索
-3. 現在時刻と比較してステータスを決定
-4. `nextBoundarySec` を算出（次にステータスが変化する時刻）
-
-### 10.3 メンテナンス補正
-
-- メンテ終了後のリポップ: `repopSeconds × MAINT_FACTOR (0.6)` に短縮
-- **ランクF（FATE）は補正対象外**（常に1.0倍）
-- **猶予期間**: メンテ開始から30分 (1800秒) 以内はメンテ補正を適用せず、通常の `lastKill` ベース
-- `last_kill_time` がメンテ後より古い場合、`serverUp` を基準に計算
-
-### 10.4 特殊条件 (Sモブ)
-
-Sモブは以下の条件の組み合わせで出現する:
-
-| 条件 | 判定関数 | 周期 |
-| --- | --- | --- |
-| 月齢 | `getEorzeaMoonInfo()` | 32ET日サイクル（新月/満月） |
-| 天候 | `getEorzeaWeatherSeed()` | 1400秒サイクル |
-| ET時間 | `checkEtCondition()` | 175秒サイクル |
-| 天候持続 | `weatherDuration` | N分連続で同一天候 |
-
-**探索**: `findNextSpawn()` が月齢→天候→ET の順にジェネレータで有効区間を交差させ、最も近い出現ウィンドウを特定する。
-
-### 10.5 キャッシュ (`_spawnCache`)
-
-- `findNextSpawn()` の結果を `mob._spawnCache = { appliedFactor, start, end }` にキャッシュ
-- 以下の条件で再計算:
-  - `forceRecalc: true` が指定された場合
-  - `appliedFactor` が変わった場合（メンテ状態変更）
-  - 現在時刻がキャッシュの `end` を超えた場合
-- IndexedDB にもデバウンスして保存 (`spawnConditionCache`)
-
-### 10.6 nextBoundarySec
-
-ステータスが変化する可能性のある**最短の未来時刻**を保持:
-
-- 対象: `minRepop`, `maxRepop`, `nextConditionSpawnDate`, `conditionWindowEnd`
-- 現在時刻より未来のもののうち最小値
-
-**重要**: `nextBoundarySec` を現在時刻が超えたとき（境界を跨いだとき）のみ `calculateRepop()` を再実行する。
-定期ループ内では `nextBoundarySec` との比較のみを行い、重い計算は実行しない。
+- **RANK フィルター**: `ALL` (UI表記 `Favo`), `S rank`, `A rank`, `FATE` の 4 タブ。同じタブを再クリックすると `clickStep` が `1 ↔ 2` で切り替わり、拡張／ランク別サブフィルタ（カルーセル）を開閉します。PC ではドラッグ移動・ダブルクリック位置リセット可能なフローティング窓になります。
+- **検索**: ひらがな・カタカナ・大文字小文字を正規化し、`mob_aliases.json` の略称も含めて部分一致検索します（120ms デバウンス）。モブカードを開くと `dismissSearch()` によりクエリがクリアされ、モバイルでは検索パネルも閉じます。
+- **告知・メンテ・エラー**:
+  - メンテナンス情報は開始 7 日前 (`MAINTENANCE_SHOW_BEFORE_MS`) 〜 終了 4 日後 (`MAINTENANCE_SHOW_AFTER_MS`) の間に表示・アラートバッジ点灯。
+  - 告知メッセージは未読時にバッジ点灯し、パネルを開くと `setTelopRead()` で既読化。キャラクター名（未認証時は「名無しさん」）を表示します。
+  - エラーパネルは `console.error`, `window.error`, `unhandledrejection` をフックして最新 50 件 (`MAX_ERROR_LOG`) を保持し、同期状態（`サーバー接続中…` / `サーバー同期済み` / `オフライン`）を表示します。
+- **通知機能 (`checkAndNotify`)**:
+  - 条件付き出現モブ（`nextConditionSpawnDate` と `conditionWindowEnd` を持つモブ）を対象に、開始 **2 分前 (`120000ms`)** と **開始直後** に通知します。通知時刻の 10 分以内に入ると精密な `setTimeout` (`scheduleRecheck`) を仕掛けます。
+  - Web Audio API (`AudioContext` + `GainNode`) で `./sound/01 FFXIV_Linkshell_Transmission.mp3` を再生（モバイル）または `Notification` / Service Worker `showNotification`（PC `>= 1024px`）を発火します。
+  - ベルボタン長押し（500ms）で音量スライダーポップアップを開閉できます。
+- **討伐報告 (`submitReport`)**:
+  - A ランクはボタン押下で現在サーバー時刻を即時送信（`instant`）。S・F ランクは日時入力モーダル（`modal`）を開きます。
+  - 検証ルール: 現在時刻より 10 分 (`600000ms`) 以上未来の時刻は常に拒否。前回討伐がある場合の最短 POP 時刻より 5 分 (`300000ms`) 以上早い時刻は通常拒否されますが、「修正する (`#report-force-submit`)」チェックでバイパス可能です。
+  - モーダルの日時入力欄は `keydown` / `beforeinput` / `paste` で全角文字や不正入力をサニタイズします。
 
 ---
 
-## 11. モブステータスの定義
+## 6. PWA / Service Worker (`public/sw.js`)
 
-`STATUS_LABELS` に基づく表示ラベルと意味:
+キャッシュ名 `hunt-cache-v7` を使用し、インストール時に `maintenance.json`, `mob_data.json`, `mob_locations.json`, 全マップ `.webp`, アイコン, 通知音 MP3 をプリキャッシュします。
 
-| ステータス | ラベル | 意味 |
-| --- | --- | --- |
-| `MaxOver` | 超過 | 最大リポップ時間を超過 (Time Over) |
-| `ConditionActive` | ‼️ | リポップ窓内で特殊条件を満たし**出現中**（白光ハイライト） |
-| `PopWindow` | 残り | リポップ窓内だが条件未充足（または通常モブのPOP待ち） |
-| `NextCondition` | 🔜 | リポップ窓内だが次の出現条件ウィンドウ待ち |
-| `Next` | 次回(S) / 残り(他) | 最短リポップ時間に未到達 |
-| `Maintenance` | 停止 | メンテナンス中またはメンテによるリポップ停止 |
+- **除外対象**: `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebasestorage.googleapis.com`, `firebaseinstallations.googleapis.com`, および `firebaseio.com`, `firebaseapp.com`, `workers.dev`（サブドメイン含む）と GET 以外のリクエストは素通りさせます。
+- **キャッシュ戦略**:
+  1. **不変アセット** (`/maps/`, `/icon/`, `/sound/`, 画像・音声・フォント拡張子): **Cache-First**
+  2. **HTML ナビゲーション**: **Network-First**（オフライン時はキャッシュまたは `./index.html` フォールバック）
+  3. **JSON / CSS / JS 等**: **Stale-While-Revalidate**
 
 ---
 
-## 12. ソート順序 (mobSorter.ts)
+## 7. 自動化スクリプト & CI/CD
 
-### グループ分類（優先順位順）
+### 7.1 GitHub Pages デプロイ (`.github/workflows/deploy.yml`)
 
-1. `MAX_OVER` ("Time Over") — 最優先
-2. `WINDOW` ("Pop Window") — `PopWindow`, `ConditionActive`, `NextCondition`
-3. `NEXT` ("Respawning") — リポップ待ち
-4. `MAINTENANCE` ("Maintenance") — メンテ停止中
+- **トリガー**: `main` ブランチへの push、または手動実行 (`workflow_dispatch`)。
+- **処理**: Node.js 22 上で `npm ci` → `BASE_PATH=/<repo>/ npm run build` (`tsc && vite build`) → `./dist` を GitHub Pages へデプロイ。
 
-### 同一グループ内のソート (`allTabComparator`)
+### 7.2 Faloop データ取得・Firestore 同期 (`.github/workflows/fal-fetch.yml`)
 
-1. `ConditionActive`（条件合致中）のモブを最優先
-2. 基本は `elapsedPercent` の降順（進行度が高い順）
-3. 同じ場合: ランク優先度 (S > A > F)
-4. 同じ場合: 拡張版ID降順（新しい拡張優先）
-5. 同じ場合: モブID昇順 → インスタンス番号昇順
-
-**MaxOverグループ特有**: `ConditionActive` → `maxRepop` 昇順（より長く超過しているもの優先）→ ランク (S > F > A)
-
----
-
-## 13. UI描画 (app.ts + mobCard.ts)
-
-### 13.1 リスト構造
-
-`#moblist-container` にグループヘッダー + モブアイテムを flat に配置。
-`syncDomOrder()` で DOM の順序を `getSortedFilteredMobs()` の結果に合わせる。
-
-### 13.2 カード更新の最適化
-
-- `cardCache`: `Map<mobNoStr, HTMLElement>` で DOM 要素を高速参照
-- `visibleCards`: スクロール範囲内のカードのみ更新
-- `_lastStateHash`: 状態ハッシュ比較で不要な再描画をスキップ
-- `updateCardFull()`: リストアイテムとモブカードの両方を更新
-
-### 13.3 モブカード詳細
-
-- PC (≥1024px): `#mobcard-pane` に右パネルとして表示
-- モバイル (<1024px): オーバーレイとして表示 (`body-lock` で背面スクロール防止)
-- テンプレートベース (`#mobcard-card-template`) でDOM生成
-
-### 13.4 座標埋め（スポーン候補地調査）と拡大鏡
-
-- **マップ上のスポーン地点表示**: 未調査 (B1/B2ランク色) / 調査済み (culled色) を区別
-- **操作方法**:
-  - パソコン: **左クリック1回**で調査済み/未調査をトグル切替
-  - スマホ: **1秒以内に素早く2回タップ（ダブルタップ）**でトグル切替（1タップでツールチップ表示）
-- **動的ツールチップ**:
-  - `地点番号 (自分済)`: 自身が調査した地点
-  - `地点番号 (済)`: 他ユーザーが調査した地点
-  - `地点番号 (確)`: 残り1箇所に特定された地点
-- **残数バッジ**: 残数が1箇所に特定されると「📍地点番号」に変化
-- **マップ拡大鏡 (PC)**:
-  - マップ上で**右クリック**を押している間、倍率2.0倍（`CONFIG.MAP_ZOOM_SCALE`）の拡大鏡オーバーレイ（`#global-magnifier`）を表示。
-  - rAF (requestAnimationFrame) による滑らかなマウス追従。
-- **リアルタイム同期**: Firestore `mob_locations` コレクションと即時双方向同期。
-
-### 13.5 モーダルダイアログ (modal.ts)
-
-- **FF風コーナー装飾**: `.modal-content-base` の4隅に `.ff-corner` を自動生成。
-- **討伐報告モーダル**: S/Fランクの討伐時刻手動入力、修正チェックボックス (`report-force-submit`)。
-- **Lodestone認証モーダル**: 認証コード生成・コピー・確認。
-
----
-
-## 14. 認証フロー
-
-### 14.1 Firebase Anonymous Auth
-
-1. アプリ起動時に `signInAnonymously()` でUID取得
-2. UIDは `localStorage` に保存
-
-### 14.2 Lodestone認証
-
-1. 認証モーダルで検証コード (`HUNT-XXXXXXXX`) を生成
-2. ユーザーがLodestoneプロフィールの自己紹介欄にコードを貼り付け
-3. ユーザーがLodestone URLまたはキャラクターIDを入力
-4. **Cloudflare Worker** がLodestoneページをスクレイピング:
-   - Firebase ID Token検証
-   - 日本国外アクセスブロック
-   - Bot UAブロック
-   - HTMLをパースして自己紹介欄からコードを検索
-5. 検証成功 → Firestore `users/{uid}` にキャラクター情報保存
-6. `isVerified = true` で報告・メモ・座標埋め機能が有効化
-
----
-
-## 15. 通知システム (sidebar.ts)
-
-- **対象**: 出現条件合致の2分前 および 開始直後
-- **PC**: デスクトップ通知 (`Notification API`)
-- **スマホ**: リンクシェル音 (`01 FFXIV_Linkshell_Transmission.mp3`)
-- `checkAndNotify()` がTier B / Tier Cで呼ばれ、`notifiedCycles` で重複防止
-
----
-
-## 16. 外部連携
-
-### 16.1 Cloudflare Worker (`server/cloudflare-worker.js`)
-
-- エンドポイント: `https://icy-resonance-2526.the-hunt-ifrit.workers.dev/`
-- パラメータ: `?lodestoneId={id}`
-- ヘッダー: `Authorization: Bearer {Firebase ID Token}`
-- 機能: Lodestoneキャラクターページの取得（CORS回避）
-- セキュリティ: Firebase Token検証 / 国制限(JP) / Bot UA拒否
-
-### 16.2 Faloop ブリッジ (`scripts/faloop.py`)
-
-- Faloop (モブハント情報サービス) のWebSocketをリッスン
-- Ifritサーバーの討伐報告を抽出
-- Firestoreの `mob_status/{rank}_latest` に自動書き込み
-- `FALOOP_TO_NO_MAP` で Faloop内部IDとモブ番号を対応付け
-
----
-
-## 17. Web Worker
-
-- **ファイル**: `src/workers/calWorker.ts`
-- **役割**: `calculateRepop()` をメインスレッドからオフロード
-- **通信**: `postMessage` で `{ type: 'CALCULATE', mob, maintenance, options }` を送信 → `{ type: 'RESULT', mobNo, repopInfo, spawnCache }` を受信
-- **利用**: 主にSモブの天候・月齢探索計算（重いため）
-- **境界タイマー**: `scheduleRepopTimer()` が `nextBoundarySec` に基づいてタイマーをセットし、境界到達時に `forceRecalc: true` で再計算
-
----
-
-## 18. カスタムイベント
-
-アプリ内のモジュール間通信に `window.dispatchEvent(CustomEvent)` を使用:
-
-| イベント | トリガー | 処理 |
-| --- | --- | --- |
-| `initialDataLoaded` | 初期ロード完了 | 初回描画 |
-| `initialSortComplete` | 初回ソート完了 | ローディング非表示 |
-| `filterChanged` | フィルタ変更 | 再フィルタ・再描画 |
-| `mobUpdated` | 個別モブ更新（Worker結果） | カード更新・ソート |
-| `mobsBatchUpdated` | 複数モブ一括更新 | バッチ更新・ソート |
-| `mobsUpdated` | モブ全体更新 | プログレスバー更新 |
-| `locationDataReady` | 位置データロード完了 | カード再描画 |
-| `locationsUpdated` | 座標埋め状態変更 | マップ更新 |
-| `maintenanceUpdated` | メンテ情報更新 | メンテ表示更新 |
-| `characterNameSet` | キャラクター名設定 | ウェルカムメッセージ更新 |
-| `appNotify` | エラー/成功通知 | トースト表示 |
-| `notificationSettingChanged` | 通知設定変更 | UIトグル反映 |
-| `criticalDataLoadError` | 致命的データエラー | エラー画面表示 |
-
----
-
-## 19. CSS設計
-
-### デザイントークン (`root.css :root`)
-
-| カテゴリ | 主要変数 |
-| --- | --- |
-| 背景 | `--c-bg: #070d17`, `--c-surface: #142238` |
-| ランク色 | `--c-s: #f59e0b (金)`, `--c-a: #22d3ee (シアン)`, `--c-f: #a855f7 (紫)` |
-| テキスト | `--c-text-hi: #f0f4f8`, `--c-text-lo: #8fa3c0` |
-| z-index | sidebar:50, card:60, magnifier:88, header:90, modal:100, toast:105, loading:110 |
-| レイアウト | `--layout-w: 1024px`, `--header-h: 48px` |
-| フォント | `--font-ui: Inter, Roboto, ...`, `--font-mono: Roboto Mono, JetBrains Mono` |
-
-### レスポンシブ
-
-- **ブレークポイント**: 1024px (`CONFIG.BREAKPOINT_PC`)
-- PC: サイドナビ + リスト + モブカード詳細の3ペイン
-- モバイル: トップバー + リスト、カード詳細はオーバーレイ
-
----
-
-## 20. AI向け禁止事項
-
-以下は仕様違反であり、AIが自己判断で実装してはならない:
-
-### 更新サイクル
-
-- ❌ Tier Cの対象を `ConditionActive` 状態で別途抽出する
-- ❌ Tier Cを全件（全filteredモブ）に対して実行する
-- ❌ 定期ループ内で `calculateRepop()` / `findNextSpawn()` を無条件に呼び出す
-- ❌ Tier Bの対象を一部のモブに絞り込む
-- ❌ `updateVisibleCards` の visibility チェックを省略する
-
-### 計算・ロジック
-
-- ❌ メンテナンス猶予期間（1800秒）を無視したリポップ計算
-- ❌ FATEモブ（ランクF）にメンテ係数を適用する
-- ❌ UIスレッドでの大規模な再計算ループの実行
-- ❌ `_spawnCache` を無視して毎回 `findNextSpawn()` を呼ぶ
-
-### 命名・構造
-
-- ❌ `1_ボナコン` のような命名規則を独断で変更する
-- ❌ `cal.ts` の定数や計算ロジックを指示なく変更する
-- ❌ モブ番号体系（5桁 EEMMN）を変更する
-- ❌ Firestoreのコレクション/ドキュメント構造を変更する
-
-### 重い計算の実行タイミング
-
-`findNextSpawn()` 等の条件探索は**以下のトリガー時のみ**実行:
-
-1. 初回ロード時
-2. 討伐報告の受信時（Firestoreからの更新）
-3. `nextBoundarySec` を現在時刻が超えた時（境界タイマー or Tier B/C内）
-
-定期ループ内では保存済みの `nextBoundarySec` との時刻比較（O(1)）のみを行う。
-
----
-
-## 21. モジュール間の依存関係
-
-```
-app.ts
-  ├─ imports: dataManager, cal, mobCard, mobSorter, modal, sidebar, server, servertime, readme
-  └─ exports: filterAndRender, sortAndRedistribute, updateProgressBarsOptimized, updateCardFull, syncDomOrder, ...
-
-servertime.ts
-  ├─ imports: (none)
-  └─ exports: now, startTimeSync, getServerTimeOffset, setServerTimeOffset, WORKER_BASE_URL
-
-dataManager.ts
-  ├─ imports: types/mob, types/state, cal, server, servertime
-  └─ exports: state, getState, setMobs, setFilter, CONFIG, DOM, STATUS_LABELS, loadBaseMobData, startRealtime, ...
-
-server.ts
-  ├─ imports: dataManager, modal, cal, types/mob, servertime
-  ├─ external: Firebase SDK (ESM CDN, @ts-ignore)
-  └─ exports: initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, subscribe*, ...
-
-cal.ts
-  ├─ imports: types/mob, servertime
-  └─ exports: calculateRepop, getMaintenanceRepop, getEorzeaTime, formatDurationColon, formatMMDDHHmm, ...
-
-mobCard.ts
-  ├─ imports: cal, dataManager, server, modal, servertime, types/mob
-  └─ exports: createMobCard, updateProgressBar, updateProgressText, updateCardFull, initGlobalMagnifier, ...
-
-mobSorter.ts
-  ├─ imports: types/state, types/mob, dataManager, mobCard, sidebar
-  └─ exports: getFilteredMobs, getSortedFilteredMobs, allTabComparator, GROUP_LABELS, ...
-
-sidebar.ts
-  ├─ imports: dataManager, app, readme, mobCard, servertime, types/mob
-  └─ exports: initAppNav, checkAndNotify, togglePanel, closePanel, handleRankTabClick, ...
-
-modal.ts
-  ├─ imports: dataManager, server, servertime, mobCard
-  └─ exports: openReportModal, closeReportModal, openAuthModal, closeAuthModal, initModal
-
-readme.ts
-  ├─ imports: dataManager, mobCard, sidebar, docs/USER_GUIDE.md?raw
-  └─ exports: openUserManual, closeUserManual
-```
-
----
-
-## 22. 設定値一覧 (`CONFIG`)
-
-| キー | 値 | 説明 |
-| --- | --- | --- |
-| `APP_LOAD_TIMEOUT` | 6000ms | ローディング画面の強制解除タイムアウト |
-| `TIER_B_UPDATE_INTERVAL` | 60000ms | Tier B（論理監視・通知判定）更新間隔 |
-| `TOAST_DURATION` | 4000ms | トースト表示時間 |
-| `CLICK_THRESHOLD` | 1000ms | スポーン地点ダブルタップ判定閾値 |
-| `DEBOUNCE_DELAY` | 100ms | リサイズ等のデバウンス遅延 |
-| `BREAKPOINT_PC` | 1024px | PC / モバイルのレイアウト判定境界 |
-| `NOTIFICATION_OFFSET_MS` | 120000ms | 通知オフセット（POP/条件合致の2分前） |
-| `MAINTENANCE_SHOW_BEFORE_MS` | 604800000ms (7日) | メンテナンス予告表示開始期間 |
-| `MAINTENANCE_SHOW_AFTER_MS` | 345600000ms (4日) | メンテナンス終了後表示継続期間 |
-| `MAP_ZOOM_SCALE` | 2.0 | マップ拡大鏡のズーム倍率 |
-| `AUTH_TIMEOUT` | 10000ms | 認証処理タイムアウト |
-| `REPORT_FUTURE_THRESHOLD` | 600000ms (10分) | 報告可能な未来時刻の許容閾値 |
-| `REPORT_EARLY_THRESHOLD` | 300000ms (5分) | 最短POP前報告の許容閾値 |
-| `MEMO_MAX_LENGTH` | 30文字 | 共有メモの最大文字数 |
-| `IDB_SAVE_DEBOUNCE` | 2000ms | IndexedDB保存のデバウンス時間 |
-| `FIRESTORE_LOAD_TIMEOUT` | 8000ms | Firestore初期ロードタイムアウト |
-
----
-
-## 23. Service Worker
-
-- **キャッシュ名**: `hunt-cache-v5`
-- **キャッシュ対象**: JSONデータ、マップ画像、アイコン、通知音
-- **戦略**:
-  - Firestoreリクエスト/認証: ネットワークのみ（キャッシュしない）
-  - JSON: ネットワーク優先、失敗時キャッシュ
-  - その他: キャッシュ優先、失敗時ネットワーク
+- **トリガー**: 毎日 UTC `23:50`（JST `08:50`）および UTC `07:50`（JST `16:50`）、または手動実行。
+- **処理パイプライン**:
+  1. `scripts/fetch-faloop.js`: Playwright (Chromium) で `https://faloop.app/` を開き、JP / `ifrit` ワールドを選択して `/api/` の JSON レスポンスを `faloop-output/` に保存、`/data-center/gaia` レスポンスを `gaia-response.json` に保存。
+  2. `scripts/extract-ifrit.js`: `gaia-response.json` から `worldId2 === "ifrit"` かつ `S` / `F` ランクのみを抽出（SS モブ `ker`, `forgiven_rebellion`, `arch_aethereater` は除外）し、`faloop-mob-map.json` / `faloop-reverse-map.json` と照合して `ifrit-kills.json` を出力。
+  3. `scripts/sync-firestore.js`: `FIREBASE_SERVICE_ACCOUNT_JSON` を用いて Firestore の `mob_status/s_latest` と `mob_status/f_latest` を取得し、`ifrit-kills.json` の `last_kill_time` が既存より新しい場合（または新規）のみ `last_kill_time` と `prev_kill_time` を更新（A ランクおよび `reporter_id` は更新しない）。`--dry-run` オプション対応。
+- **補助スクリプト (`scripts/faloop.py`)**: `wss://faloop.app/comms/socket.io/?EIO=4&transport=websocket` へ接続し、Ifrit のリアルタイム討伐イベントを Firestore へ書き込む Python スクリプト。

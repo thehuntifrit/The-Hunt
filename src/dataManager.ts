@@ -3,8 +3,21 @@ import { AppState, FilterState } from "./types/state";
 import { calculateRepop } from "./cal";
 import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance } from "./server";
 import { now as serverNow } from "./servertime";
+import {
+    maintenanceSignal,
+    characterNameSignal,
+    notificationEnabledSignal,
+    filterSignal,
+    locationsSignal,
+    initialDataLoadedChannel,
+    criticalDataErrorChannel,
+    mobUpdatedChannel,
+    mobsBatchUpdatedChannel,
+    mobsTickChannel,
+    appNotifyChannel
+} from "./signals";
 
-// 定数
+// ─── 定数・設定 ─────────────────────────────────────────
 export const EXPANSION_MAP: Record<number, string> = { 1: "新生", 2: "蒼天", 3: "紅蓮", 4: "漆黒", 5: "暁月", 6: "黄金" };
 
 export const RANKS = {
@@ -23,10 +36,8 @@ const MOB_LOCATIONS_URL = "./json/mob_locations.json";
 const MOB_ALIASES_URL = "./json/mob_aliases.json";
 const MAINTENANCE_URL = "./json/maintenance.json";
 
-// モブ名略称辞書：カタカナ名 → 略称配列（sidebar.tsから参照）
 export let mobAliasMap: Map<string, string[]> = new Map();
 
-// 設定値
 export const CONFIG = {
     CONNECTION_NOTICE_MS: 3000,
     LOADING_FORCE_END_MS: 5000,
@@ -119,18 +130,14 @@ export function handleAppError(error: any, context = "エラーが発生しま�
     console.error(`[${context}]`, error);
 
     if (notifyUser) {
-        window.dispatchEvent(new CustomEvent('appNotify', {
-            detail: { message: `${context}: ${message}`, type: 'error' }
-        }));
+        appNotifyChannel.emit({ message: `${context}: ${message}`, type: 'error' });
     }
 }
 
-// 以前の版が保存していた認証情報は、信用しないので消す
 ["user_uuid", "lodestone_id", "character_name", "is_verified"].forEach(k => localStorage.removeItem(k));
 
-// State
+// ─── State ──────────────────────────────────────────────
 export const state: AppState = {
-    // 認証情報は保存しない。起動時に、サーバーが署名したトークンから読み直す
     userId: null,
     lodestoneId: null,
     characterName: null,
@@ -209,7 +216,6 @@ export const state: AppState = {
     mobLocations: {}
 };
 
-// State Accessors
 export function getState(): AppState {
     return state;
 }
@@ -224,14 +230,13 @@ export function setLodestoneId(id: string | null): void {
 
 export function setCharacterName(name: string | null): void {
     state.characterName = name;
-    window.dispatchEvent(new CustomEvent('characterNameSet'));
+    characterNameSignal.set(name);
 }
 
 export function setVerified(verified: boolean): void {
     state.isVerified = verified;
 }
 
-// 認証の確認が終わったか。認証済みでも未認証でも、サーバーのトークンで確認できたら true
 let authChecked = false;
 
 export function isAuthChecked(): boolean {
@@ -272,7 +277,7 @@ export function setFilter(partial: Partial<FilterState>): void {
         allRankSet: Array.from(state.filter.allRankSet || [])
     };
     localStorage.setItem("huntFilterState", JSON.stringify(serialized));
-    window.dispatchEvent(new CustomEvent('filterChanged'));
+    filterSignal.set(state._filterVersion);
 }
 
 export function setOpenMobCardNo(no: number | null): void {
@@ -282,7 +287,7 @@ export function setOpenMobCardNo(no: number | null): void {
 export function setNotificationEnabled(enabled: boolean): void {
     state.notificationEnabled = enabled;
     localStorage.setItem("huntNotificationEnabled", enabled ? "true" : "false");
-    window.dispatchEvent(new CustomEvent('notificationSettingChanged', { detail: { enabled } }));
+    notificationEnabledSignal.set(enabled);
 }
 
 export function setNotificationVolume(volume: number): void {
@@ -306,16 +311,11 @@ export function setTelopRead(): void {
     const currentMsg = (state.maintenance && state.maintenance.message) ? state.maintenance.message : "";
     localStorage.setItem(LAST_SEEN_TELOP_KEY, currentMsg);
     state.hasUnreadTelop = false;
-    window.dispatchEvent(new CustomEvent('maintenanceUpdated', { detail: { maintenance: state.maintenance } }));
+    maintenanceSignal.notify();
 }
 
-// mobNoごとの境界タイマーを管理するMap
 const repopTimers = new Map<number, any>();
 
-/**
- * repopInfoのnextBoundarySecに基づいてタイマーをセットし、
- * 境界到達時にforceRecalc: trueで再計算する。
- */
 function scheduleRepopTimer(mobNo: number, repopInfo: RepopInfo) {
     if (repopTimers.has(mobNo)) {
         clearTimeout(repopTimers.get(mobNo));
@@ -341,17 +341,114 @@ function scheduleRepopTimer(mobNo: number, repopInfo: RepopInfo) {
     repopTimers.set(mobNo, timer);
 }
 
+function isMobInActiveFilter(mob: Mob): boolean {
+    const f = state.filter;
+    const rankKey = mob.rank.startsWith("B") ? RANKS.A : mob.rank;
+    const exp = mob.Expansion || "";
+
+    if (f.rank === RANKS.ALL) {
+        if (f.allRankSet && f.allRankSet.size < 3 && !f.allRankSet.has(rankKey)) return false;
+    } else {
+        const target =
+            f.rank === RANKS.S_RANK || f.rank === RANKS.S ? RANKS.S :
+            f.rank === RANKS.A_RANK || f.rank === RANKS.A ? RANKS.A :
+            f.rank === RANKS.FATE || f.rank === RANKS.FATE_FULL || f.rank === RANKS.F ? RANKS.F : f.rank;
+        if (rankKey !== target) return false;
+    }
+
+    const areaSet = f.areaSets?.[rankKey];
+    if (!areaSet || areaSet.size === 0) return false;
+    return areaSet.has(exp);
+}
+
+let currentMaintVersion = 0;
+const mobCalcVersion = new WeakMap<Mob, number>();
+let idleCalcHandle: number | null = null;
+
+function cancelIdleCalc(): void {
+    if (idleCalcHandle === null) return;
+    if ("cancelIdleCallback" in window) {
+        (window as any).cancelIdleCallback(idleCalcHandle);
+    } else {
+        clearTimeout(idleCalcHandle);
+    }
+    idleCalcHandle = null;
+}
+
+function calcSingleMob(mob: Mob, maintenance: any, version: number): void {
+    mob.repopInfo = calculateRepop(mob, maintenance);
+    mobCalcVersion.set(mob, version);
+    scheduleRepopTimer(mob.No, mob.repopInfo);
+}
+
+export function ensureAllMobsCalculated(): void {
+    const ver = currentMaintVersion;
+    const maint = state.maintenance;
+    for (const mob of state.mobs) {
+        if (!mob.repopInfo || mobCalcVersion.get(mob) !== ver) {
+            if (isMobInActiveFilter(mob)) {
+                calcSingleMob(mob, maint, ver);
+            }
+        }
+    }
+}
+
+function calculateMobsPrioritized(mobs: Mob[], maintenance: any): void {
+    cancelIdleCalc();
+    const ver = ++currentMaintVersion;
+    const deferred: Mob[] = [];
+
+    for (const mob of mobs) {
+        if (isMobInActiveFilter(mob)) {
+            calcSingleMob(mob, maintenance, ver);
+        } else {
+            deferred.push(mob);
+        }
+    }
+
+    if (deferred.length === 0) return;
+
+    const processChunk = (deadline?: { timeRemaining: () => number }) => {
+        idleCalcHandle = null;
+        if (ver !== currentMaintVersion) return;
+
+        let count = 0;
+        while (deferred.length > 0) {
+            if (deadline ? deadline.timeRemaining() < 2 : count >= 15) {
+                scheduleNext();
+                return;
+            }
+            const mob = deferred.shift()!;
+            if (mobCalcVersion.get(mob) !== ver) {
+                calcSingleMob(mob, maintenance, ver);
+            }
+            count++;
+        }
+    };
+
+    const scheduleNext = () => {
+        if (ver !== currentMaintVersion || deferred.length === 0) return;
+        if ("requestIdleCallback" in window) {
+            idleCalcHandle = (window as any).requestIdleCallback(processChunk, { timeout: 500 });
+        } else {
+            idleCalcHandle = setTimeout(() => processChunk(), 16) as unknown as number;
+        }
+    };
+
+    scheduleNext();
+}
+
 function recalcMob(mob: Mob, maintenance: any, options: { forceRecalc?: boolean } = {}): void {
     try {
         mob.repopInfo = calculateRepop(mob, maintenance, options);
+        mobCalcVersion.set(mob, currentMaintVersion);
         scheduleRepopTimer(mob.No, mob.repopInfo);
-        window.dispatchEvent(new CustomEvent('mobUpdated', { detail: { mobNo: mob.No, mob } }));
+        mobUpdatedChannel.emit({ mobNo: mob.No, mob });
     } catch (err) {
         handleAppError(err, `時間計算失敗 (Mob ${mob.No})`, false);
     }
 }
 
-// 境界を過ぎているのに状態が進んでいないモブを再計算させる
 const lastStaleRecalc = new Map<number, number>();
 const STALE_RECALC_INTERVAL_MS = 15000;
 
@@ -369,7 +466,7 @@ export function recalcIfStale(mob: Mob, nowSec: number): void {
     recalcMob(mob, state.maintenance, { forceRecalc: true });
 }
 
-// データ加工
+// ─── データ加工・読込 ────────────────────────────────────
 function processMobData(rawMobData: any, locationsData?: any): Mob[] {
     return Object.entries(rawMobData.mobs).map(([no, mobVal]: [string, any]) => {
         const area = mobVal.a;
@@ -404,7 +501,6 @@ function processMobData(rawMobData: any, locationsData?: any): Mob[] {
     });
 }
 
-// データ読込
 async function loadMaintenance(): Promise<any> {
     try {
         const res = await fetch(MAINTENANCE_URL);
@@ -419,37 +515,38 @@ async function loadMaintenance(): Promise<any> {
     }
 }
 
-// 一定時間で打ち切る fetch(止まったままの通信で、読み込みが永久に終わらないのを防ぐ)
 function fetchWithTimeout(url: string, ms: number): Promise<Response> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), ms);
     return fetch(url, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
 }
 
-// 戻り値: "ok" 成功 / "retry" 失敗(やり直す価値がある) / "fatal" やり直しても無駄(ファイルから直接開いている場合)
-export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fatal"> {
-    // 試すたびに待つ時間を延ばす(遅い回線でも、いつかは読み終えられるように)
-    const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
-    let freshData: any;
-    let locationsData: any = null;
+let locationsLoaded = false;
+let cachedLocationsData: any = null;
 
+function applyLocationsToMobs(locationsData: any): void {
+    if (!locationsData) return;
+    cachedLocationsData = locationsData;
+    locationsLoaded = true;
+    if (state.mobs.length === 0) return;
+    for (const m of state.mobs) {
+        const locInfo = locationsData[m.area];
+        if (locInfo) {
+            m.mapImage = locInfo.mapImage || "";
+            m.locations = locInfo.locations || [];
+        }
+    }
+    locationsSignal.set(locationsSignal.get() + 1);
+}
+
+async function loadSupplementalData(attempt = 0): Promise<void> {
+    const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
     try {
-        const [mobRes, locRes, aliasRes] = await Promise.all([
-            fetchWithTimeout(MOB_DATA_URL, timeoutMs),
-            fetchWithTimeout(MOB_LOCATIONS_URL, timeoutMs).catch(() => null),
-            fetchWithTimeout(MOB_ALIASES_URL, timeoutMs).catch(() => null)
+        const [locRes, aliasRes] = await Promise.all([
+            locationsLoaded ? Promise.resolve(null) : fetchWithTimeout(MOB_LOCATIONS_URL, timeoutMs).catch(() => null),
+            mobAliasMap.size > 0 ? Promise.resolve(null) : fetchWithTimeout(MOB_ALIASES_URL, timeoutMs).catch(() => null)
         ]);
 
-        if (!mobRes.ok) throw new Error("Mob data failed to load.");
-        freshData = await mobRes.json();
-
-        if (locRes && locRes.ok) {
-            locationsData = await locRes.json();
-        } else {
-            handleAppError(new Error("Location data failed to load."), "位置データ読み込み失敗", false);
-        }
-
-        // エイリアス辞書を読み込み
         if (aliasRes && aliasRes.ok) {
             try {
                 const aliasData: Record<string, string[]> = await aliasRes.json();
@@ -459,30 +556,54 @@ export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fa
                         .map(([k, v]) => [k, v])
                 );
             } catch {
-                // エイリアス辞書の読み込み失敗は致命的でない
             }
         }
 
-        // 位置データがないと地図が出ないので、数回はやり直す。それでも読めなければ、ない状態で進める
-        if (!locationsData && attempt < 3) return "retry";
+        if (!locationsLoaded) {
+            if (locRes && locRes.ok) {
+                const locationsData = await locRes.json();
+                applyLocationsToMobs(locationsData);
+            } else if (attempt < 3) {
+                setTimeout(() => void loadSupplementalData(attempt + 1), 1000 * (attempt + 1));
+            } else {
+                handleAppError(new Error("Location data failed to load."), "位置データ読み込み失敗", false);
+            }
+        }
+    } catch {
+        if (!locationsLoaded && attempt < 3) {
+            setTimeout(() => void loadSupplementalData(attempt + 1), 1000 * (attempt + 1));
+        }
+    }
+}
+
+export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fatal"> {
+    const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
+    let freshData: any;
+
+    if (attempt === 0) {
+        void loadSupplementalData(0);
+    }
+
+    try {
+        const mobRes = await fetchWithTimeout(MOB_DATA_URL, timeoutMs);
+        if (!mobRes.ok) throw new Error("Mob data failed to load.");
+        freshData = await mobRes.json();
     } catch (e) {
         handleAppError(e, "基礎データ読み込み失敗", false);
         if (location.protocol === "file:") {
             console.error("データの読み込みに失敗しました。");
-            window.dispatchEvent(new CustomEvent('criticalDataLoadError', {
-                detail: { message: "基礎データの読み込みに失敗しました。\nアプリをファイルから直接開いている場合は、VS CodeのLive Serverなどを使って開いてください。" }
-            }));
+            criticalDataErrorChannel.emit("基礎データの読み込みに失敗しました。\nアプリをファイルから直接開いている場合は、VS CodeのLive Serverなどを使って開いてください。");
             return "fatal";
         }
         return "retry";
     }
 
     try {
-        const processed = processMobData(freshData, locationsData);
+        const processed = processMobData(freshData, cachedLocationsData);
         setMobs(processed);
 
-        if (locationsData) {
-            window.dispatchEvent(new CustomEvent('locationDataReady'));
+        if (cachedLocationsData) {
+            locationsSignal.set(locationsSignal.get() + 1);
         }
 
         if (state.mobs.length > 0) {
@@ -490,7 +611,6 @@ export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fa
         }
     } catch (e) {
         handleAppError(e, "基礎データの反映失敗", false);
-        // データの反映まで済んでいるときに、読み込み直すと、討伐時刻などが消えるので、やり直さない
         return state.mobs.length > 0 ? "ok" : "retry";
     }
     return "ok";
@@ -590,16 +710,12 @@ function checkInitialLoadComplete(): void {
 
         const current = state.mobs;
         const maintenance = state.maintenance;
-        current.forEach(mob => {
-            mob.repopInfo = calculateRepop(mob, maintenance);
-            scheduleRepopTimer(mob.No, mob.repopInfo);
-        });
+        calculateMobsPrioritized(current, maintenance);
 
-        window.dispatchEvent(new CustomEvent('initialDataLoaded'));
+        initialDataLoadedChannel.emit();
     }
 }
 
-// 位置情報の差分判定用。キーごとの前回の内容を文字列で持つ
 const lastLocSig = new Map<string, string>();
 
 function locationSignature(dyn: any): string {
@@ -687,18 +803,58 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
 
         if (anyChanges) {
             if (state.initialLoadComplete) {
-                window.dispatchEvent(new CustomEvent('mobsBatchUpdated', {
-                    detail: {
-                        mobNos: Array.from(updatedMobNos),
-                        updateType: 'status'
-                    }
-                }));
+                mobsBatchUpdatedChannel.emit({
+                    mobNos: Array.from(updatedMobNos),
+                    updateType: 'status'
+                });
 
-                window.dispatchEvent(new CustomEvent('mobsUpdated'));
+                mobsTickChannel.emit();
             }
         }
     });
     unsubscribes.push(unsubStatus);
+
+    const unsubMaintenance = subscribeMaintenance(async (maintenanceData: any) => {
+        const normalized = (maintenanceData && maintenanceData.maintenance) ? maintenanceData.maintenance : maintenanceData;
+
+        if (state.mobs.length === 0) {
+            hasPendingMaintenance = true;
+            state.pendingMaintenanceData = normalized;
+            if (!normalized) {
+                const fallback = await loadMaintenance();
+                if (fallback) {
+                    state.pendingMaintenanceData = fallback;
+                }
+            }
+            return;
+        }
+
+        if (!state.initialLoadComplete) {
+            if (normalized) {
+                state.maintenance = normalized;
+                checkTelopUnread(normalized.message);
+            } else {
+                const fallback = await loadMaintenance();
+                if (fallback) {
+                    state.maintenance = fallback;
+                    checkTelopUnread(fallback.message);
+                }
+            }
+            initialLoadState.maintenance = true;
+            checkInitialLoadComplete();
+        } else {
+            if (!normalized) return;
+            state.maintenance = normalized;
+            checkTelopUnread(normalized.message);
+
+            const current = state.mobs;
+            calculateMobsPrioritized(current, normalized);
+            filterSignal.notify();
+            mobsTickChannel.emit();
+            maintenanceSignal.set(normalized);
+        }
+    });
+    unsubscribes.push(unsubMaintenance);
 
     const unsubLoc = subscribeMobLocations((locationsMap: any) => {
         if (state.mobs.length === 0) {
@@ -709,7 +865,6 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
         state.mobLocations = locationsMap;
         const updatedMobNos: number[] = [];
 
-        // 内容が変わったキーだけを調べる
         const changedKeys = new Set<string>();
         for (const key of Object.keys(locationsMap)) {
             const sig = locationSignature(locationsMap[key]);
@@ -740,11 +895,9 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             checkInitialLoadComplete();
         } else if (changedKeys.size > 0) {
             if (updatedMobNos.length > 0) {
-                window.dispatchEvent(new CustomEvent('mobsBatchUpdated', {
-                    detail: { mobNos: updatedMobNos, updateType: 'location' }
-                }));
+                mobsBatchUpdatedChannel.emit({ mobNos: updatedMobNos, updateType: 'location' });
             }
-            window.dispatchEvent(new CustomEvent('locationsUpdated', { detail: { locationsMap } }));
+            locationsSignal.set(locationsSignal.get() + 1);
         }
     });
     unsubscribes.push(unsubLoc);
@@ -785,66 +938,18 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             checkInitialLoadComplete();
         } else {
             if (updatedMobNosList.length > 0) {
-                window.dispatchEvent(new CustomEvent('mobsBatchUpdated', {
-                    detail: {
-                        mobNos: updatedMobNosList,
-                        updateType: 'memo'
-                    }
-                }));
+                mobsBatchUpdatedChannel.emit({
+                    mobNos: updatedMobNosList,
+                    updateType: 'memo'
+                });
             }
-            window.dispatchEvent(new CustomEvent('mobsUpdated'));
+            mobsTickChannel.emit();
         }
     });
     unsubscribes.push(unsubMemo);
-
-    const unsubMaintenance = subscribeMaintenance(async (maintenanceData: any) => {
-        const normalized = (maintenanceData && maintenanceData.maintenance) ? maintenanceData.maintenance : maintenanceData;
-
-        if (state.mobs.length === 0) {
-            hasPendingMaintenance = true;
-            state.pendingMaintenanceData = normalized;
-            if (!normalized) {
-                const fallback = await loadMaintenance();
-                if (fallback) {
-                    state.pendingMaintenanceData = fallback;
-                }
-            }
-            return;
-        }
-
-        if (!state.initialLoadComplete) {
-            if (normalized) {
-                state.maintenance = normalized;
-                checkTelopUnread(normalized.message);
-            } else {
-                const fallback = await loadMaintenance();
-                if (fallback) {
-                    state.maintenance = fallback;
-                    checkTelopUnread(fallback.message);
-                }
-            }
-            initialLoadState.maintenance = true;
-            checkInitialLoadComplete();
-        } else {
-            if (!normalized) return;
-            state.maintenance = normalized;
-            checkTelopUnread(normalized.message);
-
-            const current = state.mobs;
-            current.forEach(mob => {
-                mob.repopInfo = calculateRepop(mob, normalized);
-                scheduleRepopTimer(mob.No, mob.repopInfo);
-            });
-            window.dispatchEvent(new CustomEvent('filterChanged'));
-            window.dispatchEvent(new CustomEvent('mobsUpdated'));
-            window.dispatchEvent(new CustomEvent('maintenanceUpdated'));
-        }
-    });
-    unsubscribes.push(unsubMaintenance);
 }
 
 // ─── ユーティリティ ─────────────────────────────────────
-// メンテ明け時刻(ms)。文字列は変わらない限り、日付の解析をやり直さない
 let serverUpCacheSrc: any = null;
 let serverUpCacheMs = 0;
 
@@ -897,14 +1002,14 @@ export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob
 // ─── 長時間の非表示(セーブモード等)からの復帰 ───────────
 // ─── 裏に回ったときの扱い ───────────────────────────────
 const RESUME_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;
-const BACKGROUND_SUSPEND_MS = 5 * 60 * 1000;   // 通知がオフのとき、裏に回ってからこの時間で購読を止める
+const BACKGROUND_SUSPEND_MS = 5 * 60 * 1000;
 let hiddenAt = 0;
 let suspendTimer: ReturnType<typeof setTimeout> | null = null;
 let realtimeSuspended = false;
 
 function suspendRealtime(): void {
     if (realtimeSuspended || document.visibilityState !== 'hidden') return;
-    if (state.notificationEnabled) return;   // 通知がオンなら、受信を続ける
+    if (state.notificationEnabled) return;
     unsubscribes.forEach(fn => fn && fn());
     unsubscribes = [];
     realtimeSuspended = true;

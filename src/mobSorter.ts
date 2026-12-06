@@ -3,7 +3,6 @@ import { Mob, RepopInfo } from "./types/mob";
 import { getState, RANKS } from "./dataManager";
 import { filterMobsByRankAndArea } from "./sidebar";
 
-// repopInfo がまだ無いモブ用の既定値。比較のたびに作らない
 const EMPTY_INFO = {
   isMaintenanceStop: false,
   isBlockedByMaintenance: false,
@@ -35,9 +34,6 @@ let cachedFilteredMobs: Mob[] | null = null;
 let cachedSortedMobs: Mob[] | null = null;
 let sortCacheValid = false;
 
-// モブごとのソート条件を記録する。
-// ソート条件に変化がなければ、再ソートする必要はない。
-// 文字列を毎回組み立てず、数値のまま比べる。rank・ExpansionId・No は変わらないので含めない
 interface MobSortSig {
   status: string;
   flags: number;
@@ -62,10 +58,6 @@ function readSortSig(mob: Mob, out: MobSortSig): MobSortSig {
   return out;
 }
 
-/**
- * 前回記録したソート条件と比較する。
- * 初回は記録だけを行い、変更ありとは判定しない。
- */
 export function hasMobSortKeyChanged(mob: Mob): boolean {
   const previous = mobSortSignatureCache.get(mob.No);
 
@@ -82,10 +74,6 @@ export function hasMobSortKeyChanged(mob: Mob): boolean {
     previous.max !== next.max;
 }
 
-/**
- * 現在のモブのソート条件を記録する。
- * ソート・DOM更新が完了した後に呼び出す。
- */
 export function rememberMobSortKeys(mobs: Mob[]): void {
   for (const mob of mobs) {
     let sig = mobSortSignatureCache.get(mob.No);
@@ -143,8 +131,6 @@ export function rankPriority(rank: string): number {
   }
 }
 
-// モブ番号は5桁(例: 00123 → 先頭を除く3桁がモブ番号、末尾1桁がインスタンス番号)。
-// 文字列にせず、割り算と余りで取り出す
 export function parseMobIdParts(no: number): { mobNo: number; instance: number } {
   return {
     mobNo: Math.floor(no / 10) % 1000,
@@ -215,7 +201,6 @@ export function allTabComparator(a: Mob, b: Mob): number {
   if (isAConditionActive && !isBConditionActive) return -1;
   if (!isAConditionActive && isBConditionActive) return 1;
 
-  // グループ判定は1回だけ行う
   const gA = getGroupKey(a);
   const gB = getGroupKey(b);
 

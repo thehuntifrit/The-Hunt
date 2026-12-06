@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, collection, onSnapshot, doc, setDoc, Timestamp } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, setDoc, Timestamp } from "firebase/firestore";
 import { getAuth, onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken } from "firebase/app-check";
 
@@ -19,10 +19,11 @@ const FIREBASE_CONFIG = {
 };
 
 const app = initializeApp(FIREBASE_CONFIG);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
 const auth = getAuth(app);
 
-// Initialize Firebase App Check
 if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
     (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
@@ -32,9 +33,11 @@ const appCheck = initializeAppCheck(app, {
     isTokenAutoRefreshEnabled: true
 });
 
-let anonymousSignInInFlight = false;
+let anonymousSignInPromise: Promise<string | null> | null = null;
+export let lastAuthFatalError: string | null = null;
 
 export async function initializeAuth(): Promise<string | null> {
+    lastAuthFatalError = null;
     return new Promise((resolve) => {
         let settled = false;
         let timer: ReturnType<typeof setTimeout> | null = null;
@@ -48,23 +51,31 @@ export async function initializeAuth(): Promise<string | null> {
         const unsubscribe = onAuthStateChanged(auth, (user: any) => {
             if (user) {
                 finish(user.uid);
-            } else if (!anonymousSignInInFlight) {
-                // やり直しのたびに、別のユーザーを作らないよう、ログイン処理は同時に1つだけにする
-                anonymousSignInInFlight = true;
-                signInAnonymously(auth)
-                    .catch((error: any) => {
-                        console.error("Anonymous sign-in failed:", error);
-                        finish(null);
-                    })
-                    .finally(() => { anonymousSignInInFlight = false; });
+            } else {
+                if (!anonymousSignInPromise) {
+                    anonymousSignInPromise = signInAnonymously(auth)
+                        .then((cred) => cred.user?.uid ?? null)
+                        .catch((error: any) => {
+                            const code = String(error?.code || "");
+                            if (code.includes("permission-denied") || code.includes("operation-not-allowed")) {
+                                lastAuthFatalError = code;
+                                console.warn("Anonymous sign-in rejected:", code);
+                            } else {
+                                console.warn("Anonymous sign-in failed:", error);
+                            }
+                            return null;
+                        })
+                        .finally(() => { anonymousSignInPromise = null; });
+                }
+                void anonymousSignInPromise.then((uid) => {
+                    if (!uid && !settled) finish(null);
+                });
             }
         });
         timer = setTimeout(() => finish(auth.currentUser ? auth.currentUser.uid : null), CONFIG.AUTH_TIMEOUT);
     });
 }
 
-// 認証済みかどうかは、サーバーが署名したトークンから読む。
-// 通信などで確認できなかったときは例外を投げる(「未認証」と取り違えない)。未認証なら null
 export async function getUserData(uid: string): Promise<any | null> {
     const user = auth.currentUser;
     if (!user || user.uid !== uid) throw new Error("ログイン中のユーザーが一致しません");
@@ -98,7 +109,6 @@ function listenWithRetry(
                     handleAppError(err, "サーバー接続に失敗しました。ページを再読み込みしてください", true);
                     return;
                 }
-                // 枠の枯渇は長めに待つ。ジッターで再試行の集中を避ける
                 const base = err?.code === "resource-exhausted" ? 60000 : 1000;
                 const delay = Math.min(300000, base * 2 ** (attempt - 1)) * (0.5 + Math.random());
                 retryTimer = setTimeout(start, delay);
@@ -114,8 +124,11 @@ function listenWithRetry(
     };
 }
 
-// 4つの購読が、それぞれサーバーから最新のデータを受け取れたか(キャッシュ由来のものは数えない)
 const realtimeOk = { status: false, memo: false, maintenance: false, locations: false };
+
+export function isPrimaryRealtimeConnected(): boolean {
+    return realtimeOk.status && realtimeOk.maintenance;
+}
 
 export function isRealtimeConnected(): boolean {
     return realtimeOk.status && realtimeOk.memo && realtimeOk.maintenance && realtimeOk.locations;
@@ -128,7 +141,7 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
     const serverIds = new Set<string>();
     const unsubs = docIds.map(id =>
         listenWithRetry((onOk, onError) =>
-            onSnapshot(doc(db, "mob_status", id), (snap: any) => {
+            onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
                 receivedIds.add(id);
                 if (!snap.metadata?.fromCache) serverIds.add(id);
@@ -145,7 +158,7 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
 export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
     const memoDocRef = doc(db, "shared_data", "memo");
     return listenWithRetry((onOk, onError) =>
-        onSnapshot(memoDocRef, (snap: any) => {
+        onSnapshot(memoDocRef, { includeMetadataChanges: true }, (snap: any) => {
             onOk();
             if (!snap.metadata?.fromCache) realtimeOk.memo = true;
             onUpdate(snap.data() || {});
@@ -156,7 +169,7 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
 export function subscribeMaintenance(onUpdate: (data: any) => void): () => void {
     const maintenanceDocRef = doc(db, "shared_data", "maintenance");
     return listenWithRetry((onOk, onError) =>
-        onSnapshot(maintenanceDocRef, (snap: any) => {
+        onSnapshot(maintenanceDocRef, { includeMetadataChanges: true }, (snap: any) => {
             onOk();
             if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
@@ -168,11 +181,10 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
 }
 
 export function subscribeMobLocations(onUpdate: (data: any) => void): () => void {
-    // 全エリア分を持ち続け、変わったドキュメントだけ作り直す
     const map: Record<string, any> = {};
     return listenWithRetry((onOk, onError) => {
-        for (const k of Object.keys(map)) delete map[k];   // 再接続時は最初からもらい直す
-        return onSnapshot(collection(db, "mob_locations"), (snapshot: any) => {
+        for (const k of Object.keys(map)) delete map[k];
+        return onSnapshot(collection(db, "mob_locations"), { includeMetadataChanges: true }, (snapshot: any) => {
             onOk();
             if (!snapshot.metadata?.fromCache) realtimeOk.locations = true;
             snapshot.docChanges().forEach((change: any) => {
@@ -383,7 +395,6 @@ async function workerFetch(path: string, init: RequestInit = {}): Promise<Respon
     }
     if (!user) throw new Error("Firebase Auth user could not be initialized.");
 
-    // 2つのトークンは同時に取る
     const [idToken, appCheckToken] = await Promise.all([
         user.getIdToken(),
         getAppCheckToken(appCheck, false).catch((e: any) => {
@@ -443,7 +454,6 @@ export async function verifyLodestoneCharacter(lodestoneId: string): Promise<{ s
         try { data = await response.json(); } catch { /* JSON以外のレスポンス */ }
 
         if (response.ok && data?.success) {
-            // 付与されたカスタムクレームをトークンに取り込む
             const user = auth.currentUser;
             if (!user) throw new Error("Firebase Auth user is missing.");
             await user.getIdToken(true);

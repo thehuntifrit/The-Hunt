@@ -208,7 +208,7 @@
 
 .moblist-item.is-moving,
 .moblist-group-header.is-moving {
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -341,7 +341,7 @@
   background: var(--c-cyan);
   border: 1px solid var(--c-cyan);
   color: var(--c-on-cyan);
-  font-weight: 700;
+  font-weight: 500;
   font-size: 16px;
   height: 16px;
   min-width: 18px;
@@ -354,7 +354,7 @@
   background: rgba(174, 187, 210, 0.12);
   border: 1px solid rgba(174, 187, 210, 0.55);
   color: var(--c-text-mid);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
   height: 16px;
   padding: 0 2px;
@@ -766,6 +766,11 @@
   display: block;
 }
 
+/* グループの帯は、行より手前に重ねる(行が、帯の裏から出入りして見える) */
+.status-group-separator {
+  z-index: 2;
+}
+
 /* Open / Over に新しく入った行が、1回だけ光る */
 .moblist-item.is-flash::after {
   content: "";
@@ -790,26 +795,23 @@
   }
 }
 
-/* 一覧から外れる行の残像(app.ts の spawnGhosts が置く) */
+/* 一覧から外れる行の残像(app.ts の spawnGhosts が置く)。帯のほうへ滑りながら薄れる。帯より下に置く */
 #moblist-ghosts {
   position: fixed;
   overflow: hidden;
   pointer-events: none;
-  z-index: 2;
+  z-index: 1;
 }
 
 .moblist-ghost {
   position: absolute;
   pointer-events: none;
-  animation: ghost-out 0.2s ease-out forwards;
+  animation: ghost-out 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes ghost-out {
-  from {
-    opacity: 1;
-  }
-
   to {
+    transform: translateY(var(--gy, 0px));
     opacity: 0;
   }
 }

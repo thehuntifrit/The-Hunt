@@ -1,14 +1,26 @@
-import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, isAuthChecked, setAuthChecked, CONFIG, DOM, handleAppError, recalcIfStale } from "./dataManager";
-import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS } from "./cal";
+import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, setAuthChecked, CONFIG, DOM, handleAppError, recalcIfStale, ensureAllMobsCalculated } from "./dataManager";
+import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS, getRemainingSec } from "./cal";
 import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
-import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected } from "./server";
+import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
 import { Mob, RepopInfo } from "./types/mob";
+import {
+  maintenanceSignal,
+  characterNameSignal,
+  filterSignal,
+  locationsSignal,
+  initialDataLoadedChannel,
+  criticalDataErrorChannel,
+  mobUpdatedChannel,
+  mobsBatchUpdatedChannel,
+  mobsTickChannel,
+  appNotifyChannel
+} from "./signals";
 
-// 定数
+// ─── 定数 ───────────────────────────────────────────────
 export const cardCache = new Map<string, Set<HTMLElement>>();
 
 const visibleCards = new Set<string>();
@@ -26,14 +38,13 @@ const UNCULLED_CLASS_MAP: Record<string, string> = {
 let lastClickTime = 0;
 let lastClickLocationId: string | null = null;
 let locationEventsAttached = false;
-let needsCatchUp = false;   // 裏のタブで更新を見送ったか。戻ったときにまとめて更新する
+let needsCatchUp = false;
 
 // ─── 起動時の接続(認証・基礎データ)とローディング表示 ─────────────
 const CONNECTION_NOTICE_TEXT = "情報の取得に時間がかかっています。再接続しています";
 let connectionMonitorTimer: number | null = null;
 let connectionNoticeEl: HTMLElement | null = null;
 
-// 指定時間待つ。回線が戻った(online)ら、その時点で待ちを終える
 function waitOrOnline(ms: number): Promise<void> {
   return new Promise(resolve => {
     const done = () => {
@@ -46,7 +57,6 @@ function waitOrOnline(ms: number): Promise<void> {
   });
 }
 
-// 認証の結果を画面の状態に反映する。順番に意味がある(名前の更新イベントは、認証済みの状態で出す)
 function applyUserData(userData: { lodestone_id: string; character_name: string } | null): void {
   if (userData && userData.lodestone_id) {
     setLodestoneId(userData.lodestone_id);
@@ -59,10 +69,9 @@ function applyUserData(userData: { lodestone_id: string; character_name: string 
   }
 }
 
-// 認証: 成功するまで、間隔を延ばしながらやり直す。保存した認証情報は使わず、毎回トークンから読む
 async function authenticateWithRetry(): Promise<void> {
   let delay = 1000;
-  for (; ;) {
+  for (let attempt = 0; ; attempt++) {
     try {
       const userId = await initializeAuth();
       if (userId) {
@@ -70,6 +79,14 @@ async function authenticateWithRetry(): Promise<void> {
         applyUserData(await getUserData(userId));
         setAuthChecked(true);
         return;
+      }
+      if (lastAuthFatalError) {
+        applyUserData(null);
+        setAuthChecked(true);
+        return;
+      }
+      if (attempt >= 2) {
+        setAuthChecked(true);
       }
     } catch (err) {
       handleAppError(err, "認証確認失敗(再接続します)", false);
@@ -79,24 +96,19 @@ async function authenticateWithRetry(): Promise<void> {
   }
 }
 
-// 基礎データ: 成功するまで、間隔を延ばしながらやり直す
 async function loadBaseWithRetry(): Promise<void> {
   let delay = 1000;
   for (let attempt = 0; ; attempt++) {
     const result = await loadBaseMobData(attempt);
-    if (result === "ok") {
-      preloadMapImages(getState().mobs);
-      return;
-    }
+    if (result === "ok") return;
     if (result === "fatal") return;
     await waitOrOnline(delay);
     delay = Math.min(delay * 2, 15000);
   }
 }
 
-// 認証・基礎データ・Firestore のどれかが、まだ終わっていないか
 function isConnectionPending(): boolean {
-  return !isAuthChecked() || getState().mobs.length === 0 || !isRealtimeConnected();
+  return getState().mobs.length === 0 || !isPrimaryRealtimeConnected();
 }
 
 function setConnectionNotice(show: boolean): void {
@@ -110,13 +122,12 @@ function setConnectionNotice(show: boolean): void {
   connectionNoticeEl?.classList.toggle("hidden", !show);
 }
 
-// 終わっていなくても、ローディング画面を閉じて、今あるデータで一覧を出す
 function endLoadingScreen(): void {
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden")) return;
   console.warn("Loading timeout: Forcing UI display.");
   if (!getState().initialLoadComplete) {
-    window.dispatchEvent(new CustomEvent('initialDataLoaded'));
+    initialDataLoadedChannel.emit();
   }
   overlay.classList.add("hidden");
 }
@@ -128,10 +139,9 @@ function stopConnectionMonitor(): void {
   }
 }
 
-// ローディング画面の飾りと、進み具合の表示(認証 / 基礎データ / 同期)
 const LOADING_STEPS: Array<{ id: string; label: string; done: () => boolean }> = [
   { id: "base", label: "基礎データ", done: () => getState().mobs.length > 0 },
-  { id: "auth", label: "サーバー認証", done: () => isAuthChecked() }
+  { id: "sync", label: "最新データ", done: () => getState().initialLoadComplete }
 ];
 const loadingStepEls: Record<string, HTMLElement> = {};
 
@@ -166,13 +176,11 @@ function updateLoadingSteps(): void {
   }
 }
 
-// ローディング画面を閉じる(閉じる直前に、最後のチェックを付ける。画面は0.38秒かけて薄れる)
 function hideLoadingOverlay(): void {
   updateLoadingSteps();
   DOM.loadingOverlay?.classList.add("hidden");
 }
 
-// 同期の状態を、エラーのボタンのアイコンと、パネルの見出しに出す
 type SyncState = "connecting" | "synced" | "offline";
 const SYNC_LABELS: Record<SyncState, string> = { connecting: "サーバー接続中…", synced: "サーバー同期済み", offline: "オフライン" };
 let lastSyncState: SyncState | null = null;
@@ -188,7 +196,6 @@ function updateSyncStatus(): void {
   });
 }
 
-// 3秒でローディング画面に案内を出し、5秒でローディングを終える。案内は、接続が完了するまで出し続ける
 function startConnectionMonitor(): void {
   buildLoadingDecor();
   updateSyncStatus();
@@ -200,8 +207,7 @@ function startConnectionMonitor(): void {
     updateLoadingSteps();
     updateSyncStatus();
 
-    // 基礎データと認証の確認が、そろったら、ローディング画面を閉じる
-    if (getState().initialLoadComplete && isAuthChecked()) hideLoadingOverlay();
+    if (getState().initialLoadComplete) hideLoadingOverlay();
 
     if (!isConnectionPending()) {
       setConnectionNotice(false);
@@ -224,7 +230,6 @@ function startConnectionMonitor(): void {
   }, 250);
 }
 
-// スクロールバー幅計測
 function updateScrollbarWidthVar(): void {
   const probe = document.createElement("div");
   probe.style.cssText = "position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;scrollbar-width:thin;";
@@ -234,7 +239,7 @@ function updateScrollbarWidthVar(): void {
   document.documentElement.style.setProperty("--sbw", `${width}px`);
 }
 
-// 初期化
+// ─── 初期化 ─────────────────────────────────────────────
 let isAppInitialized = false;
 
 async function initApp(): Promise<void> {
@@ -246,7 +251,7 @@ async function initApp(): Promise<void> {
 
   try {
     updateScrollbarWidthVar();
-    window.addEventListener("resize", debounce(updateScrollbarWidthVar, 200));   // ズームの変更などに追従
+    window.addEventListener("resize", debounce(updateScrollbarWidthVar, 200));
     initAppEventListeners();
     attachMobCardEvents();
     initGlobalMagnifier();
@@ -276,7 +281,7 @@ async function initApp(): Promise<void> {
   }
 }
 
-// メンテナンス表示
+// ─── メンテナンス表示 ───────────────────────────────────
 interface MaintStatus {
   is_active: boolean;
   scheduled: boolean;
@@ -403,26 +408,24 @@ export function renderMaintenanceStatus(): void {
     .forEach(btn => btn.classList.remove("has-alert"));
 }
 
-// ヘッダー時刻
+// ─── ヘッダー時刻 ───────────────────────────────────────
 let headerClocks: { lt: Element[]; et: Element[]; moon: HTMLElement[]; moonTooltip: HTMLElement[] } | null = null;
 let lastLtStr = "";
 let lastEtStr = "";
 let lastMoonIcon = "";
 let lastMoonName = "";
 
-// PC用: ツールチップをマウスの右側に表示する
 function positionTooltipAtMouse(tip: HTMLElement, e: MouseEvent): void {
   const OFFSET = 14;
   tip.style.position = 'fixed';
   tip.style.right = 'auto';
   tip.style.bottom = 'auto';
   tip.style.transform = 'none';
-  tip.style.pointerEvents = 'none'; // ツールチップ自体がマウスを受けないようにする
+  tip.style.pointerEvents = 'none';
 
   let left = e.clientX + OFFSET;
   let top = e.clientY - tip.offsetHeight / 2;
 
-  // 画面の右端からはみ出す場合だけ、マウスの左側に出す
   if (left + tip.offsetWidth > window.innerWidth - 8) {
     left = e.clientX - OFFSET - tip.offsetWidth;
   }
@@ -448,7 +451,6 @@ function initMoonTooltip(): void {
     const tip = wrap?.querySelector<HTMLElement>('.js-moon-tooltip');
     if (!tip) return;
 
-    // PC: マウスを乗せている間だけ、マウスの右側に表示して追従させる
     btn.addEventListener('mouseenter', (e) => {
       if (!canHover.matches) return;
       closeAll();
@@ -464,7 +466,6 @@ function initMoonTooltip(): void {
       tip.classList.remove('is-open');
     });
 
-    // スマホ: 従来どおりタップで開閉
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (canHover.matches) return;
@@ -482,7 +483,6 @@ function initMoonTooltip(): void {
   });
 }
 
-// ヘッダー時計を、LT/ETの「分」が切り替わる瞬間に合わせて更新する
 const ET_MINUTE_MS_EXACT = 175000 / 60;
 let headerTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -491,7 +491,6 @@ function scheduleHeaderClock(): void {
   const t = serverNow();
   const toNextLt = 60000 - (t % 60000);
   const toNextEt = ET_MINUTE_MS_EXACT - (t % ET_MINUTE_MS_EXACT);
-  // 境界ちょうどだと早発火で前の表示のままになることがあるので、少し後ろにずらす
   const delay = Math.min(toNextLt, toNextEt) + 5;
   headerTimer = setTimeout(() => {
     updateHeaderTime();
@@ -550,7 +549,7 @@ export function updateHeaderTime(): void {
   });
 }
 
-// ソート＆描画
+// ─── ソート＆描画 ─────────────────────────────────────────
 function getMobMap(): Map<string, Mob> {
   return getState().mobsMap;
 }
@@ -572,7 +571,6 @@ document.addEventListener("scroll", (e) => {
   if (!(el instanceof HTMLElement)) return;
   if (!el.matches("#moblist-container, .mobcard-content")) return;
 
-  // ホイール操作中は、一覧がすでにマウスに反応しないので、行ごとの切り替えは不要
   if (el.classList.contains("is-wheeling")) return;
 
   if (!el.classList.contains("is-scrolling")) el.classList.add("is-scrolling");
@@ -580,18 +578,16 @@ document.addEventListener("scroll", (e) => {
   scrollIdleTimers.set(el, window.setTimeout(() => el.classList.remove("is-scrolling"), 120));
 }, { capture: true, passive: true });
 
-// 一覧の上でマウスが動いたあと、しばらくの間だけ、画面更新を細かく起こし続ける。
-// 休止のあとの動き出しで、GPU の復帰待ちでメインスレッドが止まるのを避けるため。
-// マウスのあるPC専用(スマホはタップのたびにマウス操作の通知が出るので、対象にしない)
 function attachListWarmUp(): void {
   const list = document.getElementById('moblist-container');
   if (!list || (list as any).__warmUpAttached) return;
   (list as any).__warmUpAttached = true;
 
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const stored = localStorage.getItem("huntWarmMs");            // "0" で無効にできる(試験用)
-  const WARM_MS = stored === null ? 8000 : (Number(stored) || 0);
+  const stored = localStorage.getItem("huntWarmMs");
+  const WARM_MS = stored === null ? 2000 : (Number(stored) || 0);
   if (WARM_MS <= 0) return;
 
   const dot = document.createElement('div');
@@ -627,30 +623,26 @@ function attachMoblistBackgroundWheel(): void {
   if (!main || (main as any).__moblistBgWheelAttached) return;
   (main as any).__moblistBgWheelAttached = true;
 
-  const EASE = Number(localStorage.getItem("huntWheelEase")) || 0.18;         // 大きいほど、目標に速く追いつく
-  const FIRST_STEP = Number(localStorage.getItem("huntWheelFirst")) || 0.3;   // 止まっている状態からの最初の一押しで、すぐ動かす割合
-  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;  // 残りがこの距離(px)を切ったら、行を選べる状態に戻し始める
-  const RELEASE_DELAY_MS = 30;                                                 // 戻し始めてから実際に戻すまでの余裕
+  const EASE = Number(localStorage.getItem("huntWheelEase")) || 0.18;
+  const FIRST_STEP = Number(localStorage.getItem("huntWheelFirst")) || 0.3;
+  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;
+  const RELEASE_DELAY_MS = 30;
   let current = 0;
   let target = 0;
   let rafId: number | null = null;
   let lastTs = 0;
 
-  // ホイール操作中は、一覧の上に透明な板を重ねて、マウスに反応させない(誤操作と、ホバーの再描画を避けるため)。
-  // 一覧の中身のスタイルは変えないので、全要素の再計算が起きない。板は main の中に置く(ホイールを main で受けるため)
   const shield = document.createElement('div');
   shield.id = 'moblist-shield';
   shield.addEventListener('pointerdown', () => stop(), { passive: true });
   main.appendChild(shield);
 
-  // 板の位置と大きさ。表示するときに1回だけ測る(書き込みの前に読む)
   const measureShield = (list: HTMLElement) => {
     const lr = list.getBoundingClientRect();
     const mr = main.getBoundingClientRect();
     return { left: lr.left - mr.left, top: lr.top - mr.top, width: lr.width, height: lr.height };
   };
 
-  // 動きが終わったら、少し置いてから解除する
   let wheelIdleTimer = 0;
   let lockReleased = true;
   const releaseWheeling = (delay: number) => {
@@ -669,9 +661,8 @@ function attachMoblistBackgroundWheel(): void {
       shield.style.height = `${box.height}px`;
       shield.classList.add('is-on');
     }
-    // スクロールの受け口が見る目印。CSS は付いていないので、付けても再計算は起きない
     if (!list.classList.contains('is-wheeling')) list.classList.add('is-wheeling');
-    releaseWheeling(3000);   // 通常は、動きがほぼ終わった時点で step が解除する。これは念のため
+    releaseWheeling(3000);
   };
 
   const stop = () => {
@@ -692,7 +683,6 @@ function attachMoblistBackgroundWheel(): void {
 
     const diff = target - current;
 
-    // 動きがほぼ終わったら、残りのしっぽを待たずに、行を選べる状態へ戻し始める
     if (!lockReleased && Math.abs(diff) < RELEASE_PX) {
       lockReleased = true;
       releaseWheeling(RELEASE_DELAY_MS);
@@ -715,9 +705,7 @@ function attachMoblistBackgroundWheel(): void {
     rafId = requestAnimationFrame(step);
   };
 
-  // 背景・一覧の両方から使う。補間の目標位置を動かして、アニメーションを始める
   const pushDelta = (list: HTMLElement, deltaY: number, deltaMode: number) => {
-    // 寸法の読み取りは、書き込みの前にすべて済ませる
     const box = shield.classList.contains('is-on') ? null : measureShield(list);
 
     let delta = deltaY;
@@ -734,14 +722,12 @@ function attachMoblistBackgroundWheel(): void {
     target = Math.max(0, Math.min(max, target + delta));
 
     if (wasIdle) {
-      // 止まっている状態からの最初の一押しは、次のフレームを待たずに、その場で少し動かす
       current += (target - current) * FIRST_STEP;
       list.scrollTop = current;
       lastTs = 0;
       rafId = requestAnimationFrame(step);
     }
 
-    // 板の表示は、読み取りがすべて終わった最後に行う
     markWheeling(list, box);
   };
 
@@ -750,14 +736,10 @@ function attachMoblistBackgroundWheel(): void {
     listEl.addEventListener('pointerdown', stop, { passive: true });
 
     if (localStorage.getItem("huntListWheel") === "native") {
-      // 比較用: 一覧の上は、ブラウザ標準のスクロールに任せる
       listEl.addEventListener('wheel', stop, { passive: true });
     } else {
-      // 一覧の上でも、背景と同じ補間スクロールを使う。
-      // ブラウザ標準のスムーズスクロールの有無や、端でのホイール固定に左右されない
       listEl.addEventListener('wheel', (e: WheelEvent) => {
         if (e.defaultPrevented || e.deltaY === 0 || e.ctrlKey) return;
-        // トラックパッドや細かい入力は、ブラウザ標準に任せる
         if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) {
           stop();
           return;
@@ -776,7 +758,6 @@ function attachMoblistBackgroundWheel(): void {
     const t = we.target instanceof Element ? we.target : null;
     if (!t) return;
 
-    // リストやカードの上なら、レイアウトを読む前に抜ける
     if (t.closest('#moblist-container')) return;
     if (t.closest('.mobcard-card')) return;
     if (t.closest('#manual-modal:not(.hidden), #report-modal:not(.hidden), #auth-modal:not(.hidden)')) return;
@@ -832,7 +813,6 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
         }
       }
 
-      // 画面の近くに来たばかりの行は、次の定期更新を待たずに、いま最新の内容にする
       if (newlyVisible.length > 0) {
         const mobMap = getMobMap();
         for (const mobNo of newlyVisible) {
@@ -867,7 +847,6 @@ export function observeCard(el: HTMLElement): void {
 
   set.add(el);
 
-  // 一覧内のカードだけを監視する
   if (el.closest('#moblist-container')) {
     getCardIntersectionObserver()?.observe(el);
   }
@@ -905,7 +884,6 @@ export function unobserveCard(el: HTMLElement): void {
 }
 
 export function updateCardFull(card: HTMLElement, mob: Mob): void {
-  // 裏のタブでは画面を更新しない(戻ったとき、まとめて更新する)
   if (document.visibilityState === 'hidden') { needsCatchUp = true; return; }
 
   const info = mob.repopInfo || {} as RepopInfo;
@@ -922,7 +900,8 @@ export function updateCardFull(card: HTMLElement, mob: Mob): void {
   }
 
   const memoHash = `${mob.memo_updated_at || 0}:${mob.memo_text || ""}`;
-  const stateHash = `${info.status}|${info.timeRemaining}|${info.elapsedPercent}|${info.isInConditionWindow}|${cullHash}|${memoHash}|${getState().lodestoneId || ""}`;
+  const pctInt = Math.floor(info.elapsedPercent || 0);
+  const stateHash = `${info.status}|${info.timeRemaining}|${pctInt}|${info.isInConditionWindow}|${cullHash}|${memoHash}|${getState().lodestoneId || ""}`;
 
   if ((card as any)._lastStateHash === stateHash) return;
   (card as any)._lastStateHash = stateHash;
@@ -981,10 +960,17 @@ export const sortAndRedistribute = (options: { immediate?: boolean } = {}): void
 
 const collapsedGroups = new Set<string>();
 
-// 一覧から外れる行の「残像」を置く層。行をいきなり消さず、短く薄れさせる
+// 一覧から外れる行の「残像」を置く層。行をいきなり消さず、所属する帯へ向かって滑らせながら薄れさせる
 let ghostLayer: HTMLElement | null = null;
+let syncAnimGen = 0;
 
-function spawnGhosts(listRect: DOMRect, ghosts: Array<{ node: HTMLElement; rect: DOMRect }>): void {
+interface GhostSpec {
+  node: HTMLElement;
+  rect: DOMRect;
+  gy: number;   // 残像が滑る距離(所属する帯の新しい位置へ向かう。0 なら、その場で薄れるだけ)
+}
+
+function spawnGhosts(listRect: DOMRect, ghosts: GhostSpec[]): void {
   if (ghosts.length === 0) return;
   if (!ghostLayer) {
     ghostLayer = document.createElement("div");
@@ -997,15 +983,15 @@ function spawnGhosts(listRect: DOMRect, ghosts: Array<{ node: HTMLElement; rect:
   ghostLayer.style.height = `${listRect.height}px`;
 
   const made: HTMLElement[] = [];
-  for (const { node, rect } of ghosts) {
+  for (const { node, rect, gy } of ghosts) {
     const g = node.cloneNode(true) as HTMLElement;
     g.className = node.className.replace(/\bis-(entering|moving|flash)\b/g, "").trim() + " moblist-ghost";
     g.removeAttribute("id");
-    g.style.cssText = `position:absolute;left:${rect.left - listRect.left}px;top:${rect.top - listRect.top}px;width:${rect.width}px;height:${rect.height}px;margin:0;`;
+    g.style.cssText = `position:absolute;left:${rect.left - listRect.left}px;top:${rect.top - listRect.top}px;width:${rect.width}px;height:${rect.height}px;margin:0;--gy:${gy}px;`;
     ghostLayer.appendChild(g);
     made.push(g);
   }
-  window.setTimeout(() => made.forEach(g => g.remove()), 260);
+  window.setTimeout(() => made.forEach(g => g.remove()), 400);
 }
 
 export const syncDomOrder = function (): void {
@@ -1024,12 +1010,15 @@ export const syncDomOrder = function (): void {
   currentNodes.forEach(node => {
     if (node.classList.contains("is-moving")) {
       node.classList.remove("is-moving");
-      node.style.transform = "";
-      node.style.transition = "";
     }
+    node.style.transform = "";
+    node.style.transition = "";
+    node.style.opacity = "";
     if (node.dataset.mobNo) nodeMap.set(`mob-${node.dataset.mobNo}`, node);
     else if (node.dataset.groupKey) nodeMap.set(`header-${node.dataset.groupKey}`, node);
   });
+
+  const animGen = ++syncAnimGen;
 
   // FLIP用: 並べ替え前の、全要素の位置を記録する(画面1つ分の範囲だけを、あとで動かす)
   const oldRects = new Map<HTMLElement, DOMRect>();
@@ -1041,6 +1030,8 @@ export const syncDomOrder = function (): void {
     currentNodes.forEach(node => oldRects.set(node, node.getBoundingClientRect()));
   }
 
+  const headerNodes = new Map<string, HTMLElement>();                       // グループ名 → 帯
+  const enterRows: Array<{ row: HTMLElement; key: string }> = [];           // 既存の帯の下に、新しく出る行
   let enterCount = 0;
   const groupOrder = ["MAX_OVER", "WINDOW", "NEXT", "MAINTENANCE"];
   groupOrder.forEach(key => {
@@ -1050,6 +1041,7 @@ export const syncDomOrder = function (): void {
     const headerText = (GROUP_LABELS as any)[key];
     const headerKey = `header-${key}`;
     let header = nodeMap.get(headerKey);
+    const hadHeader = !!header;
     const isCollapsed = collapsedGroups.has(key);
 
     if (!header) {
@@ -1096,6 +1088,7 @@ export const syncDomOrder = function (): void {
     const countEl = header.querySelector(".status-group-count");
     if (countEl) countEl.textContent = String(groupMobs.length);
 
+    headerNodes.set(key, header);
     idealNodes.push(header);
 
     if (!isCollapsed) {
@@ -1105,14 +1098,19 @@ export const syncDomOrder = function (): void {
         if (!item) {
           item = createSimpleMobItem(m);
           if (currentNodes.length > 0 && !reduceMotion) {
-            // 新しく出る行は、最初の9行だけ、少しずつ時間をずらして現れる
-            const enteringEl = item;
-            enteringEl.classList.add("is-entering");
-            enteringEl.style.animationDelay = `${Math.min(enterCount++, 8) * 18}ms`;
-            enteringEl.addEventListener("animationend", () => {
-              enteringEl.classList.remove("is-entering");
-              enteringEl.style.animationDelay = "";
-            }, { once: true });
+            if (hadHeader) {
+              // 既存の帯の下に出る行は、帯の位置から広がる(動かすのは、位置が決まったあと)
+              enterRows.push({ row: item, key });
+            } else {
+              // 帯ごと新しいときだけ、最初の9行を、少しずつ時間をずらして現す
+              const enteringEl = item;
+              enteringEl.classList.add("is-entering");
+              enteringEl.style.animationDelay = `${Math.min(enterCount++, 8) * 18}ms`;
+              enteringEl.addEventListener("animationend", () => {
+                enteringEl.classList.remove("is-entering");
+                enteringEl.style.animationDelay = "";
+              }, { once: true });
+            }
           }
         }
         const prevKey = item.dataset.groupKey;
@@ -1131,19 +1129,9 @@ export const syncDomOrder = function (): void {
     }
   });
 
-  // 一覧から外れる行(折りたたみ・絞り込み)は、いきなり消さず、元の位置で短く薄れさせる
-  if (!reduceMotion && oldRects.size > 0) {
-    const keep = new Set(idealNodes);
-    const ghosts: Array<{ node: HTMLElement; rect: DOMRect }> = [];
-    for (const node of currentNodes) {
-      if (keep.has(node)) continue;
-      const rect = oldRects.get(node);
-      if (!rect || rect.bottom < minY || rect.top > maxY) continue;
-      ghosts.push({ node, rect });
-      if (ghosts.length >= 14) break;
-    }
-    spawnGhosts(listRect, ghosts);
-  }
+  // 一覧から外れる行(折りたたみ・絞り込み)。残像は、位置が決まったあとで作る
+  const keep = new Set(idealNodes);
+  const removedNodes = currentNodes.filter(n => !keep.has(n));
 
   for (let i = 0; i < idealNodes.length; i++) {
     const ideal = idealNodes[i];
@@ -1162,32 +1150,64 @@ export const syncDomOrder = function (): void {
     list.removeChild(last);
   }
 
-  // FLIP: 位置が変わった要素を、元の位置から滑らかにスライドさせる(画面1つ分の範囲だけ)
   if (oldRects.size > 0 && !reduceMotion) {
     const maxShift = Math.max(listRect.height, 200);
     const newRects = idealNodes.map(node => node.getBoundingClientRect());   // 読み取りを先にまとめる
-    const movingEls: HTMLElement[] = [];
+    const rectOf = new Map<HTMLElement, DOMRect>();
+    idealNodes.forEach((node, i) => rectOf.set(node, newRects[i]));
 
+    // 外れた行: 所属する帯の新しい位置へ向かって滑りながら、薄れる(帯が無くなるときは、その場で薄れる)
+    const ghosts: GhostSpec[] = [];
+    for (const node of removedNodes) {
+      const rect = oldRects.get(node);
+      if (!rect || rect.bottom < minY || rect.top > maxY) continue;
+      const header = headerNodes.get(node.dataset.groupKey || "");
+      const hNew = header ? rectOf.get(header) : undefined;
+      const gy = hNew ? Math.max(-maxShift, Math.min(maxShift, hNew.top - rect.top)) : 0;
+      ghosts.push({ node, rect, gy });
+      if (ghosts.length >= 24) break;
+    }
+    spawnGhosts(listRect, ghosts);
+
+    const entering: Array<{ row: HTMLElement; idx: number }> = [];
+    enterRows.forEach(({ row, key }, idx) => {
+      const header = headerNodes.get(key);
+      const hNew = header ? rectOf.get(header) : undefined;
+      const r = rectOf.get(row);
+      if (!hNew || !r || r.bottom < minY || r.top > maxY) return;
+      const dy = Math.max(-maxShift, Math.min(maxShift, hNew.top - r.top));
+      row.style.transition = "none";
+      row.style.transform = `translateY(${dy}px)`;
+      row.style.opacity = "0";
+      entering.push({ row, idx });
+    });
+
+    const movingEls: HTMLElement[] = [];
+    let hasHeaderMove = false;
     idealNodes.forEach((node, i) => {
       const oldRect = oldRects.get(node);
-      if (!oldRect) return;   // 新しい行は、出現の動きに任せる
+      if (!oldRect) return;
       const r = newRects[i];
       const inOld = oldRect.bottom >= minY && oldRect.top <= maxY;
       const inNew = r.bottom >= minY && r.top <= maxY;
-      if (!inOld && !inNew) return;   // 前も後も画面の外なら、動かさない
+      if (!inOld && !inNew) return;
 
       const rawDy = oldRect.top - r.top;
       if (Math.abs(rawDy) < 2) return;
 
+      if (!node.dataset.mobNo) hasHeaderMove = true;
       const dy = Math.max(-maxShift, Math.min(maxShift, rawDy));
       node.style.transition = "none";
       node.style.transform = `translateY(${dy}px)`;
       movingEls.push(node);
     });
 
-    if (movingEls.length > 0) {
+    if (movingEls.length > 0 || entering.length > 0) {
+      const accordionDelayMs = (hasHeaderMove || ghosts.length > 0) ? 160 : 0;
       void list.offsetHeight;
       requestAnimationFrame(() => {
+        if (animGen !== syncAnimGen) return;
+
         movingEls.forEach(node => {
           if (!node.isConnected) return;
           node.style.transition = "";
@@ -1195,13 +1215,33 @@ export const syncDomOrder = function (): void {
           node.style.transform = "";
           const cleanup = () => node.classList.remove("is-moving");
           const onEnd = (e: TransitionEvent) => {
-            if (e.target !== node || e.propertyName !== "transform") return;   // 中身の小さな動きの終わりでは、片付けない
+            if (e.target !== node || e.propertyName !== "transform") return;
             node.removeEventListener("transitionend", onEnd);
             cleanup();
           };
           node.addEventListener("transitionend", onEnd);
-          window.setTimeout(cleanup, 380);
+          window.setTimeout(cleanup, 280);
         });
+
+        const startAccordion = () => {
+          if (animGen !== syncAnimGen) return;
+          entering.forEach(({ row, idx }) => {
+            if (!row.isConnected) return;
+            const stagger = Math.min(idx, 10) * 12;
+            row.style.transition = `transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) ${stagger}ms, opacity 0.18s ease-out ${stagger}ms`;
+            row.style.transform = "";
+            row.style.opacity = "";
+            window.setTimeout(() => {
+              if (animGen === syncAnimGen) row.style.transition = "";
+            }, 300 + stagger);
+          });
+        };
+
+        if (accordionDelayMs > 0 && entering.length > 0) {
+          window.setTimeout(startAccordion, accordionDelayMs);
+        } else {
+          startAccordion();
+        }
       });
     }
   }
@@ -1210,8 +1250,6 @@ export const syncDomOrder = function (): void {
   rememberMobSortKeys(sortedMobs);
 };
 
-// 詳細ペイン(PC右ペイン / モバイルのオーバーレイ)だけを描き直す。
-// 一覧の再ソートやDOM並べ替えは行わない。
 function renderDetailPane(): void {
   const detailContainer = document.getElementById("mobcard-detail");
   const pane = document.getElementById("mobcard-pane");
@@ -1225,7 +1263,6 @@ function renderDetailPane(): void {
     if (detailContainer.dataset.renderedMobNo !== String(openMobNo)) {
       const targetMob = getMobMap().get(String(openMobNo));
       if (targetMob) {
-        // 作り直す前に、古い詳細カードを管理表から外す
         const oldCard = detailContainer.querySelector(".mobcard-card") as HTMLElement | null;
         if (oldCard) unobserveCard(oldCard);
         detailContainer.innerHTML = "";
@@ -1268,7 +1305,6 @@ function renderDetailPane(): void {
   }
 }
 
-// カードの開閉専用。並び順は変わらないので、詳細ペインの描き直しだけを行う。
 export function showDetailOnly(): void {
   if (!getState().initialLoadComplete) return;
   renderDetailPane();
@@ -1308,8 +1344,7 @@ export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void
 
   renderDetailPane();
 
-  // ローディング画面は、認証の確認もそろっているときだけ、ここで閉じる(そろっていなければ、監視側が閉じる)
-  if (isInitialLoad && isAuthChecked()) hideLoadingOverlay();
+  if (isInitialLoad) hideLoadingOverlay();
 
   updateVisibleCardsSet();
   updateVisibleCards();
@@ -1334,18 +1369,16 @@ export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void
 let lastTierBTime = 0;
 let lastTierCTime = 0;
 
-const URGENT_WINDOW_SEC = 125;   // 2分前通知(120秒)より少し広く取る
-const TICK_TOLERANCE_MS = 100;   // 周期判定の余裕(ミリ秒)
+const URGENT_WINDOW_SEC = 125;
+const TICK_TOLERANCE_MS = 100;
 
 export const updateProgressBarsOptimized = function (force = false): void {
   if (document.visibilityState === 'hidden' && !force) return;
 
   const state = getState();
-  const now = Date.now();            // 更新周期(経過時間)の判定用。補正しない
-  const nowSec = serverNow() / 1000; // 湧き時刻の判定用
+  const now = Date.now();
+  const nowSec = serverNow() / 1000;
 
-  // setInterval の発火は数ms揺らぎ、Date.now() は整数ミリ秒なので、
-  // 厳密に「>= 周期」で比べると約3割の周期が1回飛ばされる。余裕を持たせる。
   const isTierB = force || (now - lastTierBTime >= CONFIG.TIER_B_UPDATE_INTERVAL - TICK_TOLERANCE_MS);
   const isTierC = force || (now - lastTierCTime >= EORZEA_MINUTE_MS - TICK_TOLERANCE_MS);
 
@@ -1353,11 +1386,14 @@ export const updateProgressBarsOptimized = function (force = false): void {
 
   const filtered = getFilteredMobs();
   let sortKeyChanged = false;
+  const skipCollapsed = !state.notificationEnabled && collapsedGroups.size > 0;
+  const openNo = state.openMobCardNo;
 
   if (isTierB) {
     filtered.forEach(mob => {
       const info = mob.repopInfo;
       if (!info || info.status === "Maintenance") return;
+      if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
 
       updateMobState(mob, nowSec, state);
 
@@ -1374,6 +1410,7 @@ export const updateProgressBarsOptimized = function (force = false): void {
     filtered.forEach(mob => {
       const info = mob.repopInfo;
       if (!info || info.status === "Maintenance") return;
+      if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
 
       const boundary = info.nextBoundarySec || info.maxRepop || 0;
 
@@ -1421,8 +1458,25 @@ const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean 
       info.elapsedPercent = 100;
       info.timeRemaining = formatDurationColon(nowSec - info.maxRepop);
     } else {
-      const targetSec = info.nextBoundarySec || info.maxRepop || 0;
-      info.timeRemaining = formatDurationColon(Math.max(0, targetSec - nowSec));
+      const hasCondition = !!(
+        mob.moonPhase ||
+        mob.timeRange ||
+        mob.timeRanges ||
+        mob.weatherSeedRange ||
+        mob.weatherSeedRanges ||
+        mob.conditions
+      );
+      info.timeRemaining = formatDurationColon(getRemainingSec({
+        status: String(info.status),
+        now: nowSec,
+        minRepop: info.minRepop || 0,
+        maxRepop: info.maxRepop || 0,
+        hasCondition,
+        nextConditionSec: info.nextConditionSpawnDate ? info.nextConditionSpawnDate.getTime() / 1000 : null,
+        windowEndSec: info.conditionWindowEnd ? info.conditionWindowEnd.getTime() / 1000 : null,
+        isInWindow: !!info.isInConditionWindow,
+        fallbackSec: info.maxRepop || info.nextBoundarySec || nowSec
+      }));
 
       if (info.minRepop && info.maxRepop) {
         const range = info.maxRepop - info.minRepop;
@@ -1440,7 +1494,7 @@ const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean 
   return hasSignificantChange;
 };
 
-// 報告処理
+// ─── 報告処理 ───────────────────────────────────────────
 export function showToast(message: string, type: "error" | "success" | "info" = "error"): void {
   if (type === "error") {
     console.error(message);
@@ -1473,7 +1527,6 @@ export function showToast(message: string, type: "error" | "success" | "info" = 
       if (toast.parentElement) toast.remove();
     };
     toast.addEventListener("transitionend", removeToast, { once: true });
-    // Fallback removal in case transitionend does not fire
     setTimeout(removeToast, 500);
   }, CONFIG.TOAST_DURATION);
 }
@@ -1506,7 +1559,7 @@ async function handleReportSubmit(e: Event): Promise<void> {
   if (result.success) closeReportModal();
 }
 
-// スポーン操作
+// ─── スポーン操作 ───────────────────────────────────────
 function applyOptimisticDOM(point: HTMLElement, nextCulled: boolean): void {
   point.dataset.isCulled = String(nextCulled);
 
@@ -1555,9 +1608,7 @@ function applyOptimisticState(mobNo: number, area: string, locationId: string, n
     }
   });
 
-  window.dispatchEvent(new CustomEvent("locationsUpdated", {
-    detail: { locationsMap: stateVal.mobLocations }
-  }));
+  locationsSignal.set(locationsSignal.get() + 1);
 }
 
 function handleCrushToggle(e: Event): void {
@@ -1632,7 +1683,7 @@ export function attachLocationEvents(): void {
   locationEventsAttached = true;
 }
 
-// イベント委譲
+// ─── イベント委譲 ───────────────────────────────────────
 function attachGlobalEventListeners(): void {
   let prevWidth = window.innerWidth;
   window.addEventListener("resize", debounce(() => {
@@ -1699,7 +1750,7 @@ function attachGlobalEventListeners(): void {
           return;
         }
 
-        // 楽観的更新: サーバー応答を待たずに手元のモブデータとUI（リスト＋詳細カード）を即時反映
+        // 楽観的更新: 即時反映
         const mobMap = getMobMap();
         const mob = mobMap?.get(String(mobNo));
         if (mob) {
@@ -1746,9 +1797,9 @@ function attachGlobalEventListeners(): void {
   }, { passive: true });
 }
 
-// イベント
+// ─── イベント ───────────────────────────────────────────
 function initAppEventListeners(): void {
-  window.addEventListener('maintenanceUpdated', () => renderMaintenanceStatus());
+  maintenanceSignal.subscribe(() => renderMaintenanceStatus());
 
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
@@ -1758,10 +1809,9 @@ function initAppEventListeners(): void {
   });
 
   let initialRendered = false;
-  window.addEventListener('initialDataLoaded', () => {
+  initialDataLoadedChannel.on(() => {
     try {
       if (initialRendered) {
-        // 2回目以降: 遅れて届いたデータで、一覧を描き直す
         renderMaintenanceStatus();
         invalidateFilterCache();
         filterAndRender();
@@ -1791,7 +1841,8 @@ function initAppEventListeners(): void {
     }
   });
 
-  window.addEventListener('criticalDataLoadError', (e: any) => {
+  const unsubCritical = criticalDataErrorChannel.on((message) => {
+    unsubCritical();
     stopConnectionMonitor();
     const overlay = DOM.loadingOverlay;
     if (overlay) {
@@ -1801,15 +1852,14 @@ function initAppEventListeners(): void {
       const text = overlay.querySelector('.loading-text');
       if (text) {
         text.classList.add('u-pre-wrap', 'u-text-error');
-        text.textContent = e.detail.message;
+        text.textContent = message;
       }
     }
-  }, { once: true });
+  });
 
-  window.addEventListener('characterNameSet', () => renderMaintenanceStatus());
+  characterNameSignal.subscribe(() => renderMaintenanceStatus());
 
-  window.addEventListener('mobsBatchUpdated', (e: any) => {
-    const { mobNos } = e.detail;
+  mobsBatchUpdatedChannel.on(({ mobNos }) => {
     const mobMap = getMobMap();
 
     if (!mobMap) return;
@@ -1840,8 +1890,7 @@ function initAppEventListeners(): void {
     }
   });
 
-  window.addEventListener('mobUpdated', (e: any) => {
-    const { mobNo, mob } = e.detail;
+  mobUpdatedChannel.on(({ mobNo, mob }) => {
     const mobMap = getMobMap();
 
     if (!mobMap) return;
@@ -1860,21 +1909,23 @@ function initAppEventListeners(): void {
     }
   });
 
-  window.addEventListener('filterChanged', () => {
+  filterSignal.subscribe(() => {
+    ensureAllMobsCalculated();
     invalidateFilterCache();
     filterAndRender();
   });
 
-  window.addEventListener('mobsUpdated', () => updateProgressBarsOptimized());
-  window.addEventListener('locationDataReady', () => {
+  mobsTickChannel.on(() => updateProgressBarsOptimized());
+  let mapPreloaded = false;
+  locationsSignal.subscribe(() => {
     updateVisibleCards();
-  });
-  window.addEventListener('locationsUpdated', () => {
-    updateVisibleCards();
+    if (!mapPreloaded && getState().mobs.some(m => m.mapImage)) {
+      mapPreloaded = true;
+      preloadMapImages(getState().mobs);
+    }
   });
 
-  window.addEventListener('appNotify', (e: any) => {
-    const { message, type } = e.detail;
+  appNotifyChannel.on(({ message, type }) => {
     showToast(message, type);
   });
 }
@@ -1932,7 +1983,6 @@ function handleGeneralClick(e: Event): void {
 
   if (target.closest(".moblist-item") || target.classList.contains('mobcard-card')) {
     closePanel();
-    // モブカードを開く際、検索を終了（PC窓は維持＆クリア、スマホはパネルも閉じる）
     dismissSearch();
     const currentOpen = getState().openMobCardNo;
     setOpenMobCardNo(currentOpen === mobNo ? null : mobNo);

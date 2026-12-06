@@ -5,6 +5,7 @@ import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
 import { now as serverNow } from "./servertime";
 import { Mob } from "./types/mob";
+import { filterSignal, notificationEnabledSignal, appNotifyChannel } from "./signals";
 
 // ─── 定数・DOM ──────────────────────────────────────────
 const SOUND_FILE = "./sound/01 FFXIV_Linkshell_Transmission.mp3";
@@ -120,7 +121,6 @@ function applyRankPanelMode(): void {
         renderSidebarFilterAccordion();
     }
 
-    // モバイルのドック時のみ本文余白を確保（他のパネルが開いていない場合）
     if (isDocked) {
         DOM.appNav?.classList.add("expanded");
         DOM.body.classList.add("sidebar-expanded");
@@ -130,7 +130,6 @@ function applyRankPanelMode(): void {
     }
 }
 
-// モバイルでは、フィルター・検索を開くときにモブカードを閉じる(開いたままだと重なって使えないため)
 function closeMobCardOnMobile(): void {
     if (desktopMq.matches) return;
     if (getState().openMobCardNo === null) return;
@@ -153,7 +152,6 @@ function closeRankPanel(): void {
     setActiveNavItem(currentPanel || "home");
 }
 
-// ランク窓・検索窓で共通の「ドラッグ移動 / ダブルクリックで初期位置 / リサイズ追従」
 function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey: "rankWindowPos" | "searchWindowPos"): void {
     header.addEventListener("pointerdown", (e: PointerEvent) => {
         if (e.button !== 0 || !panelArea.classList.contains("is-floating")) return;
@@ -161,7 +159,7 @@ function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey:
         e.preventDefault();
 
         const rect = panelArea.getBoundingClientRect();
-        const size = { width: rect.width, height: rect.height };   // ドラッグ中は大きさが変わらないので1回だけ測る
+        const size = { width: rect.width, height: rect.height };
         const offsetX = e.clientX - rect.left;
         const offsetY = e.clientY - rect.top;
         panelArea.classList.add("is-dragging");
@@ -177,7 +175,6 @@ function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey:
             return next;
         };
 
-        // 1フレームに1回だけ位置を書く
         const onMove = (ev: PointerEvent) => {
             lastX = ev.clientX;
             lastY = ev.clientY;
@@ -215,7 +212,6 @@ function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey:
         panelArea.style.top = `${clamped.y}px`;
     });
 
-    // リサイズは1フレームに1回だけ処理する
     let resizeRaf = 0;
     window.addEventListener("resize", () => {
         if (resizeRaf || !panelArea.classList.contains("is-floating")) return;
@@ -272,7 +268,6 @@ function applySearchPanelMode(): void {
     const searchSection = document.getElementById("sidebar-panel-search");
     searchSection?.classList.toggle("hidden", !isSearchOpen);
 
-    // モバイルのドック時のみ本文余白を確保
     if (isDocked) {
         DOM.appNav?.classList.add("expanded");
         DOM.body.classList.add("sidebar-expanded");
@@ -297,10 +292,6 @@ export function closeSearchPanel(): void {
     setActiveNavItem(currentPanel || "home");
 }
 
-/** モブカードを開いた時など「検索を終了」させる処理。
- *  PC: 窓は維持しつつ検索クエリだけクリア
- *  モバイル: パネルも閉じる + クリア
- */
 export function dismissSearch(): void {
     clearSearch();
     if (!desktopMq.matches) {
@@ -317,7 +308,7 @@ export function clearSearch(): void {
     if (input) input.value = "";
     clearBtn?.classList.add("hidden");
     searchNavBtns.forEach(btn => btn.classList.remove("has-alert"));
-    if (hadQuery) window.dispatchEvent(new CustomEvent("filterChanged"));
+    if (hadQuery) filterSignal.notify();
 }
 
 function initFloatingSearchWindow(): void {
@@ -354,7 +345,6 @@ function ensurePopupChrome(): void {
 
     attachPanelChrome(panelArea, closePanel);
     attachPanelChrome(rankPanel, closeRankPanel);
-    // 検索パネルのchrome（ドラッグ用ヘッダーなど）はinitFloatingSearchWindowで初期化
 
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && currentPanel && POPUP_PANELS.has(currentPanel)) closePanel();
@@ -380,13 +370,11 @@ function applyPanelMode(panelName: string | null): void {
     }
     popupBackdrop?.classList.toggle("is-open", isPopup);
 
-    // ポップアップは下から押し上げるパネルではないので、本文の余白調整は不要
     if (isPopup) DOM.body.classList.remove("sidebar-expanded");
 
-    // フッター以外の背面をクリック・フォーカス不可にする
     Array.from(document.body.children).forEach(el => {
         if (el === popupBackdrop || el.tagName === "SCRIPT") return;
-        if (nav && el.contains(nav)) return;   // フッターを含む要素は対象外
+        if (nav && el.contains(nav)) return;
         el.toggleAttribute("inert", isPopup);
     });
 }
@@ -421,7 +409,6 @@ async function loadAudioBuffer(): Promise<void> {
 
 function unlockAudio(): Promise<void> {
     if (!audioCtx || audioCtx.state === "running") return Promise.resolve();
-    // suspended のほか、iPhone の interrupted(他のアプリや電話で止められた状態)も、ここで再開する
     return audioCtx.resume()
         .catch(err => { handleAppError(err, "音声の有効化失敗", false); });
 }
@@ -434,7 +421,6 @@ function closeVolumePopup(): void {
     DOM.notifyPopup?.classList.remove('is-open');
 }
 
-// 通知をオンにしたとき、ベルを1回だけ揺らす
 function ringBell(label: HTMLElement | null): void {
     if (!label) return;
     label.classList.remove('is-ring');
@@ -461,7 +447,6 @@ export function initNotification(): void {
         label.classList.toggle('is-disabled', !isEnabled);
     }
 
-    // 音量スライダー初期値
     const vol = getState().notificationVolume;
     if (volSlider) {
         volSlider.value = String(vol);
@@ -469,26 +454,19 @@ export function initNotification(): void {
         if (valEl) valEl.textContent = String(vol);
     }
 
-    // 画面を触るたびに、音声が止められていないか確かめて、止められていたら再開する
-    // (スマホは、裏に回ったり、電話などで止められる。再開は、ユーザー操作の中で行うのが確実)
     const onUserAction = () => {
         if (audioCtx && audioCtx.state !== 'running') void unlockAudio();
     };
     document.addEventListener('click', onUserAction, { capture: true, passive: true });
     document.addEventListener('touchend', onUserAction, { capture: true, passive: true });
 
-    // 通知設定変更イベント（外部からの同期用）
-    window.addEventListener('notificationSettingChanged', (e: Event) => {
-        const detail = (e as CustomEvent).detail;
-        if (detail && typeof detail.enabled === 'boolean') {
-            toggle.checked = detail.enabled;
-            if (label) {
-                label.classList.toggle('is-disabled', !detail.enabled);
-            }
+    notificationEnabledSignal.subscribe((enabled) => {
+        toggle.checked = enabled;
+        if (label) {
+            label.classList.toggle('is-disabled', !enabled);
         }
     });
 
-    // トグル変更
     toggle.addEventListener('change', () => {
         const enabled = toggle.checked;
         if (label) {
@@ -507,7 +485,6 @@ export function initNotification(): void {
         }
     });
 
-    // 長押しでスライダーを開閉（通知ONのまま音量窓だけ開きたい場合用）
     let longPressTimer: ReturnType<typeof setTimeout> | null = null;
     let isLongPress = false;
     const startLongPress = () => {
@@ -537,7 +514,6 @@ export function initNotification(): void {
     label?.addEventListener('mouseup', cancelLongPress);
     label?.addEventListener('mouseleave', cancelLongPress);
     label?.addEventListener('click', (e) => {
-        // 音量バーが開いている間は、ベルを押しても OFF にしない
         if (popup?.classList.contains('is-open') && getState().notificationEnabled) {
             e.preventDefault();
             e.stopPropagation();
@@ -551,7 +527,6 @@ export function initNotification(): void {
         }
     });
 
-    // 音量スライダー操作
     volSlider?.addEventListener('input', () => {
         const newVol = parseInt(volSlider.value, 10);
         const valEl = popup?.querySelector('.js-volume-value') as HTMLElement | null;
@@ -560,13 +535,10 @@ export function initNotification(): void {
         if (gainNode) gainNode.gain.value = newVol / 100;
     });
 
-    // スライダー変更確定時にテスト再生
     volSlider?.addEventListener('change', () => {
         playNotificationSound();
     });
 
-    // ポップアップ外タップ/クリックで閉じる（capture: true で他の要素の stopPropagation をすり抜ける）
-    // touchstart は pointerdown と重複するうえ、スクロールを待たせる原因になるので付けない
     const handleOutside = (e: Event) => {
         if (!popup?.classList.contains('is-open')) return;
         const target = e.target as Node | null;
@@ -580,7 +552,6 @@ export function initNotification(): void {
     document.addEventListener('pointerdown', handleOutside, { capture: true, passive: true });
     document.addEventListener('click', handleOutside, { capture: true, passive: true });
 
-    // 画面スクロール時にも閉じる
     window.addEventListener('scroll', () => {
         if (popup?.classList.contains('is-open')) {
             closeVolumePopup();
@@ -599,14 +570,14 @@ async function requestNotificationPermission(): Promise<void> {
 let lastAudioHintAt = 0;
 function showAudioHint(message: string): void {
     const now = Date.now();
-    if (now - lastAudioHintAt < 60000) return;   // 連発しない
+    if (now - lastAudioHintAt < 60000) return;
     lastAudioHintAt = now;
-    window.dispatchEvent(new CustomEvent('appNotify', { detail: { message, type: 'info' } }));
+    appNotifyChannel.emit({ message, type: 'info' });
 }
 
 export function playNotificationSound(): void {
     if (!audioCtx || !audioBuffer || !gainNode) {
-        void loadAudioBuffer();   // 読み込めていなければ、次のために、もう一度読み込む
+        void loadAudioBuffer();
         showAudioHint("通知音を読み込めていません。接続が戻れば、自動で読み込み直します。");
         return;
     }
@@ -623,7 +594,6 @@ export function playNotificationSound(): void {
         return;
     }
 
-    // 止められている。再開できれば、そのまま鳴らす
     audioCtx.resume().then(() => {
         if (audioCtx!.state === "running") doPlay();
         else showAudioHint("通知音が止められています。画面を一度タップすると、鳴るようになります。");
@@ -651,12 +621,9 @@ export async function sendBrowserNotification(title: string, body: string): Prom
     }
 }
 
-// 通知時刻ちょうどに checkAndNotify を再実行するためのタイマー。
-// 周期的な更新(数秒おき)を待たずに通知できる。
-// 発火時は最新の repopInfo で改めて判定するので、討伐報告などで時刻が変わっていても誤通知しない。
 const recheckTimers = new Map<string, ReturnType<typeof setTimeout>>();
-const RECHECK_HORIZON_MS = 10 * 60 * 1000;   // これより先の通知は、次回の checkAndNotify で仕掛ける
-const RECHECK_MARGIN_MS = 30;                // タイマーが僅かに早く発火しても取りこぼさないための余裕
+const RECHECK_HORIZON_MS = 10 * 60 * 1000;
+const RECHECK_MARGIN_MS = 30;
 
 function scheduleRecheck(mobNo: number, key: string, delayMs: number): void {
     if (delayMs > RECHECK_HORIZON_MS) return;
@@ -711,7 +678,6 @@ export function checkAndNotify(mob: Mob): void {
         if (notifiedCycles.has(atKey)) notifiedCycles.delete(atKey);
     }
 
-    // 通知時刻がまだ先なら、その時刻ちょうどに再判定するタイマーを仕掛ける
     if (now < beforeTime) scheduleRecheck(mob.No, beforeKey, beforeTime - now);
     if (now < spawnTime) scheduleRecheck(mob.No, atKey, spawnTime - now);
 }
@@ -732,8 +698,6 @@ const getAllAreas = (): string[] => {
     return allAreasCache;
 };
 
-// 検索用の正規化済み文字列(モブ名 + 略称)。名前は変わらないので、一度作って使い回す。
-// 略称辞書は起動後に読み込まれて差し替わるため、差し替わったらキャッシュも作り直す
 let searchTextCache = new Map<string, string[]>();
 let searchTextCacheAliasRef: Map<string, string[]> | null = null;
 
@@ -772,7 +736,6 @@ export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null
     const labelOf = (item: string): string =>
         (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? 'FATE' : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? 'FATE' : `${item} rank`) : item);
 
-    // ボタンの顔ぶれが同じなら、作り直さずに選択状態だけ切り替える
     const children = container.children;
     const canReuse = children.length === items.length &&
         items.every((item, i) => (children[i] as HTMLElement).dataset.value === item && children[i].textContent === labelOf(item));
@@ -802,7 +765,6 @@ export const handleRankTabClick = (rank: string): void => {
     const stateVal = getState();
     const prevRank = stateVal.filter.rank;
 
-    // setFilter が filterChanged を飛ばし、app.ts 側で再描画されるので、ここで filterAndRender は呼ばない
     if (prevRank === rank) {
         const nextStep = stateVal.filter.clickStep === 2 ? 1 : 2;
         setFilter({ clickStep: nextStep });
@@ -824,8 +786,6 @@ export function handleAreaFilterClick(e: Event): void {
     const stateVal = getState();
     const uiRank = stateVal.filter.rank;
 
-    // ランクパネル本体のボタンは、setFilter → filterChanged の流れで描き直される。
-    // それ以外の場所のボタン群のときだけ、ここで描き直す
     const rankTrack = document.querySelector("#sidebar-panel-rank .area-grid-container");
 
     if (uiRank === 'ALL') {
@@ -878,7 +838,7 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
     const areaSets = filter.areaSets;
     const allRankSet = filter.allRankSet;
     const allExpansions = getAllAreas().length;
-    const normUiRank = normalizeRank(uiRank);   // モブごとに計算しない
+    const normUiRank = normalizeRank(uiRank);
 
     const getMobRankKey = (rankStr: string) => {
         if (rankStr === RANKS.S || rankStr === RANKS.A) return rankStr;
@@ -889,7 +849,6 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
 
     return mobs.filter(m => {
         if (searchQuery) {
-            // モブ名・略称のどれかに部分一致すればOK
             if (!getSearchTexts(m.name).some(t => t.includes(searchQuery))) return false;
         }
 
@@ -935,7 +894,6 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
 }
 
 // ─── アプリナビ ─────────────────────────────────────────
-// 読み込みは最初の1回だけ。以降はメモリの値を使い、書き込むときだけ localStorage に保存する
 let sidebarStateCache: any = null;
 
 function loadSidebarState(): any {
@@ -947,7 +905,6 @@ function loadSidebarState(): any {
 
 function saveState(key: string, value: any): void {
     const s = loadSidebarState();
-    // 値が同じなら書き込まない(クリックのたびに localStorage へ書くのを避ける)
     if (s[key] === value) return;
     s[key] = value;
     localStorage.setItem("sidebarState", JSON.stringify(s));
@@ -1006,9 +963,8 @@ function initSearchPanel(): void {
     const searchNavBtns = document.querySelectorAll('.appnav-btn[data-nav-id="search"]');
     if (!input) return;
 
-    // 一覧の絞り込みは、入力が落ち着いてから1回だけ行う
     const dispatchFilterChanged = debounce(() => {
-        window.dispatchEvent(new CustomEvent("filterChanged"));
+        filterSignal.notify();
     }, 120);
 
     const applySearch = () => {
@@ -1044,7 +1000,6 @@ export function setActiveNavItem(id: string | null): void {
 export async function togglePanel(panelName: string): Promise<void> {
     closeVolumePopup();
 
-    // RANKフィルターはPC時は独立窓として他のボタンと独立して開閉する
     if (panelName === "rank") {
         const wasOpen = isRankOpen;
         if (!desktopMq.matches) {
@@ -1058,7 +1013,6 @@ export async function togglePanel(panelName: string): Promise<void> {
         return;
     }
 
-    // 検索もPC時は独立窓として他のボタンと独立して開閉する
     if (panelName === "search") {
         const wasOpen = isSearchOpen;
         if (!desktopMq.matches) {
@@ -1073,12 +1027,10 @@ export async function togglePanel(panelName: string): Promise<void> {
         return;
     }
 
-    // 他のパネルを開く場合、検索はモバイルのみ閉じる（PC窓は維持）
     if (!desktopMq.matches && isSearchOpen) {
         closeSearchPanel();
     }
 
-    // モバイル時は画面が狭いため、他パネルを開く前にランクドックを閉じる
     if (!desktopMq.matches && isRankOpen) {
         closeRankPanel();
     }
@@ -1096,7 +1048,6 @@ export async function togglePanel(panelName: string): Promise<void> {
         return;
     }
 
-    // 他のパネルを開くときは説明モーダルを閉じる
     closeUserManual();
 
     const nav = DOM.appNav;
@@ -1175,7 +1126,6 @@ function syncPanelContents(panelName: string): void {
 }
 
 // ─── エラー ─────────────────────────────────────────────
-// 時刻の書式は一度だけ作る(toLocaleTimeString は呼ぶたびに書式を作り直すので重い)
 const errorTimeFormat = new Intl.DateTimeFormat("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function pushErrorLog(msg: string): void {
@@ -1186,14 +1136,13 @@ function pushErrorLog(msg: string): void {
     updateErrorBadge();
 }
 
-// console.error の引数を、エラー一覧に出せる文字列にする
 function formatLogArg(a: unknown): string {
     if (a instanceof Error) return `${a.name}: ${a.message}`;
     if (typeof a === "object" && a !== null) {
         try {
             return JSON.stringify(a, null, 2) ?? String(a);
         } catch {
-            return String(a);   // 循環参照など
+            return String(a);
         }
     }
     return String(a);
@@ -1215,7 +1164,6 @@ function captureErrors(): void {
     });
 }
 
-// エラー画面が開いているときだけ作り直す。開いたときは syncPanelContents が force=true で呼ぶ
 export function updateErrorPanel(force = false): void {
     if (!force && currentPanel !== "error") return;
 
@@ -1248,13 +1196,11 @@ export function updateErrorPanel(force = false): void {
     });
 }
 
-// バッジを付けるだけなので、renderMaintenanceStatus(画面の文言を全部作り直す処理)は呼ばない
 function updateErrorBadge(): void {
     document.querySelectorAll('.appnav-btn[data-nav-id="error"]')
         .forEach(btn => btn.classList.add("has-alert"));
 }
 
-// 矢印ボタン周りの要素は、一度見つけたら使い回す(スクロールのたびに探さない)
 let carouselEls: { carousel: HTMLElement; prev: HTMLElement; next: HTMLElement } | null = null;
 
 function getCarouselEls(): { carousel: HTMLElement; prev: HTMLElement; next: HTMLElement } | null {
@@ -1288,7 +1234,6 @@ export function updateCarouselArrows(): void {
 }
 
 // ─── ランク＆エリアフィルター ─────────────────────────────
-// 最後にパネルを描いたときのフィルタ条件の版。変わっていなければ作り直さない
 let renderedFilterVersion = -1;
 
 function renderSidebarFilterAccordion(): void {
@@ -1332,7 +1277,6 @@ function renderSidebarFilterAccordion(): void {
     const carousel = wrapper.querySelector(".appnav-area-carousel") as HTMLElement | null;
     if (carousel && !(carousel as any)._hasScrollBound) {
         (carousel as any)._hasScrollBound = true;
-        // スクロール中は1フレームに1回だけ矢印を更新する
         let arrowRaf = 0;
         carousel.addEventListener("scroll", () => {
             if (arrowRaf) return;
@@ -1375,8 +1319,7 @@ function renderSidebarFilterAccordion(): void {
 }
 
 // ─── イベントリスナー ───────────────────────────────────
-window.addEventListener("filterChanged", () => {
-    // 検索の入力やメンテ更新でも filterChanged は飛ぶ。ランク・エリアの条件が変わっていないときは作り直さない
+filterSignal.subscribe(() => {
     if (getState()._filterVersion === renderedFilterVersion) return;
     renderSidebarFilterAccordion();
 });

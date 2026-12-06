@@ -2,6 +2,7 @@ import { getState, setLodestoneId, setCharacterName, setVerified, extractLodesto
 import { verifyLodestoneCharacter, fetchVerificationCode } from "./server";
 import { now as serverNow } from "./servertime";
 import { renderNameWithInstance } from "./mobCard";
+import { appNotifyChannel } from "./signals";
 
 export async function openReportModal(mobNo: number): Promise<void> {
     const mob = getState().mobsMap.get(String(mobNo));
@@ -45,11 +46,8 @@ export function closeReportModal(): void {
 let currentVerificationCode = "";
 
 export function openAuthModal(): void {
-    // 認証の確認が終わる前は、未認証と決めつけて認証画面を出さない
     if (!isAuthChecked()) {
-        window.dispatchEvent(new CustomEvent('appNotify', {
-            detail: { message: "認証を確認しています。少し待ってからやり直してください。", type: 'info' }
-        }));
+        appNotifyChannel.emit({ message: "認証を確認しています。少し待ってからやり直してください。", type: 'info' });
         return;
     }
     currentVerificationCode = "";
@@ -116,10 +114,8 @@ export function initModal(): void {
         timeInput.setAttribute("inputmode", "numeric");
         timeInput.setAttribute("autocomplete", "off");
 
-        // 数字以外のキー入力を拒否（Tab・矢印・Backspace・Delete・Ctrl/Cmd系は通す）
         timeInput.addEventListener("keydown", (e: KeyboardEvent) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            // IME入力中（全角入力）は拒否
             if (e.isComposing || e.key === "Process") {
                 e.preventDefault();
                 return;
@@ -129,7 +125,6 @@ export function initModal(): void {
             }
         });
 
-        // IME確定・直接挿入など、keydownをすり抜ける入力も拒否
         timeInput.addEventListener("beforeinput", (e: InputEvent) => {
             if (e.inputType === "insertText" || e.inputType === "insertCompositionText") {
                 if (e.data && /[^0-9]/.test(e.data)) {
@@ -138,7 +133,6 @@ export function initModal(): void {
             }
         });
 
-        // 全角数字・記号のペースト時、自動で半角数字・有効な日時形式にサニタイズ
         timeInput.addEventListener("paste", (e) => {
             const pasteData = e.clipboardData?.getData("text") || "";
             if (!pasteData) return;
@@ -191,7 +185,6 @@ export function initModal(): void {
             const rawInput = DOM.authLodestoneId.value.trim();
             const lodestoneId = extractLodestoneId(rawInput);
 
-            // 前回の結果の色を消してから始める(両方が付いたままになるのを防ぐ)
             DOM.authStatus.classList.remove('text-error', 'text-success');
 
             if (!lodestoneId) {
@@ -207,7 +200,6 @@ export function initModal(): void {
             try {
                 const result = await verifyLodestoneCharacter(lodestoneId);
 
-                // 「検証中」の色を外してから、結果の色を付ける
                 DOM.authStatus.classList.remove('text-error', 'text-success');
 
                 if (result.success && result.characterName) {

@@ -83,7 +83,6 @@ function alignToWeatherCycle(realSec: number): number {
   return Math.floor(realSec / WEATHER_CYCLE_SEC) * WEATHER_CYCLE_SEC;
 }
 
-// 月齢(1以上33未満の小数)。名前やアイコンまでは作らない
 function getMoonPhaseAt(unixSeconds: number): number {
   const eorzeaTotalDays = (unixSeconds * EORZEA_SPEED_RATIO) / 86400;
   return (eorzeaTotalDays % 32) + 1;
@@ -142,7 +141,6 @@ function getEorzeaWeatherSeed(date: Date = new Date()): number {
   return step2 % 100;
 }
 
-// 天候シードは1400秒(ET8時間)ごとに固定される。サイクル番号をキーに使い回す
 const WEATHER_SEED_CACHE_MAX = 10000;
 const weatherSeedCache = new Map<number, number>();
 
@@ -168,12 +166,28 @@ function checkWeatherInRange(mob: Mob, seed: number): boolean {
   return false;
 }
 
-function checkTimeRange(timeRange: TimeRange, realSec: number): boolean {
-  const etHour = getEtHourFromRealSec(realSec);
-  const { start, end } = timeRange;
+// ─── ET区間・天候・月齢 ───
+function doesWeatherCycleIntersectEt(mob: Mob, cycleStartSec: number): boolean {
+  if (mob.conditions) return true;
+  if (!mob.timeRange && !mob.timeRanges) return true;
 
+  const baseHour = getEtHourFromRealSec(cycleStartSec);
+  for (let h = 0; h < 8; h++) {
+    const etHour = (baseHour + h) % 24;
+    if (mob.timeRange && checkEtHourInRange(mob.timeRange, etHour)) return true;
+    if (mob.timeRanges && mob.timeRanges.some(tr => checkEtHourInRange(tr, etHour))) return true;
+  }
+  return false;
+}
+
+function checkEtHourInRange(timeRange: TimeRange, etHour: number): boolean {
+  const { start, end } = timeRange;
   if (start < end) return etHour >= start && etHour < end;
   return etHour >= start || etHour < end;
+}
+
+function checkTimeRange(timeRange: TimeRange, realSec: number): boolean {
+  return checkEtHourInRange(timeRange, getEtHourFromRealSec(realSec));
 }
 
 function checkEtCondition(mob: Mob, realSec: number): boolean {
@@ -230,9 +244,11 @@ function* getValidWeatherIntervals(mob: Mob, windowStart: number, windowEnd: num
 
   let cursor = alignToWeatherCycle(windowStart);
 
-  // windowStart 時点で既に天候が始まっている場合に備え、連鎖の先頭まで遡る
-  if (isWeatherAt(cursor)) {
-    const searchBackLimit = windowStart - limitSec;
+  if (requiredSec > 0 && isWeatherAt(cursor)) {
+    const searchBackLimit = Math.max(
+      windowStart - limitSec,
+      alignToWeatherCycle(windowStart - requiredSec)
+    );
     while (true) {
       const prev = cursor - WEATHER_CYCLE_SEC;
       if (prev < searchBackLimit) break;
@@ -244,11 +260,10 @@ function* getValidWeatherIntervals(mob: Mob, windowStart: number, windowEnd: num
   while (cursor < windowEnd) {
     if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
 
-    // 天候が成立しているサイクルを探す
     let activeStart: number | null = null;
     while (cursor < windowEnd) {
       if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
-      if (isWeatherAt(cursor)) {
+      if ((requiredSec > 0 || doesWeatherCycleIntersectEt(mob, cursor)) && isWeatherAt(cursor)) {
         activeStart = cursor;
         break;
       }
@@ -258,14 +273,12 @@ function* getValidWeatherIntervals(mob: Mob, windowStart: number, windowEnd: num
 
     if (activeStart === null) break;
 
-    // 連鎖の終端(天候が途切れる最初のサイクル開始)を探す
     let activeEnd = activeStart + WEATHER_CYCLE_SEC;
     while (isWeatherAt(activeEnd)) {
       if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
       activeEnd += WEATHER_CYCLE_SEC;
     }
 
-    // 連鎖が必要継続時間に満たなければ不成立。満たす場合も、継続時間を満たした時点からが有効
     if (activeEnd - activeStart >= requiredSec) {
       const intersectStart = Math.max(activeStart + requiredSec, windowStart);
       const intersectEnd = Math.min(activeEnd, windowEnd);
@@ -284,67 +297,99 @@ function* getValidEtIntervals(mob: Mob, windowStart: number, windowEnd: number):
     yield [windowStart, windowEnd];
     return;
   }
-  let cursor = alignToEtHour(windowStart);
+
+  if (mob.conditions) {
+    let cursor = alignToEtHour(windowStart);
+    let loopSafety = 0;
+
+    while (cursor < windowEnd) {
+      if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+
+      if (checkEtCondition(mob, cursor)) {
+        const start = cursor;
+        let end = cursor + ET_HOUR_SEC;
+        let tempCursor = end;
+        while (tempCursor < windowEnd + ET_HOUR_SEC) {
+          if (checkEtCondition(mob, tempCursor)) {
+            end += ET_HOUR_SEC;
+            tempCursor += ET_HOUR_SEC;
+          } else {
+            break;
+          }
+        }
+        const intersectStart = Math.max(start, windowStart);
+        const intersectEnd = Math.min(end, windowEnd);
+
+        if (intersectStart < intersectEnd) {
+          yield [intersectStart, intersectEnd];
+        }
+
+        cursor = end;
+      } else {
+        cursor += ET_HOUR_SEC;
+      }
+    }
+    return;
+  }
+
+  const ranges = mob.timeRanges
+    ? mob.timeRanges.slice().sort((a, b) => a.start - b.start)
+    : [mob.timeRange!];
+
+  let dayStart = Math.floor(windowStart / ET_DAY_SEC) * ET_DAY_SEC - ET_DAY_SEC;
   let loopSafety = 0;
 
-  while (cursor < windowEnd) {
+  while (dayStart < windowEnd) {
     if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
 
-    if (checkEtCondition(mob, cursor)) {
-      const start = cursor;
-      let end = cursor + ET_HOUR_SEC;
-      let tempCursor = end;
-      while (tempCursor < windowEnd + ET_HOUR_SEC) {
-        if (checkEtCondition(mob, tempCursor)) {
-          end += ET_HOUR_SEC;
-          tempCursor += ET_HOUR_SEC;
-        } else {
-          break;
-        }
-      }
-      const intersectStart = Math.max(start, windowStart);
-      const intersectEnd = Math.min(end, windowEnd);
+    for (const r of ranges) {
+      const endHour = r.start < r.end ? r.end : r.end + 24;
+      const segStart = dayStart + r.start * ET_HOUR_SEC;
+      const segEnd = dayStart + endHour * ET_HOUR_SEC;
+
+      const intersectStart = Math.max(segStart, windowStart);
+      const intersectEnd = Math.min(segEnd, windowEnd);
 
       if (intersectStart < intersectEnd) {
         yield [intersectStart, intersectEnd];
       }
-
-      cursor = end;
-    } else {
-      cursor += ET_HOUR_SEC;
     }
+    dayStart += ET_DAY_SEC;
+  }
+}
+
+function* getMoonPhaseIntervals(mob: Mob, pointSec: number, searchLimit: number): Generator<[number, number], void, unknown> {
+  if (!mob.moonPhase) {
+    yield [pointSec, searchLimit];
+    return;
+  }
+
+  const targetPhase = mob.moonPhase === "新月" ? 32.5 : 16.5;
+  const startPhase = getEorzeaMoonInfo(new Date(pointSec * 1000)).phase;
+
+  if (
+    (mob.moonPhase === "新月" && (startPhase >= 32.5 || startPhase < 4.5)) ||
+    (mob.moonPhase === "満月" && (startPhase >= 16.5 && startPhase < 20.5))
+  ) {
+    let currentPhaseStart = pointSec - (startPhase - targetPhase) * ET_DAY_SEC;
+    while (currentPhaseStart > pointSec) currentPhaseStart -= MOON_CYCLE_SEC;
+
+    const currentPhaseEnd = currentPhaseStart + MOON_PHASE_DURATION_SEC;
+
+    if (currentPhaseEnd > pointSec) {
+      yield [pointSec, currentPhaseEnd];
+    }
+  }
+
+  let moonStart = calculateNextMoonStart(pointSec, targetPhase);
+  while (moonStart < searchLimit) {
+    yield [moonStart, moonStart + MOON_PHASE_DURATION_SEC];
+    moonStart += MOON_CYCLE_SEC;
   }
 }
 
 function findNextSpawn(mob: Mob, pointSec: number, searchLimit: number, nowSec = 0): { start: number; end: number } | null {
-  const moonPhases: [number, number][] = [];
-  if (!mob.moonPhase) {
-    moonPhases.push([pointSec, searchLimit]);
-  } else {
-    const targetPhase = mob.moonPhase === "新月" ? 32.5 : 16.5;
-    const startPhase = getEorzeaMoonInfo(new Date(pointSec * 1000)).phase;
-
-    if (
-      (mob.moonPhase === "新月" && (startPhase >= 32.5 || startPhase < 4.5)) ||
-      (mob.moonPhase === "満月" && (startPhase >= 16.5 && startPhase < 20.5))
-    ) {
-      let currentPhaseStart = pointSec - (startPhase - targetPhase) * ET_DAY_SEC;
-      while (currentPhaseStart > pointSec) currentPhaseStart -= MOON_CYCLE_SEC;
-
-      const currentPhaseEnd = currentPhaseStart + MOON_PHASE_DURATION_SEC;
-
-      if (currentPhaseEnd > pointSec) {
-        moonPhases.push([pointSec, currentPhaseEnd]);
-      }
-    }
-
-    let moonStart = calculateNextMoonStart(pointSec, targetPhase);
-    while (moonStart < searchLimit) {
-      moonPhases.push([moonStart, moonStart + MOON_PHASE_DURATION_SEC]);
-      moonStart += MOON_CYCLE_SEC;
-    }
-  }
-  for (const [mStart, mEnd] of moonPhases) {
+  for (const [mStart, mEnd] of getMoonPhaseIntervals(mob, pointSec, searchLimit)) {
     const weatherIterator = getValidWeatherIntervals(mob, mStart, mEnd);
 
     for (const [wStart, wEnd] of weatherIterator) {
@@ -366,8 +411,7 @@ function findNextSpawn(mob: Mob, pointSec: number, searchLimit: number, nowSec =
   return null;
 }
 
-// 状態ごとの「残り時間(秒)」を返す。通常経路とキャッシュ経路で同じ式を使う
-function getRemainingSec(p: {
+export function getRemainingSec(p: {
   status: string;
   now: number;
   minRepop: number;
@@ -378,7 +422,6 @@ function getRemainingSec(p: {
   isInWindow: boolean;
   fallbackSec: number;
 }): number {
-  // 条件区間中は、最短・最大POPに関係なく区間の終了までを残り時間とする
   if (p.isInWindow && p.windowEndSec !== null && p.status !== "Maintenance") {
     return p.windowEndSec - p.now;
   }
@@ -473,13 +516,13 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
 
   // ---- 条件区間の計算 ----
   if (hasCondition) {
-    let needRecalc = forceRecalc;
+    let needRecalc = false;
 
     if (mob._spawnCache) {
       if (mob._spawnCache.appliedFactor !== appliedFactor) {
         needRecalc = true;
       } else if (mob._spawnCache.minRepop !== minRepop) {
-        needRecalc = true; // 最短POPが変わったら再計算
+        needRecalc = true;
       } else if (now >= mob._spawnCache.end) {
         needRecalc = true;
       }
@@ -489,7 +532,9 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
 
     if (needRecalc) {
       const baseSec = Math.max(minRepop, now);
-      const searchAnchor = baseSec - 18000;
+      const requiredWeatherSec = (mob.weatherDuration?.minutes || 0) * 60;
+      const lookbackSec = Math.max(ET_DAY_SEC, requiredWeatherSec + WEATHER_CYCLE_SEC);
+      const searchAnchor = baseSec - lookbackSec;
       const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
 
       const result = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
@@ -518,7 +563,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     }
   }
 
-  // ---- 状態判定(カテゴリ分けは最短・最大POPで決める) ----
+  // ─── 状態判定 ───
   let elapsedPercent = 0;
 
   if (now >= maxRepop) {
@@ -541,7 +586,6 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     status = "ConditionActive";
   }
 
-  // 残り時間は状態に応じて決める(条件区間中は区間終了まで。最大POPで途切れない)
   timeRemaining = formatDurationColon(getRemainingSec({
     status,
     now,
@@ -554,7 +598,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     fallbackSec: maxRepop
   }));
 
-  // ---- メンテナンス判定 ----
+  // ─── メンテナンス判定 ───
   const isMaintenanceStop = !!(maintenanceStartDate && now >= (maintenanceStart + 1800) && !(serverUp > maintenanceStart && now >= serverUp));
 
   let isBlockedByMaintenance = false;
@@ -570,7 +614,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     status = "Maintenance";
   }
 
-  // ---- 次の境界(状態が切り替わる時刻。maxRepop も含む) ----
+  // ─── 次の境界 ───
   const boundaryCandidates: (number | null)[] = [
     minRepop,
     maxRepop,
@@ -604,7 +648,6 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
   };
 }
 
-// 2桁の数字。毎回 padStart を呼ばず、表から引く
 const PAD2: string[] = Array.from({ length: 60 }, (_, i) => (i < 10 ? `0${i}` : String(i)));
 const p2 = (n: number): string => PAD2[n] ?? String(n).padStart(2, "0");
 
@@ -657,11 +700,8 @@ export function getMaintenanceRepop(mob: Mob, lastKill: number, maintenance: any
   const isRankF = mob.rank === "F";
   let serverUp = (parseDate(maint?.serverUp || maint?.end)?.getTime() ?? 0) / 1000;
 
-  // メンテ開始後30分の猶予中は、サーバーが止まっていない扱いにする。
-  // serverUp を開始時刻に丸めず、前回の起動時刻のまま計算する
   const inGrace = nowSec >= maintenanceStart && nowSec < (maintenanceStart + 1800);
 
-  // 今回の起動時刻がすでに入っている場合は、前回の値が分からないので従来どおり
   if (inGrace && serverUp > maintenanceStart) {
     return { minRepop: lastKill + repopSec, maxRepop: lastKill + maxSec, appliedFactor: 1 };
   }

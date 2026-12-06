@@ -4,7 +4,6 @@ import { now as serverNow } from "./servertime";
 import { Mob, SpawnPoint, CullStatus, RepopInfo } from "./types/mob";
 
 // ─── 汎用ユーティリティ ─────────────────────────────────
-// テンプレートは毎回 getElementById で探さず、一度見つけたら使い回す
 const templateCache = new Map<string, HTMLTemplateElement>();
 
 export function cloneTemplate(id: string): HTMLElement | null {
@@ -20,19 +19,14 @@ export function cloneTemplate(id: string): HTMLElement | null {
 
 // ─── ユーティリティ ─────────────────────────────────────
 const EMPTY_DATETIME_NOSEC_TEXT = "--/-- --:--";
-// 秒なし版(最短POP・最大POP・前回討伐用)。末尾の ":ss" を落とす
 const formatOrPlaceholderNoSec = (val: any): string =>
   val ? formatMMDDHHmmss(val).replace(/:\d{2}$/, "") : EMPTY_DATETIME_NOSEC_TEXT;
-// 時刻の「:」を span で包む。CSS 側で1pxだけ上げる
 const colonRaw = (text: string): string =>
   text.replace(/:/g, '<span class="clock-colon">:</span>');
-// 中身全体を1つの span で包む(Flex の要素を1つに保つ)
 const colonHtml = (text: string): string => `<span>${colonRaw(text)}</span>`;
-// 末尾の「:秒」を小さい文字の span で包む(コロンも秒と同じサイズで、同じく1px上げる)
 const withSmallSec = (text: string): string =>
   `<span>${text.replace(/^(.*):(\d{2})$/, (_m, head: string, ss: string) =>
     `${colonRaw(head)}<span class="mobcard-sec"><span class="clock-colon">:</span>${ss}</span>`)}</span>`;
-// 同じ内容のときは書き換えない。前回書いた文字列を要素に覚えておき、innerHTML を読み戻さない
 const setHtml = (el: HTMLElement, html: string): void => {
   if ((el as any)._html === html) return;
   (el as any)._html = html;
@@ -63,7 +57,6 @@ export function renderNameWithInstance(container: HTMLElement, name: string): vo
   const match = name.match(/^([1-9])_(.+)/);
   container.innerHTML = "";
 
-  // 名前の文字だけを span で包む(はみ出したら、この span だけが省略される)
   const textEl = document.createElement("span");
   textEl.className = "name-text";
 
@@ -81,7 +74,6 @@ export function renderNameWithInstance(container: HTMLElement, name: string): vo
   container.appendChild(textEl);
 }
 
-// マップ画像の縦横比。一度読み込んだ画像は覚えておき、次回から画像が届く前に正しい枠を確保する
 const MAP_RATIO_KEY = "mapRatioCache_v1";
 const mapRatioCache: Record<string, string> = (() => {
   try { return JSON.parse(localStorage.getItem(MAP_RATIO_KEY) || "{}") || {}; } catch { return {}; }
@@ -105,7 +97,6 @@ export function preloadMapImages(mobs: Mob[]): void {
     }
   });
 
-  // 一斉にデコードすると、起動直後の操作やスクロールが引っかかる。1枚ずつ、空き時間に行う
   const queue = Array.from(mapNames);
 
   const schedule = () => {
@@ -151,7 +142,7 @@ export function initGlobalMagnifier(): void {
   let activeMapImg: HTMLImageElement | null = null;
   let activeMapContainer: HTMLElement | null = null;
   let activeMapContainerRect: DOMRect | null = null;
-  let magnifierRect: DOMRect | null = null; // サイズは固定なので、最初の1回だけ取得して使い回す
+  let magnifierRect: DOMRect | null = null;
 
   const closeMagnifier = () => {
     magnifier.classList.add('hidden');
@@ -174,7 +165,6 @@ export function initGlobalMagnifier(): void {
       return;
     }
 
-    // 表示中に1回だけ取得する(以降は使い回し)
     if (!magnifierRect) {
       magnifierRect = magnifier.getBoundingClientRect();
     }
@@ -184,7 +174,6 @@ export function initGlobalMagnifier(): void {
     const translateX = centerX - (x * CONFIG.MAP_ZOOM_SCALE);
     const translateY = centerY - (y * CONFIG.MAP_ZOOM_SCALE);
 
-    // CSS変数ではなく transform を直接書く(子孫のスタイル再計算を起こさない)
     magnifier.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
     wrapper.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${CONFIG.MAP_ZOOM_SCALE})`;
   };
@@ -211,7 +200,6 @@ export function initGlobalMagnifier(): void {
 
     e.preventDefault();
 
-    // ① 読み取りを先にまとめる
     const rect = mapContainer.getBoundingClientRect();
     const mapW = mapContainer.offsetWidth;
     const mapH = mapContainer.offsetHeight;
@@ -220,7 +208,6 @@ export function initGlobalMagnifier(): void {
     activeMapImg = mapImg;
     activeMapContainerRect = rect;
 
-    // ② その後に DOM を書き込む
     wrapper.innerHTML = '';
     const clone = mapContainer.cloneNode(true) as HTMLElement;
 
@@ -277,7 +264,6 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
     return { label: "", isSpecialCondition: false, isTimeOver: false, isTimedMob: false, dhm: null, isInWindow: false };
   }
 
-  // status は Maintenance に上書きされるため、最大超えは時刻で判定する
   const isTimeOverRaw = !!info.maxRepop && now >= info.maxRepop;
   const isInWindow = !!info.isInConditionWindow;
   const isNextWindow = !isInWindow && !!info.nextConditionSpawnDate && (now < info.nextConditionSpawnDate.getTime() / 1000);
@@ -295,19 +281,18 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
 
   const label = getStatusLabel(labelStatus, mob.rank);
 
-  // 表示の基準時刻。nextBoundarySec(メンテ時刻を含む)は使わない
   const windowStartSec = info.nextConditionSpawnDate ? info.nextConditionSpawnDate.getTime() / 1000 : null;
   const windowEndSec = info.conditionWindowEnd ? info.conditionWindowEnd.getTime() / 1000 : null;
 
   let targetSec: number;
   if (isInWindow && windowEndSec !== null) {
-    targetSec = windowEndSec;                       // 出現区間中: 区間終了まで
+    targetSec = windowEndSec;
   } else if (windowStartSec !== null && windowStartSec > now) {
-    targetSec = windowStartSec;                     // 時限モブ: 次の区間開始まで
+    targetSec = windowStartSec;
   } else if (info.minRepop && now < info.minRepop) {
-    targetSec = info.minRepop;                      // 最短POP前: 最短POPまで
+    targetSec = info.minRepop;
   } else {
-    targetSec = info.maxRepop || 0;                 // POP WINDOW: 最大POPまで
+    targetSec = info.maxRepop || 0;
   }
 
   const showAsOverdue = isTimeOverRaw && !isInWindow && !isNextWindow;
@@ -331,7 +316,6 @@ function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null, isSpecialCon
     return;
   }
 
-  // innerHTML を読んで調べず、テンプレートを入れ済みかどうかを要素に覚えておく
   if (!(el as any)._rich) {
     const templateNode = cloneTemplate('timer-rich-template');
     if (templateNode) {
@@ -341,13 +325,11 @@ function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null, isSpecialCon
     }
   }
 
-  // 変わらないときは className を書き換えない
   const cls = 'mobcard-timer' + (isSpecialCondition ? ' label-next' : '') + (isTimeOver ? ' time-over' : '');
   if (el.className !== cls) el.className = cls;
 
   const { h, m } = dhm;
 
-  // h/m の部品は最初の1回だけ探す
   let parts = (el as any)._parts as { h: HTMLElement | null; hNum: Element | null; m: HTMLElement | null; mNum: Element | null } | null;
   if (!parts) {
     const hPart = el.querySelector('.h-part') as HTMLElement | null;
@@ -414,8 +396,6 @@ export function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, Cu
   });
 }
 
-// 点がこの割合(%)より端に近いと、ツールチップを反転して出す。
-// 点にマウスを乗せると1.5倍に拡大され、ツールチップも一緒に大きくなるため、その分を見込んだ値にしている
 const TOOLTIP_FLIP_X = 35;
 const TOOLTIP_FLIP_Y = 15;
 
@@ -552,7 +532,6 @@ export function createSimpleMobItem(mob: Mob): HTMLElement {
     areaEl.textContent = mob.area || "";
   }
 
-  // リストのREPORTボタンにデータを設定
   const reportBtn = item.querySelector('.moblist-report-btn') as HTMLElement | null;
   if (reportBtn) {
     reportBtn.dataset.mobNo = String(mob.No);
@@ -576,7 +555,6 @@ export function updateProgressBar(element: HTMLElement, mob: Mob, timeLabelObj: 
   const { labelStatus } = timeLabelObj || computeTimeLabel(mob);
   const { elapsedPercent, status: repopStatus } = mob.repopInfo || {};
 
-  // 進捗リング(%の丸)に進み具合(0〜1)を渡す。描くのはCSS
   const ring = getEl(element, '.percent, .moblist-percent', 'percent');
   if (ring) {
     let pct = Math.max(0, Math.min(100, Math.floor(elapsedPercent || 0)));
@@ -588,7 +566,6 @@ export function updateProgressBar(element: HTMLElement, mob: Mob, timeLabelObj: 
     }
   }
 
-  // 白い点滅の切り替え(リストの行だけ)
   if (element.classList.contains('moblist-item') && mob.repopInfo) {
     const isInCondition = !!mob.repopInfo.isInConditionWindow && !mob.repopInfo.isMaintenanceStop && !mob.repopInfo.isBlockedByMaintenance;
     const currentBlink = element.classList.contains('moblist-highlight-white');
@@ -636,7 +613,6 @@ export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj:
     const raw = Math.max(0, Math.min(100, elapsedPercent || 0));
     const percentValue = status === "MaxOver" ? "100" : String(Math.floor(raw));
 
-    // %記号と小数点はなし。中身は整数だけ
     if (percentEl.textContent !== percentValue) percentEl.textContent = percentValue;
     percentEl.dataset.digits = String(percentValue.length);
     percentEl.classList.toggle("max-over", status === "MaxOver");
@@ -760,7 +736,7 @@ export function updateMobCount(card: HTMLElement, mob: Mob): void {
   const { countInfo } = getSpawnCountInfo(mob);
   if (!countInfo || mob.rank === 'F') {
     if (countContainer.firstChild) countContainer.innerHTML = "";
-    (countContainer as any)._lastCacheKey = "";   // 空にしたら、前回の値も忘れる
+    (countContainer as any)._lastCacheKey = "";
     return;
   }
 
@@ -843,7 +819,6 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
     mapImg.loading = "eager";
     mapImg.classList.remove("is-loaded");
 
-    // 比率が分かっていれば、その形の枠を先に確保する。未知なら正方形(CSSの既定)
     if (mapRatioCache[mapName]) mapContainer.style.setProperty("--map-ratio", mapRatioCache[mapName]);
     else mapContainer.style.removeProperty("--map-ratio");
 
@@ -885,8 +860,11 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
 
     const myId = getState().lodestoneId || "";
     const locations = mob.locations ?? [];
-    // 湧き位置ごとの「済」判定は、ここで1回だけ計算して、ハッシュ作成と描画で使い回す
-    const culledFlags = locations.map(p => isCulled(spawnCullStatus?.[p.id], mob.No, mob));
+    const validPointIds = new Set(validSpawnPoints.map(p => p.id));
+    const culledFlags = locations.map(p => {
+      const isTargetRank = p.mob_ranks.some(r => r === RANKS.S || r === RANKS.A);
+      return isTargetRank && !validPointIds.has(p.id);
+    });
     const currentPointsHash = locations.map((p, i) => {
       const st = spawnCullStatus?.[p.id];
       const mine = !!myId && String((st as any)?.reporter_id ?? "") === myId;
