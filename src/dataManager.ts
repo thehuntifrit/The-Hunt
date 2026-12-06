@@ -39,7 +39,7 @@ const MAINTENANCE_URL = "./json/maintenance.json";
 export let mobAliasMap: Map<string, string[]> = new Map();
 
 export const CONFIG = {
-    CONNECTION_NOTICE_MS: 3000,
+    CONNECTION_NOTICE_MS: 5000,
     LOADING_FORCE_END_MS: 5000,
     TIER_B_UPDATE_INTERVAL: 60000,
     TOAST_DURATION: 4000,
