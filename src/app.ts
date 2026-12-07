@@ -141,7 +141,7 @@ function stopConnectionMonitor(): void {
 
 const LOADING_STEPS: Array<{ id: string; label: string; done: () => boolean }> = [
   { id: "base", label: "基礎データ", done: () => getState().mobs.length > 0 },
-  { id: "sync", label: "最新データ", done: () => getState().initialLoadComplete }
+  { id: "sync", label: "最新データ", done: () => getState().initialLoadComplete && isPrimaryRealtimeConnected() }
 ];
 const loadingStepEls: Record<string, HTMLElement> = {};
 
@@ -181,6 +181,7 @@ let loadingHideScheduled = false;
 
 function hideLoadingOverlay(): void {
   updateLoadingSteps();
+  if (!isPrimaryRealtimeConnected()) return;
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
   loadingHideScheduled = true;
