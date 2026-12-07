@@ -176,9 +176,15 @@ function updateLoadingSteps(): void {
   }
 }
 
+const LOADING_CHECK_HOLD_MS = 400;
+let loadingHideScheduled = false;
+
 function hideLoadingOverlay(): void {
   updateLoadingSteps();
-  DOM.loadingOverlay?.classList.add("hidden");
+  const overlay = DOM.loadingOverlay;
+  if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
+  loadingHideScheduled = true;
+  window.setTimeout(() => overlay.classList.add("hidden"), LOADING_CHECK_HOLD_MS);
 }
 
 type SyncState = "connecting" | "synced" | "offline";

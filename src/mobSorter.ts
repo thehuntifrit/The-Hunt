@@ -142,6 +142,8 @@ function percentKey(info: { elapsedPercent?: number | null }): number {
   return Math.floor(info.elapsedPercent || 0);
 }
 
+const GROUP_ORDER: Record<string, number> = { MAX_OVER: 0, WINDOW: 1, NEXT: 2, MAINTENANCE: 3 };
+
 export function allTabComparator(a: Mob, b: Mob): number {
   const aInfo = a.repopInfo || EMPTY_INFO;
   const bInfo = b.repopInfo || EMPTY_INFO;
@@ -155,6 +157,10 @@ export function allTabComparator(a: Mob, b: Mob): number {
 
   if (aIsAfterMaintenance && !bIsAfterMaintenance) return 1;
   if (!aIsAfterMaintenance && bIsAfterMaintenance) return -1;
+
+  const groupA = GROUP_ORDER[getGroupKey(a)];
+  const groupB = GROUP_ORDER[getGroupKey(b)];
+  if (groupA !== groupB) return groupA - groupB;
 
   const isAMaxOver = aStatus === "MaxOver";
   const isBMaxOver = bStatus === "MaxOver";
@@ -214,6 +220,10 @@ export function allTabComparator(a: Mob, b: Mob): number {
     const aPct = percentKey(aInfo);
     const bPct = percentKey(bInfo);
     if (aPct !== bPct) return bPct - aPct;
+
+    const aMax = aInfo.maxRepop || Infinity;
+    const bMax = bInfo.maxRepop || Infinity;
+    if (aMax !== bMax) return aMax - bMax;
 
     const rankDiff = rankPriority(a.rank) - rankPriority(b.rank);
     if (rankDiff !== 0) return rankDiff;
