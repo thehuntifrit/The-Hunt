@@ -33,6 +33,12 @@ const appCheck = initializeAppCheck(app, {
     isTokenAutoRefreshEnabled: true
 });
 
+if (localStorage.getItem("huntPerf") === "1") {
+    getAppCheckToken(appCheck, false)
+        .then(() => console.log(`[perf] AppCheckトークン取得: ${Math.round(performance.now())}ms`))
+        .catch((e: any) => console.log("[perf] AppCheckトークン取得失敗", e));
+}
+
 let anonymousSignInPromise: Promise<string | null> | null = null;
 export let lastAuthFatalError: string | null = null;
 
@@ -126,6 +132,11 @@ function listenWithRetry(
 
 const realtimeOk = { status: false, memo: false, maintenance: false, locations: false };
 
+const PERF = localStorage.getItem("huntPerf") === "1";
+export const perfMark = (label: string): void => {
+    if (PERF) console.log(`[perf] ${label}: ${Math.round(performance.now())}ms`);
+};
+
 export function isPrimaryRealtimeConnected(): boolean {
     return realtimeOk.status && realtimeOk.maintenance;
 }
@@ -143,9 +154,15 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
         listenWithRetry((onOk, onError) =>
             onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
+                const fromCache = !!snap.metadata?.fromCache;
+                if (!receivedIds.has(id)) perfMark(`status ${id} 初回(${fromCache ? "キャッシュ" : "サーバー"})`);
+                if (!fromCache && !serverIds.has(id)) perfMark(`status ${id} サーバー由来`);
                 receivedIds.add(id);
-                if (!snap.metadata?.fromCache) serverIds.add(id);
-                if (serverIds.size === docIds.length) realtimeOk.status = true;
+                if (!fromCache) serverIds.add(id);
+                if (serverIds.size === docIds.length) {
+                    if (!realtimeOk.status) perfMark("status 3件ともサーバー由来");
+                    realtimeOk.status = true;
+                }
                 const data = snap.data();
                 if (data) mobStatusDataMap[id] = data;
                 onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
@@ -168,10 +185,17 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
 
 export function subscribeMaintenance(onUpdate: (data: any) => void): () => void {
     const maintenanceDocRef = doc(db, "shared_data", "maintenance");
+    let firstMarked = false;
     return listenWithRetry((onOk, onError) =>
         onSnapshot(maintenanceDocRef, { includeMetadataChanges: true }, (snap: any) => {
             onOk();
-            if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
+            const fromCache = !!snap.metadata?.fromCache;
+            if (!firstMarked) {
+                firstMarked = true;
+                perfMark(`メンテ情報 初回(${fromCache ? "キャッシュ" : "サーバー"})`);
+            }
+            if (!fromCache && !realtimeOk.maintenance) perfMark("メンテ情報 サーバー由来");
+            if (!fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
         }, (err: any) => {
             onUpdate(null);

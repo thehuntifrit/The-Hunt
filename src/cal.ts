@@ -11,6 +11,8 @@ const MAX_SEARCH_ITERATIONS = 5000;
 const LIMIT_DAYS = 20;
 export const EORZEA_MINUTE_MS = 2917;
 export const MAINT_FACTOR = 0.6;
+export const perfStats = { findCalls: 0, findMs: 0 };
+const PERF = typeof localStorage !== "undefined" && localStorage.getItem("huntPerf") === "1";
 
 function parseDate(input: any): Date | null {
   if (!input) return null;
@@ -537,7 +539,12 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
       const searchAnchor = baseSec - lookbackSec;
       const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
 
+      const perfT0 = PERF ? performance.now() : 0;
       const result = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+      if (PERF) {
+        perfStats.findCalls++;
+        perfStats.findMs += performance.now() - perfT0;
+      }
 
       if (result) {
         mob._spawnCache = {

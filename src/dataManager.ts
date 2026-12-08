@@ -1,6 +1,6 @@
 import { Mob, RepopInfo, CullStatus } from "./types/mob";
 import { AppState, FilterState } from "./types/state";
-import { calculateRepop } from "./cal";
+import { calculateRepop, perfStats } from "./cal";
 import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance } from "./server";
 import { now as serverNow } from "./servertime";
 import {
@@ -710,7 +710,13 @@ function checkInitialLoadComplete(): void {
 
         const current = state.mobs;
         const maintenance = state.maintenance;
+        const perfT0 = performance.now();
+        perfStats.findCalls = 0;
+        perfStats.findMs = 0;
         calculateMobsPrioritized(current, maintenance);
+        if (localStorage.getItem("huntPerf") === "1") {
+            console.log(`[perf] 全モブ計算(絞り込み内のみ): ${(performance.now() - perfT0).toFixed(1)}ms / findNextSpawn ${perfStats.findCalls}回 合計${perfStats.findMs.toFixed(1)}ms / 起動から ${Math.round(performance.now())}ms`);
+        }
 
         initialDataLoadedChannel.emit();
     }

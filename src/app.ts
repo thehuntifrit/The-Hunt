@@ -4,7 +4,7 @@ import { createMobCard, updateProgressBar, updateProgressText, updateExpandableP
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
-import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
+import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError, perfMark } from "./server";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
 import { Mob, RepopInfo } from "./types/mob";
 import {
@@ -74,10 +74,12 @@ async function authenticateWithRetry(): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       const userId = await initializeAuth();
+      perfMark(`認証 初回応答(試行${attempt + 1})`);
       if (userId) {
         setUserId(userId);
         applyUserData(await getUserData(userId));
         setAuthChecked(true);
+        perfMark("認証完了");
         return;
       }
       if (lastAuthFatalError) {
@@ -100,7 +102,10 @@ async function loadBaseWithRetry(): Promise<void> {
   let delay = 1000;
   for (let attempt = 0; ; attempt++) {
     const result = await loadBaseMobData(attempt);
-    if (result === "ok") return;
+    if (result === "ok") {
+      perfMark("基礎データ取得完了");
+      return;
+    }
     if (result === "fatal") return;
     await waitOrOnline(delay);
     delay = Math.min(delay * 2, 15000);
@@ -176,7 +181,7 @@ function updateLoadingSteps(): void {
   }
 }
 
-const LOADING_CHECK_HOLD_MS = 400;
+const LOADING_CHECK_HOLD_MS = 240;
 let loadingHideScheduled = false;
 
 function hideLoadingOverlay(): void {
@@ -185,6 +190,7 @@ function hideLoadingOverlay(): void {
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
   loadingHideScheduled = true;
+  if (localStorage.getItem("huntPerf") === "1") console.log(`[perf] ローディング非表示を予約: 起動から ${Math.round(performance.now())}ms`);
   window.setTimeout(() => overlay.classList.add("hidden"), LOADING_CHECK_HOLD_MS);
 }
 
@@ -234,7 +240,7 @@ function startConnectionMonitor(): void {
         if (text && text.textContent !== CONNECTION_NOTICE_TEXT) text.textContent = CONNECTION_NOTICE_TEXT;
       }
     }
-  }, 250);
+  }, 80);
 }
 
 function updateScrollbarWidthVar(): void {
@@ -954,7 +960,7 @@ export function updateVisibleDetailCard(mobMap: Map<string, Mob>): void {
 
 const debouncedSortAndRedistribute = debounce(() => {
   sortAndRedistribute({ immediate: true });
-}, 200);
+}, 60);
 
 export const sortAndRedistribute = (options: { immediate?: boolean } = {}): void => {
   const { immediate = false } = options;
@@ -1832,7 +1838,9 @@ function initAppEventListeners(): void {
       renderMaintenanceStatus();
       updateErrorPanel();
       updateHeaderTime();
+      const perfT0 = performance.now();
       filterAndRender({ isInitialLoad: true });
+      if (localStorage.getItem("huntPerf") === "1") console.log(`[perf] 初回の並べ替え+描画(filterAndRender): ${(performance.now() - perfT0).toFixed(1)}ms`);
       lastTierBTime = 0;
       lastTierCTime = 0;
       updateProgressBarsOptimized();
