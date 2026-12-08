@@ -36,7 +36,7 @@ const appCheck = initializeAppCheck(app, {
 if (localStorage.getItem("huntPerf") === "1") {
     getAppCheckToken(appCheck, false)
         .then(() => console.log(`[perf] AppCheckトークン取得: ${Math.round(performance.now())}ms`))
-        .catch((e: any) => console.log("[perf] AppCheckトークン取得失敗", e));
+        .catch((e: any) => console.log(`[perf] AppCheckトークン取得失敗: ${Math.round(performance.now())}ms`, e));
 }
 
 let anonymousSignInPromise: Promise<string | null> | null = null;
