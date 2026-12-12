@@ -1,0 +1,299 @@
+/*manual.css*/
+
+.manual-modal-content {
+  background: var(--win-bg);
+  border-left: 1px solid var(--c-border);
+  border-right: 1px solid var(--c-border);
+}
+
+.manual-modal-header {
+  border-bottom: 1px solid var(--c-border);
+}
+
+.manual-modal-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--c-cyan);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0 40px;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .manual-modal-title {
+    font-size: 20px;
+    letter-spacing: 1px;
+  }
+}
+
+/* 形は layout.css の「窓の✕ボタン」 */
+.manual-modal-close {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 24px;
+  z-index: 11;
+  pointer-events: auto;
+  transition: all 0.15s ease;
+}
+
+.manual-modal-close:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+#readme-container {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--c-text-hi);
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+#readme-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+#readme-container::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: var(--radius-sm);
+}
+
+#readme-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Headings */
+#readme-container h1,
+#readme-container h2,
+#readme-container h3,
+#readme-container h4,
+#readme-container h5,
+#readme-container h6 {
+  color: var(--c-text-hi);
+  font-weight: 700;
+  line-height: 1.35;
+  margin-top: 24px;
+  margin-bottom: 12px;
+}
+
+#readme-container h1 {
+  font-size: 22px;
+  color: var(--c-cyan);
+  padding: 20px 0;
+  border-bottom: 1px solid var(--c-border);
+  margin-top: 0;
+  text-align: center;
+}
+
+#readme-container h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--c-md-h2);
+  padding: 14px 0;
+  border-bottom: 1px solid var(--c-border);
+  margin-top: 0;
+  line-height: 1.5;
+}
+
+#readme-container h3 {
+  font-size: 15px;
+  color: var(--c-gold);
+  margin-top: 20px;
+  margin-bottom: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--c-gold);
+  line-height: 1.4;
+}
+
+#readme-container h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-hi);
+  margin-top: 14px;
+  margin-bottom: 6px;
+  padding-left: 9px;
+  border-left: 2px solid var(--c-border);
+  line-height: 1.4;
+}
+
+/* Text Elements */
+#readme-container p {
+  margin-top: 0;
+  margin-bottom: 12px;
+  color: var(--c-text-mid);
+}
+
+#readme-container strong,
+#readme-container b {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#readme-container em,
+#readme-container i {
+  font-style: italic;
+}
+
+#readme-container a {
+  color: var(--c-cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+#readme-container a:hover {
+  color: var(--c-cyan-hi);
+}
+
+/* Divider */
+#readme-container hr {
+  height: 1px;
+  background: var(--c-border);
+  border: none;
+  margin: 0;
+}
+
+/* hr の直後が h2 以外のとき、上に余白をあける */
+#readme-container hr+ :not(h2) {
+  margin-top: 22px;
+}
+
+/* hr 以外の直後の h2 は、上に余白をあける */
+#readme-container :not(hr)+h2 {
+  margin-top: 24px;
+}
+
+/* Lists */
+#readme-container ul,
+#readme-container ol {
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding-left: 22px;
+  color: var(--c-text-mid);
+}
+
+#readme-container ul {
+  list-style: none;
+  padding-left: 4px;
+}
+
+/* 箇条書きの点は、ひし形 */
+#readme-container ul>li {
+  position: relative;
+  padding-left: 16px;
+}
+
+#readme-container ul>li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.66em;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--c-line-gold);
+  opacity: 0.85;
+}
+
+#readme-container ol {
+  list-style-type: decimal;
+}
+
+#readme-container li {
+  margin-bottom: 6px;
+  line-height: 1.65;
+}
+
+#readme-container li>p {
+  margin-bottom: 6px;
+}
+
+#readme-container li>ul,
+#readme-container li>ol {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  padding-left: 18px;
+}
+
+/* Code & Preformatted */
+#readme-container code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: rgba(var(--rgb-md-bg), 0.85);
+  color: var(--c-text-hi);
+  padding: 2px 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--rgb-md-line), 0.5);
+}
+
+#readme-container pre {
+  background: var(--c-pre-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--row-radius);
+  padding: 12px 16px;
+  overflow-x: auto;
+  margin-top: 0;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+#readme-container pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--c-text-hi);
+}
+
+/* Blockquote */
+#readme-container blockquote {
+  margin: 0 0 14px 0;
+  padding: 8px 16px;
+  border-left: 3px solid var(--c-cyan);
+  background: rgba(var(--rgb-md-bg), 0.35);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  color: var(--c-text-lo);
+}
+
+#readme-container blockquote> :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables */
+#readme-container table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+#readme-container th,
+#readme-container td {
+  border: 1px solid var(--c-border);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+#readme-container th {
+  background: var(--c-surface);
+  font-weight: 700;
+  color: var(--c-text-hi);
+}
+
+#readme-container tr:nth-child(even) {
+  background: rgba(var(--rgb-md-bg), 0.3);
+}

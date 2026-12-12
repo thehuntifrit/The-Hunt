@@ -1,0 +1,741 @@
+/*layout.css*/
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main-content-area {
+  flex: 1 1 auto;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--footer-safe);
+}
+
+#list-layout {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+  max-width: var(--layout-w);
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+#moblist-container {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  padding: 2px 6px 0;
+}
+
+
+/* Mobile active overlay state */
+#mobcard-pane.is-active {
+  display: block;
+  position: fixed;
+  inset: var(--header-h) 0 var(--footer-safe) 0;
+  z-index: var(--z-card-mob);
+  background-color: rgba(0, 0, 0, 0.65);
+  padding: 4px 14px;
+}
+
+#mobcard-pane.is-active .mobcard-card.is-open,
+#mobcard-pane.is-active .mobcard-card.visible {
+  transform: translateY(0);
+  transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@media (min-width: 900px) {
+  #list-layout {
+    gap: 0;
+  }
+
+  #moblist-container {
+    max-width: 440px;
+    border-right: 1px solid var(--c-border);
+    padding-bottom: 0;
+  }
+
+  #mobcard-pane {
+    display: flex;
+    flex: 0 0 580px;
+    padding: 6px 14px;
+    position: static;
+    background-color: transparent;
+    backdrop-filter: none;
+    z-index: auto;
+    overflow: hidden;
+    height: 100%;
+    min-height: 0;
+    contain: layout paint style;
+    box-sizing: border-box;
+  }
+
+  #mobcard-pane.is-active {
+    position: static;
+    background-color: transparent;
+    backdrop-filter: none;
+    padding: 6px 14px;
+    z-index: auto;
+    overflow: hidden;
+    height: 100%;
+    min-height: 0;
+  }
+
+  #mobcard-detail {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+
+/* 経過%のリング(リストとカードで共通) */
+.moblist-percent,
+.percent {
+  --ring-size: 32px;
+  --ring-w: 3px;
+  --ring-color: var(--c-ring-blue);
+  --ring-track: rgba(255, 255, 255, 0.14);
+  position: relative;
+  flex: 0 0 var(--ring-size);
+  width: var(--ring-size);
+  height: var(--ring-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--c-text-hi);
+  white-space: nowrap;
+}
+
+.moblist-percent::before,
+.percent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color) calc(var(--prog-percent, 0) * 360deg), var(--ring-track) calc(var(--prog-percent, 0) * 360deg + 0.8deg));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
+}
+
+.moblist-percent.max-over,
+.percent.max-over {
+  --ring-color: var(--c-ring-red);
+  color: var(--c-text-mid);
+}
+
+.moblist-percent.pct-0,
+.percent.pct-0 {
+  --ring-color: var(--ring-track);
+  color: var(--c-text-lo);
+}
+
+/* 窓の枠(モブカード・フッターのパネル・モーダルで共通) */
+.mobcard-card,
+.modal-content-base,
+.appnav-panel:is(.is-popup, .is-docked, .is-floating) {
+  --win-drop: 0 12px 36px rgba(0, 0, 0, 0.65);
+  background: var(--win-bg);
+  border: 1px solid var(--c-frame);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-ring), var(--win-drop), var(--shadow-win-glow);
+}
+
+/* 窓の内側の二重線 */
+.appnav-panel:is(.is-popup, .is-docked, .is-floating)::before,
+.modal-content-base::after {
+  content: "";
+  position: absolute;
+  inset: 6px 3px 3px;
+  border: 1px solid rgba(var(--rgb-line-gold), 0.4);
+  pointer-events: none;
+}
+
+/* ひし形(見出しの印・窓の角飾り。サイズと色は --dia-* で指定) */
+.ff-corner,
+.mobcard-section-label::before,
+.modal-mob-name::before,
+.modal-content-base>h2::before {
+  --dia-size: 6px;
+  --dia-color: var(--c-cyan);
+  --dia-glow: rgba(var(--rgb-glow), 0.7);
+  content: "";
+  flex: none;
+  width: var(--dia-size);
+  height: var(--dia-size);
+  transform: rotate(45deg);
+  background: var(--dia-color);
+  box-shadow: 0 0 6px var(--dia-glow);
+}
+
+.ff-corner {
+  --dia-size: 7px;
+  --dia-color: var(--c-line-gold);
+  --dia-glow: rgba(var(--rgb-line-gold), 0.6);
+  position: absolute;
+  pointer-events: none;
+}
+
+.ff-corner.tl {
+  top: -4px;
+  left: -4px;
+}
+
+.ff-corner.tr {
+  top: -4px;
+  right: -4px;
+}
+
+.ff-corner.bl {
+  bottom: -4px;
+  left: -4px;
+}
+
+.ff-corner.br {
+  bottom: -4px;
+  right: -4px;
+}
+
+/* 窓の上端の帯 */
+.appnav-panel-top-border,
+.manual-modal-top-border {
+  height: 3px;
+  flex-shrink: 0;
+  background: var(--grad-accent);
+}
+
+/* 窓の✕ボタン(金の丸ボタン) */
+.appnav-popup-close,
+.manual-modal-close,
+.modal-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  line-height: 1;
+  font-size: 12px;
+  color: var(--c-line-gold);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(var(--rgb-line-gold), 0.55);
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.appnav-popup-close:hover,
+.appnav-popup-close:focus-visible,
+.manual-modal-close:hover,
+.manual-modal-close:focus-visible,
+.modal-close-btn:hover,
+.modal-close-btn:focus-visible {
+  color: #fff;
+  border-color: var(--c-cyan);
+  box-shadow: 0 0 8px rgba(var(--rgb-glow), 0.6);
+  outline: none;
+}
+
+/* 入力欄・枠付きの凹み(モーダル・メモ・認証ステップ・出現条件で共通) */
+.modal-input-field,
+.mobcard-memo-box,
+.auth-step-card,
+.condition-text {
+  background: var(--c-inset-bg);
+  border: 1px solid rgba(var(--rgb-line-gold), 0.35);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-inset);
+}
+
+.modal-input-field,
+.mobcard-memo-box {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.modal-input-field:focus,
+.mobcard-memo-box:focus-within {
+  border-color: var(--c-cyan);
+  box-shadow: var(--shadow-inset), var(--shadow-focus);
+}
+
+/* 窓の出入りのアニメーション */
+@keyframes win-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes win-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 重ねて表示するもの */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-bd);
+  background-color: var(--c-backdrop);
+}
+
+/* モーダルの置き場 */
+.report-modal-backdrop,
+.auth-modal-backdrop {
+  display: flex;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-content-base {
+  position: relative;
+  margin: auto;
+  width: 100%;
+  max-width: 520px;
+  padding: 18px 16px 20px;
+}
+
+.report-modal-backdrop .modal-content-base {
+  max-width: 400px;
+  padding: 18px 16px 20px;
+}
+
+@media (min-width: 600px) {
+
+  .report-modal-backdrop,
+  .auth-modal-backdrop {
+    padding: 24px;
+  }
+
+  .modal-content-base {
+    padding: 22px 24px 24px;
+  }
+
+  .report-modal-backdrop .modal-content-base {
+    padding: 20px 22px 22px;
+  }
+}
+
+@media (min-width: 900px) {
+  .modal-content-base {
+    max-width: 560px;
+    padding: 24px 28px 26px;
+  }
+
+  .report-modal-backdrop .modal-content-base {
+    max-width: 420px;
+    padding: 22px 24px 24px;
+  }
+}
+
+/* マニュアルモーダルの置き場 */
+#manual-modal {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  bottom: var(--footer-safe);
+  z-index: calc(var(--z-footer) - 1);
+}
+
+#manual-modal .app-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  animation: win-fade 0.24s ease-out both;
+}
+
+.manual-modal-content {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: manual-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, translate, scale;
+}
+
+@keyframes manual-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .manual-modal-content {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--layout-w);
+  }
+}
+
+.manual-modal-chrome {
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.manual-modal-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+}
+
+#readme-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  animation: win-fade 0.24s ease-out 0.06s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  #manual-modal .app-backdrop,
+  .manual-modal-content,
+  #readme-container {
+    animation: none;
+  }
+}
+
+
+/* ヘッダー */
+#root-mobile-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  min-height: var(--header-h);
+  background-color: var(--c-panel);
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 14px;
+  flex-shrink: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  #root-mobile-top-bar {
+    max-width: none;
+    width: 100%;
+    margin-inline: 0;
+    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 0 max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
+    border-left: none;
+    border-right: none;
+  }
+}
+
+.root-mobile-title {
+  font-size: 20px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
+}
+
+.mobile-top-clocks {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+  position: relative;
+  top: 1px;
+}
+
+.mobile-clock-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-lo);
+  letter-spacing: 0em;
+  line-height: 1;
+  position: relative;
+  top: 4px;
+  margin-right: 0.6px;
+  transform: translateX(4px);
+}
+
+.mobile-clock-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateX(6px);
+}
+
+.mobile-clock-val:not(:last-child) {
+  margin-inline-end: 6px;
+}
+
+.mobile-clock-val .clock-colon {
+  top: -2px;
+}
+
+.mobile-clock-moon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+}
+
+.mobile-clock-moon {
+  background: none;
+  border: none;
+  padding: 0px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  transition: transform 0.15s ease;
+  position: relative;
+  top: -1px;
+}
+
+.mobile-clock-moon:hover,
+.mobile-clock-moon:focus-visible {
+  transform: scale(1.1);
+  outline: none;
+}
+
+.mobile-moon-tooltip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--c-text-hi);
+  background: rgba(5, 20, 46, 0.96);
+  border: 1px solid rgba(var(--rgb-line-gold), 0.65);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  z-index: 65;
+  pointer-events: none;
+}
+
+.mobile-moon-tooltip.is-open {
+  display: block;
+  animation: win-fade 0.14s ease-out;
+}
+
+
+/* Toast Notifications */
+.toast-container-wrapper {
+  position: fixed;
+  top: calc(var(--header-h) + 12px);
+  right: 14px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: calc(100vw - 28px);
+}
+
+.toast-item-base {
+  position: relative;
+  padding: 12px 20px;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--c-text-hi);
+  background: var(--c-toast-bg);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--c-border);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    inset 0 0 12px rgba(20, 34, 56, 0.8);
+  pointer-events: auto;
+  transition:
+    transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+    opacity 0.25s ease;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.toast-item-base.toast-success {
+  border-color: var(--c-cyan);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(34, 211, 238, 0.3),
+    inset 0 0 12px rgba(20, 50, 70, 0.8);
+  color: var(--c-toast-success);
+}
+
+.toast-item-base.toast-error {
+  border-color: var(--c-error);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(239, 68, 68, 0.3),
+    inset 0 0 12px rgba(60, 20, 25, 0.8);
+  color: var(--c-toast-error);
+}
+
+.toast-item-base.toast-info {
+  border-color: var(--c-gold);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(245, 158, 11, 0.3),
+    inset 0 0 12px rgba(60, 45, 20, 0.8);
+  color: var(--c-toast-info);
+}
+
+.toast-item-base.opacity-0 {
+  opacity: 0;
+}
+
+.toast-item-base.translate-x-full {
+  transform: translateX(120%);
+}
+
+@media (max-width: 600px) {
+  .toast-container-wrapper {
+    top: calc(var(--header-h) + 8px);
+    right: 10px;
+    left: auto;
+    max-width: calc(100vw - 20px);
+  }
+
+  .toast-item-base {
+    font-size: 12px;
+    padding: 10px 16px;
+  }
+}
+
+/* 一覧の暖機用の目に見えない点(app.ts の attachListWarmUp が使う) */
+#warm-dot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  background: #fff;
+  opacity: 0.03;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+}
+
+/* 接続中の案内(app.ts の startConnectionMonitor が出す) */
+#connection-notice {
+  position: fixed;
+  top: calc(var(--header-h) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 28px);
+  padding: 8px 16px;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-toast-info);
+  background: var(--c-toast-bg);
+  border: 1px solid var(--c-gold);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+/* トーストの残り時間の線(app.ts の showToast が --toast-ms を渡す) */
+.toast-item-base::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left center;
+  animation: toast-timer var(--toast-ms, 4000ms) linear forwards;
+}
+
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* 報告・認証モーダルの出入り(.hidden を外した瞬間に、1回だけ動く) */
+.report-modal-backdrop,
+.auth-modal-backdrop {
+  animation: win-fade 0.18s ease-out both;
+}
+
+.report-modal-backdrop .modal-content-base,
+.auth-modal-backdrop .modal-content-base {
+  animation: win-pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .toast-item-base::after,
+  .report-modal-backdrop,
+  .auth-modal-backdrop,
+  .report-modal-backdrop .modal-content-base,
+  .auth-modal-backdrop .modal-content-base {
+    animation: none;
+  }
+}

@@ -1,0 +1,461 @@
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* palette */
+  --c-bg: #050A12;
+  --c-surface: #0E2D5F;
+  --c-surface-ho: #123873;
+  --c-surface-sel: #184E99;
+  --c-panel: #071936;
+
+  /* rank */
+  --c-all: #D87991;
+  --c-all-dark: #3D1B28;
+  --c-s: #E2B85C;
+  --c-s-dark: #3D3016;
+  --c-a: #65B9D8;
+  --c-a-dark: #132E3D;
+  --c-f: #B18BE0;
+  --c-f-dark: #2C1A42;
+
+  /* text */
+  --c-text-hi: #e4f5ff;
+  --c-text-mid: #b7cadb;
+  --c-text-lo: #8BA3BF;
+  --c-text-sel: #E8F0F8;
+  --c-text-off: #6B839E;
+
+  /* borders */
+  --c-border: #3E5F8A;
+  --c-border-sel: #94B4DB;
+  --c-line-gold: #d8c48a;
+  --rgb-line-gold: 216, 196, 138;
+  --c-frame: #9a8a5c;
+
+  /* progress */
+  --c-ring-blue: #508fee;
+  --c-ring-green: #25ad5e;
+  --c-ring-yellow: #bb8c26;
+  --c-ring-orange: #bb5f2a;
+  --c-ring-red: #b10d12;
+
+  /* status */
+  --c-offline-bg: #3b1313;
+  --c-offline-text: #f87171;
+  --c-error: #ef4444;
+  --c-gold: #E2B85C;
+  --c-cyan: #20c3ff;
+  --c-emerald: #10b981;
+
+  /* toast */
+  --c-toast-bg: rgba(11, 20, 36, 0.95);
+  --c-toast-success: #a5f3fc;
+  --c-toast-error: #fca5a5;
+  --c-toast-info: #fde68a;
+
+  /* shape */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  /* layout */
+  --header-h: 36px;
+  --footer-h: 42px;
+  --footer-safe: calc(var(--footer-h) + env(safe-area-inset-bottom, 0px));
+  --layout-w: 1024px;
+  --chrome-overhang: 40px;
+  --chrome-w: calc(var(--layout-w) + var(--chrome-overhang) * 2);
+
+  /* list row */
+  --row-h: 40px;
+  --row-stripe: 4px;
+  --row-stripe-sel: 6px;
+  --row-badge: 28px;
+  --row-radius: 6px;
+
+  /* z-index */
+  --z-sidebar: 50;
+  --z-header: 60;
+  --z-footer: 60;
+  --z-card-mob: 70;
+  --z-magnifier: 75;
+  --z-modal-bd: 80;
+  --z-modal: 85;
+  --z-toast: 90;
+  --z-loading: 100;
+
+  /* typography */
+  --font-ui: 'Inter', sans-serif;
+  --font-mono: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
+  --font-display: "Cinzel", var(--font-ui);
+
+  /* rgb (for rgba) */
+  --rgb-a: 101, 185, 216;
+
+  /* badge / tooltip */
+  --c-on-cyan: #04202a;
+  --c-tip-bg: #14253d;
+  --c-tip-line: #38849c;
+
+  /* group band: green */
+  --c-band-ok-from: #236b43;
+  --c-band-ok-to: #17482e;
+  --c-band-ok-line: #3d8f5f;
+  --c-band-ok-stripe: #4ade80;
+  --c-band-ok-hi-from: #2a7c4f;
+  --c-band-ok-hi-to: #1d5638;
+  --c-band-ok-hi-line: #52a878;
+  --c-band-ok-text: #f0fff5;
+  --c-band-ok-sub: #b7e4c7;
+
+  /* group band: red (pop window) */
+  --c-band-hot-from: #8a1f2e;
+  --c-band-hot-to: #5c1420;
+  --c-band-hot-line: #c23a4d;
+  --c-band-hot-stripe: #f87171;
+  --c-band-hot-hi-from: #a3263a;
+  --c-band-hot-hi-to: #6d1827;
+  --c-band-hot-hi-line: #dc5468;
+  --c-band-hot-text: #ffffff;
+  --c-band-hot-sub: #fecaca;
+
+  /* group band: gray (maintenance) */
+  --c-band-off-from: #4a5058;
+  --c-band-off-to: #353a41;
+  --c-band-off-line: #6b7280;
+  --c-band-off-stripe: #9ca3af;
+  --c-band-off-hi-from: #565d66;
+  --c-band-off-hi-to: #3d434b;
+  --c-band-off-hi-line: #858d9a;
+  --c-band-off-text: #f3f4f6;
+  --c-band-off-sub: #d1d5db;
+
+  /* card / window */
+  --c-win-from: #0D3875;
+  --c-win-to: #05142E;
+  --c-inset-bg: rgba(5, 16, 36, 0.65);
+  --rgb-glow: 32, 195, 255;
+  --rgb-inset-glow: 56, 189, 248;
+  --shadow-ring: 0 0 0 1px rgba(0, 0, 0, 0.7);
+  --shadow-win-glow: inset 0 0 40px rgba(var(--rgb-inset-glow), 0.05);
+
+  /* rank gradient / glow */
+  --c-a-to: #248aec;
+  --c-s-to: #facf57;
+  --c-f-to: #ce6bf8;
+  --glow-a: rgba(34, 211, 238, 0.4);
+  --glow-s: rgba(245, 158, 11, 0.4);
+  --glow-f: rgba(168, 85, 247, 0.4);
+
+  /* spawn point */
+  --c-pt-b1: #4494f7;
+  --c-pt-b2: #fd5c5c;
+  --c-pt-last: #34d399;
+
+  /* mobcard layout */
+  --mobcard-top-gap: 0px;
+  --mobcard-map-w: 500px;
+
+  /* rgb (window / border) */
+  --rgb-win-from: 13, 56, 117;
+  --rgb-win-to: 5, 20, 46;
+  --rgb-border-sel: 148, 180, 219;
+
+  /* footer / panel */
+  --c-bar-bg: rgba(6, 16, 36, 0.78);
+  --c-backdrop: rgba(3, 7, 14, 0.72);
+  --c-popup-bg: #1e2a38;
+  --c-diamond-hi: #f7ebc3;
+
+  /* mask */
+  --mask-diamond: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpolygon points='5,0 10,5 5,10 0,5'/%3E%3C/svg%3E");
+
+  /* window / accent */
+  --win-bg: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
+  --grad-accent: linear-gradient(90deg, var(--c-cyan), var(--c-f));
+  --grad-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
+  --grad-underline: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.5), rgba(var(--rgb-line-gold), 0.05));
+
+  /* button */
+  --c-on-accent: #000;
+  --c-btn-from: #1d2a47;
+  --c-btn-to: #111b30;
+  --c-btn-line: #5c5035;
+  --c-btn-line-hi: #a8965f;
+  --rgb-gold: 226, 184, 92;
+
+  /* field */
+  --c-inset-bg-deep: rgba(4, 12, 28, 0.75);
+  --shadow-inset: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 8px rgba(var(--rgb-glow), 0.3);
+
+  /* manual (markdown) */
+  --rgb-md-bg: 14, 31, 56;
+  --rgb-md-line: 36, 56, 90;
+  --c-md-h2: #7dd3fc;
+  --c-cyan-hi: #67e8f9;
+  --c-pre-bg: #060b13;
+}
+
+/* Base */
+html,
+body {
+  height: 100%;
+  background-color: var(--c-bg);
+  color: var(--c-text-hi);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  -ms-user-select: text;
+  user-select: text;
+}
+
+/* Utilities */
+.hidden {
+  display: none !important;
+}
+
+.text-cyan {
+  color: var(--c-cyan);
+}
+
+.text-yellow {
+  color: var(--c-gold);
+}
+
+.text-gray {
+  color: var(--c-text-lo);
+}
+
+.text-glow {
+  color: var(--c-gold);
+}
+
+.u-font-bold {
+  font-weight: 700;
+}
+
+.u-font-700 {
+  font-weight: 700;
+}
+
+.u-text-18 {
+  font-size: 18px;
+}
+
+.u-text-sm {
+  font-size: 12px;
+}
+
+.u-text-gold {
+  color: var(--c-gold);
+}
+
+.u-block {
+  display: block;
+}
+
+.u-mb-2 {
+  margin-bottom: 8px;
+}
+
+.u-mb-14 {
+  margin-bottom: 14px;
+}
+
+.u-mt-4 {
+  margin-top: 4px;
+}
+
+.u-mt-21 {
+  margin-top: 21px;
+}
+
+.u-flex {
+  display: flex;
+}
+
+.u-flex-col {
+  flex-direction: column;
+}
+
+.u-items-center {
+  align-items: center;
+}
+
+.u-justify-between {
+  justify-content: space-between;
+}
+
+.u-gap-2 {
+  gap: 8px;
+}
+
+.u-w-full {
+  width: 100%;
+}
+
+.truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.select-none {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+.hidden-toggle {
+  display: none;
+}
+
+/* Tailwind-ish classes used in HTML */
+.overflow-y-auto {
+  overflow-y: auto;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.inset-0 {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.space-y-2>*+* {
+  margin-top: 8px;
+}
+
+.leading-relaxed {
+  line-height: 1.6;
+}
+
+.text-xs {
+  font-size: 11px;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.text-gray-400 {
+  color: #9ca3af;
+}
+
+.text-gray-300 {
+  color: #d1d5db;
+}
+
+.text-gray-500 {
+  color: #6b7280;
+}
+
+.text-cyan-400 {
+  color: var(--c-cyan);
+}
+
+.text-center {
+  text-align: center;
+}
+
+.uppercase {
+  text-transform: uppercase;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+.gap-1 {
+  gap: 4px;
+}
+
+.gap-3 {
+  gap: 12px;
+}
+
+.justify-end {
+  justify-content: flex-end;
+}
+
+.u-inline-flex {
+  display: inline-flex;
+}
+
+.max-w-none {
+  max-width: none;
+}
+
+.clock-colon {
+  position: relative;
+}
+
+.u-msg {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--c-text-lo);
+  text-align: center;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: var(--radius-xs);
+}
