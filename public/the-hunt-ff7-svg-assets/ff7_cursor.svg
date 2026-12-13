@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="220" viewBox="0 0 430 220">
+  <title>FF7-style pointing hand cursor</title>
+  <defs>
+    <linearGradient id="glove" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".38" stop-color="#e8edf2"/>
+      <stop offset=".72" stop-color="#c5ced8"/>
+      <stop offset="1" stop-color="#f5f7fa"/>
+    </linearGradient>
+    <linearGradient id="cuff" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#aab5c2"/>
+      <stop offset=".45" stop-color="#f4f6f8"/>
+      <stop offset="1" stop-color="#b7c1cd"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="1.1"/>
+    </filter>
+  </defs>
+  <path d="M 36.0,156.0 L 43.0,173.0 L 51.0,181.0 L 63.0,179.0 L 87.0,180.0 L 94.0,173.0 L 85.0,173.0 L 81.0,169.0 L 77.0,160.0 L 72.0,138.0 L 72.0,118.0 L 74.0,121.0 L 77.0,146.0 L 81.0,159.0 L 86.0,167.0 L 97.0,168.0 L 93.0,162.0 L 94.0,159.0 L 99.0,168.0 L 116.0,179.0 L 137.0,186.0 L 154.0,188.0 L 196.0,186.0 L 182.0,173.0 L 181.0,160.0 L 186.0,153.0 L 191.0,151.0 L 187.0,146.0 L 186.0,136.0 L 188.0,130.0 L 198.0,122.0 L 194.0,115.0 L 194.0,109.0 L 200.0,97.0 L 194.0,97.0 L 177.0,118.0 L 159.0,129.0 L 143.0,133.0 L 128.0,132.0 L 153.0,127.0 L 171.0,117.0 L 180.0,108.0 L 189.0,95.0 L 178.0,88.0 L 178.0,85.0 L 196.0,92.0 L 211.0,92.0 L 210.0,90.0 L 213.0,84.0 L 215.0,94.0 L 220.0,103.0 L 230.0,113.0 L 244.0,120.0 L 255.0,121.0 L 262.0,118.0 L 265.0,115.0 L 267.0,108.0 L 252.0,85.0 L 243.0,64.0 L 238.0,58.0 L 201.0,46.0 L 188.0,40.0 L 184.0,37.0 L 185.0,36.0 L 197.0,40.0 L 195.0,38.0 L 196.0,36.0 L 204.0,43.0 L 234.0,51.0 L 240.0,54.0 L 247.0,62.0 L 255.0,81.0 L 263.0,75.0 L 291.0,73.0 L 378.0,74.0 L 385.0,72.0 L 389.0,73.0 L 392.0,81.0 L 389.0,72.0 L 401.0,64.0 L 404.0,58.0 L 404.0,50.0 L 402.0,46.0 L 397.0,42.0 L 386.0,39.0 L 294.0,33.0 L 263.0,33.0 L 213.0,27.0 L 180.0,26.0 L 149.0,34.0 L 118.0,48.0 L 101.0,59.0 L 86.0,63.0 L 81.0,70.0 L 74.0,92.0 L 73.0,87.0 L 75.0,78.0 L 82.0,61.0 L 86.0,57.0 L 94.0,57.0 L 87.0,50.0 L 64.0,51.0 L 52.0,49.0 L 45.0,55.0 L 39.0,66.0 L 32.0,93.0 L 31.0,128.0 Z" fill="url(#glove)" stroke="#080d16" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M145 35 C178 48 205 61 231 82" stroke="#ffffff" stroke-width="5" opacity=".9"/>
+    <path d="M245 90 C262 110 270 132 288 142" stroke="#a6b1bf" stroke-width="4" opacity=".8"/>
+    <path d="M168 146 C201 150 226 137 244 116" stroke="#7f8b99" stroke-width="5" opacity=".75"/>
+    <path d="M220 161 C251 174 288 180 320 170" stroke="#f8fafc" stroke-width="5" opacity=".9"/>
+    <path d="M218 190 C253 205 288 206 311 195" stroke="#f8fafc" stroke-width="4" opacity=".8"/>
+    <path d="M36 56 C23 93 22 147 38 178" stroke="#ffffff" stroke-width="5" opacity=".7"/>
+    <path d="M75 54 C64 94 65 144 80 174" stroke="#9ca8b7" stroke-width="4" opacity=".7"/>
+    <path d="M300 42 C335 49 367 51 397 48" stroke="#ffffff" stroke-width="4" opacity=".75"/>
+  </g>
+  <circle cx="385" cy="84" r="5" fill="#e63e48" opacity=".0"/>
+</svg>

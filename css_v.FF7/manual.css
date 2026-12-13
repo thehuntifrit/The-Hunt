@@ -1,13 +1,35 @@
 /*manual.css*/
 
+.manual-modal-top-border {
+  display: none;
+}
+
 .manual-modal-content {
-  background: var(--win-bg);
-  border-left: 1px solid var(--c-border);
-  border-right: 1px solid var(--c-border);
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border: none;
+  border-radius: var(--frame-radius);
+  box-shadow:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
 }
 
 .manual-modal-header {
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: none;
+  padding-bottom: 16px;
+  background: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 2px,
+      var(--c-frame-dark) 2px 4px,
+      var(--c-frame-silver) 4px 5px,
+      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
 }
 
 .manual-modal-title {
@@ -15,6 +37,7 @@
   font-size: 24px;
   font-weight: 700;
   color: var(--c-cyan);
+  text-shadow: 1px 1px 0 #000;
   text-transform: uppercase;
   letter-spacing: 1.5px;
   display: flex;
@@ -34,16 +57,31 @@
   }
 }
 
-/* 形は layout.css の「窓の✕ボタン」 */
+/* 形はFF7枠に揃えた✕ボタン */
 .manual-modal-close {
   position: absolute;
   right: 18px;
   top: 50%;
   transform: translateY(-50%);
-  min-width: 24px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  font-size: 13px;
+  color: var(--c-frame-silver);
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-frame-silver);
+  border-radius: var(--frame-radius-sm);
   z-index: 11;
   pointer-events: auto;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.manual-modal-close:hover,
+.manual-modal-close:focus-visible {
+  color: #fff;
+  background: var(--c-surface-ho);
+  border-color: var(--c-cyan);
+  box-shadow: none;
 }
 
 .manual-modal-close:active {
@@ -161,8 +199,8 @@
 
 /* Divider */
 #readme-container hr {
-  height: 1px;
-  background: var(--c-border);
+  height: 2px;
+  background: var(--c-row-line);
   border: none;
   margin: 0;
 }
@@ -191,7 +229,7 @@
   padding-left: 4px;
 }
 
-/* 箇条書きの点は、ひし形 */
+/* 箇条書きの点 */
 #readme-container ul>li {
   position: relative;
   padding-left: 16px;
@@ -200,12 +238,12 @@
 #readme-container ul>li::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: 0.66em;
+  left: 3px;
+  top: 0.68em;
   width: 5px;
   height: 5px;
-  transform: rotate(45deg);
-  background: var(--c-line-gold);
+  border-radius: 50%;
+  background: var(--c-frame-silver);
   opacity: 0.85;
 }
 
@@ -236,14 +274,14 @@
   background: rgba(var(--rgb-md-bg), 0.85);
   color: var(--c-text-hi);
   padding: 2px 6px;
-  border-radius: var(--radius-md);
+  border-radius: var(--frame-radius-sm);
   border: 1px solid rgba(var(--rgb-md-line), 0.5);
 }
 
 #readme-container pre {
   background: var(--c-pre-bg);
   border: 1px solid var(--c-border);
-  border-radius: var(--row-radius);
+  border-radius: var(--frame-radius-sm);
   padding: 12px 16px;
   overflow-x: auto;
   margin-top: 0;
@@ -265,7 +303,7 @@
   padding: 8px 16px;
   border-left: 3px solid var(--c-cyan);
   background: rgba(var(--rgb-md-bg), 0.35);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 0 var(--frame-radius-sm) var(--frame-radius-sm) 0;
   color: var(--c-text-lo);
 }
 

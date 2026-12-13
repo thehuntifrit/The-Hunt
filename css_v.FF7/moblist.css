@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 3px 6px 15px;
+  padding: 6px 6px 6px 10px;
   margin-top: 12px;
   margin-bottom: 0;
   background: linear-gradient(90deg, var(--band-from) 0%, var(--band-to) 100%);
@@ -70,16 +70,7 @@
   opacity: 0.8;
 }
 
-.status-group-separator::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  bottom: var(--mh-stripe-b);
-  width: var(--row-stripe);
-  background-color: var(--band-stripe);
-}
-
+.status-group-separator::before,
 .status-group-separator::after {
   display: none;
 }
@@ -292,10 +283,11 @@
 .moblist-item::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 3px;
-  bottom: var(--ml-stripe-b);
+  top: 5px;
+  left: 7px;
+  bottom: calc(var(--ml-stripe-b) + 4px);
   width: var(--row-stripe);
+  border-radius: 2px;
   background-color: var(--c-a);
 }
 
@@ -319,7 +311,7 @@
   justify-content: center;
   gap: 2px;
   overflow: hidden;
-  padding-left: calc(var(--row-stripe) + 11px);
+  padding-left: calc(var(--row-stripe) + 14px);
   padding-right: 8px;
   padding-top: 2px;
   padding-bottom: 2px;
@@ -721,34 +713,39 @@
 .moblist-item .moblist-report-btn {
   flex: 0 0 calc(var(--row-h) * 2 / 3);
   width: calc(var(--row-h) * 2 / 3);
-  height: 100%;
+  height: calc(100% - 10px);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(var(--rgb-a), 0.18);
-  border: none;
-  border-left: 1px solid var(--c-border);
+  background: rgba(5, 14, 34, 0.35);
+  border: 1px solid rgba(var(--rgb-border-sel), 0.25);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: none;
   cursor: pointer;
-  color: var(--c-cyan);
+  color: rgba(var(--rgb-a), 0.9);
+  text-shadow: 1px 1px 0 #000;
   font-size: 15px;
   -webkit-tap-highlight-color: transparent;
   outline: none;
-  transition: background-color 0.12s, color 0.12s;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
   z-index: 1;
   position: relative;
   margin-left: auto;
-  margin-right: 3px;
+  margin-right: 7px;
   padding: 0;
 }
 
 .moblist-item .moblist-report-btn:hover {
-  background-color: rgba(var(--rgb-a), 0.35);
+  background: rgba(var(--rgb-a), 0.18);
+  border-color: var(--c-border-sel);
   color: #fff;
 }
 
 .moblist-item .moblist-report-btn:active {
-  background-color: var(--c-cyan);
-  color: var(--c-bg);
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+  color: var(--c-on-accent);
+  text-shadow: none;
 }
 
 
