@@ -511,8 +511,15 @@
   border-color: var(--c-tip-line) transparent transparent transparent;
 }
 
-.memo-icon-container:hover .memo-tooltip,
-.memo-icon:hover .memo-tooltip {
+@media (hover: hover) {
+
+  .memo-icon-container:hover .memo-tooltip,
+  .memo-icon:hover .memo-tooltip {
+    display: block;
+  }
+}
+
+.memo-icon-container.is-open .memo-tooltip {
   display: block;
 }
 
