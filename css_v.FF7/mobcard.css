@@ -410,7 +410,7 @@
   width: 100%;
   padding: 5px 10px 6px;
   box-sizing: border-box;
-  background: var(--ff-box-bg);
+  background: var(--c-surface-ho);
   border: var(--ff-box-border);
   border-radius: var(--frame-radius-sm);
   box-shadow: var(--ff-box-shadow);
@@ -499,7 +499,7 @@
 }
 
 .mobcard-info-item {
-  background: var(--ff-box-bg);
+  background: var(--c-surface-ho);
   border: var(--ff-box-border);
   border-radius: var(--frame-radius-sm);
   box-shadow: var(--ff-box-shadow);
@@ -616,8 +616,8 @@
 }
 
 .mobcard-info-item.mobcard-highlight {
-  background: var(--c-surface-sel);
-  border-color: var(--c-text-hi);
+  background: var(--c-surface-ho);
+  border-color: var(--c-frame-silver);
   box-shadow: var(--ff-box-shadow);
 }
 
@@ -636,7 +636,7 @@
   word-break: break-word;
   width: 100%;
   box-sizing: border-box;
-  background: var(--ff-box-bg);
+  background: var(--c-surface-ho);
   border: var(--ff-box-border);
   border-radius: var(--frame-radius-sm);
   box-shadow: var(--ff-box-shadow);
@@ -857,14 +857,15 @@
   position: absolute;
   bottom: calc(100% + 1px);
   right: calc(100% + 1px);
-  background-color: rgba(10, 18, 32, 0.92);
+  background-color: var(--c-frame-bg);
   color: var(--c-text-hi);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 400;
   padding: 1px 3px;
   border-radius: var(--radius-xs);
-  border: 1px solid var(--c-border);
+  border: var(--ff-box-border);
+  box-shadow: var(--ff-box-shadow);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;

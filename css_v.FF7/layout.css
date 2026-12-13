@@ -323,7 +323,7 @@ body {
 
 .manual-modal-content {
   position: absolute;
-  inset: 0;
+  inset: 4px 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -399,10 +399,10 @@ body {
   box-shadow:
     0 1px 0 var(--c-frame-gray),
     0 2px 0 var(--c-frame-dark),
-    inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-inner),
-    inset 0 -4px 0 var(--c-border),
-    inset 0 -5px 0 var(--c-frame-dark);
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -503,29 +503,6 @@ body {
 .mobile-clock-moon:focus-visible {
   transform: scale(1.1);
   outline: none;
-}
-
-.mobile-moon-tooltip {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  padding: 4px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--c-text-hi);
-  background: rgba(5, 20, 46, 0.96);
-  border: 1px solid rgba(var(--rgb-line-gold), 0.65);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-  z-index: 65;
-  pointer-events: none;
-}
-
-.mobile-moon-tooltip.is-open {
-  display: block;
-  animation: win-fade 0.14s ease-out;
 }
 
 
@@ -673,4 +650,53 @@ body {
   .auth-modal-backdrop .modal-content-base {
     animation: none;
   }
+}
+
+/* 共通ツールチップ(tooltip.ts が #app-tooltip を1つだけ置く。文字の長さで大きさが決まる) */
+.app-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-toast);
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 5px 9px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-text-hi);
+  text-shadow: 1px 1px 0 #000;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--c-frame-bg);
+  border: var(--ff-box-border);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-box-shadow), 0 4px 12px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.app-tooltip.is-open {
+  visibility: visible;
+  opacity: 1;
+  animation: win-fade 0.12s ease-out;
+}
+
+.app-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x);
+  top: 100%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: var(--c-frame-silver);
+}
+
+.app-tooltip.is-below::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--c-frame-silver);
 }

@@ -396,9 +396,6 @@ export function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, Cu
   });
 }
 
-const TOOLTIP_FLIP_X = 35;
-const TOOLTIP_FLIP_Y = 15;
-
 export function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string, CullStatus>, mobNo: number, rank: string, isLastOne: boolean, culledOverride?: boolean): HTMLElement | null {
   const el = cloneTemplate('spawn-point-template');
   if (!el) return null;
@@ -436,10 +433,7 @@ export function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string
   const myId = getState().lodestoneId;
   const isMine = !!myId && String((pointStatus as any)?.reporter_id ?? "") === myId;
   const stateText = isLastOne ? "(確)" : isCulledFlag ? (isMine ? "(自分済)" : "(済)") : "";
-  el.dataset.tooltip = `${pointNumber} ${stateText}`;
-
-  if (Number(point.x) < TOOLTIP_FLIP_X) el.dataset.tipX = "right";
-  if (Number(point.y) < TOOLTIP_FLIP_Y) el.dataset.tipY = "down";
+  el.dataset.tip = `${pointNumber} ${stateText}`.trim();
 
   Object.assign(el.dataset, {
     locationId: point.id,
@@ -717,15 +711,16 @@ export function updateMemoIcon(card: HTMLElement, mob: Mob): void {
   memoIconContainer.innerHTML = '';
   if (shouldShowMemo) {
     memoIconContainer.classList.remove('hidden');
+    memoIconContainer.dataset.tip = memoText;
+    memoIconContainer.setAttribute('data-tip-tap', '');
     const el = cloneTemplate('memo-icon-template') as HTMLElement | null;
     if (el) {
-      const tip = el.querySelector('.memo-tooltip');
-      if (tip) tip.textContent = memoText;
-      if (!window.matchMedia('(hover: none), (pointer: coarse)').matches) el.setAttribute('title', memoText);
+      el.querySelector('.memo-tooltip')?.remove();
       memoIconContainer.appendChild(el);
     }
   } else {
     memoIconContainer.classList.add('hidden');
+    delete memoIconContainer.dataset.tip;
   }
 }
 

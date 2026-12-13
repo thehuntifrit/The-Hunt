@@ -478,51 +478,6 @@
   align-items: center;
 }
 
-.memo-tooltip {
-  display: none;
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: var(--c-tip-bg);
-  color: var(--c-text-hi);
-  border: 1px solid var(--c-tip-line);
-  padding: 5px 9px;
-  border-radius: var(--radius-xs);
-  font-size: 11px;
-  line-height: 1.35;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-width: 220px;
-  min-width: 60px;
-  width: max-content;
-  z-index: var(--z-modal);
-  pointer-events: none;
-}
-
-.memo-tooltip::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  border-width: 4px;
-  border-style: solid;
-  border-color: var(--c-tip-line) transparent transparent transparent;
-}
-
-@media (hover: hover) {
-
-  .memo-icon-container:hover .memo-tooltip,
-  .memo-icon:hover .memo-tooltip {
-    display: block;
-  }
-}
-
-.memo-icon-container.is-open .memo-tooltip {
-  display: block;
-}
-
 
 /* 4. エリアの行 */
 .moblist-area-row {

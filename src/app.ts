@@ -6,6 +6,7 @@ import { closeReportModal, openAuthModal, openReportModal, initModal } from "./m
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
 import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError, perfMark } from "./server";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
+import { initTooltip } from "./tooltip";
 import { Mob, RepopInfo } from "./types/mob";
 import {
   maintenanceSignal,
@@ -281,7 +282,7 @@ async function initApp(): Promise<void> {
     updateHeaderTime();
     scheduleHeaderClock();
     initAppNav();
-    initMoonTooltip();
+    initTooltip();
     attachLocationEvents();
     attachGlobalEventListeners();
     (window as any).renderMaintenanceStatus = renderMaintenanceStatus;
@@ -422,79 +423,11 @@ export function renderMaintenanceStatus(): void {
 }
 
 // ─── ヘッダー時刻 ───────────────────────────────────────
-let headerClocks: { lt: Element[]; et: Element[]; moon: HTMLElement[]; moonTooltip: HTMLElement[] } | null = null;
+let headerClocks: { lt: Element[]; et: Element[]; moon: HTMLElement[] } | null = null;
 let lastLtStr = "";
 let lastEtStr = "";
 let lastMoonIcon = "";
 let lastMoonName = "";
-
-function positionTooltipAtMouse(tip: HTMLElement, e: MouseEvent): void {
-  const OFFSET = 14;
-  tip.style.position = 'fixed';
-  tip.style.right = 'auto';
-  tip.style.bottom = 'auto';
-  tip.style.transform = 'none';
-  tip.style.pointerEvents = 'none';
-
-  let left = e.clientX + OFFSET;
-  let top = e.clientY - tip.offsetHeight / 2;
-
-  if (left + tip.offsetWidth > window.innerWidth - 8) {
-    left = e.clientX - OFFSET - tip.offsetWidth;
-  }
-  top = Math.max(8, Math.min(top, window.innerHeight - tip.offsetHeight - 8));
-
-  tip.style.left = `${left}px`;
-  tip.style.top = `${top}px`;
-}
-
-function initMoonTooltip(): void {
-  const btns = document.querySelectorAll<HTMLElement>('.js-moon-clock');
-  const tooltips = document.querySelectorAll<HTMLElement>('.js-moon-tooltip');
-  if (btns.length === 0 || tooltips.length === 0) return;
-
-  const closeAll = () => {
-    tooltips.forEach(t => t.classList.remove('is-open'));
-  };
-
-  const canHover = window.matchMedia('(hover: hover)');
-
-  btns.forEach(btn => {
-    const wrap = btn.closest('.mobile-clock-moon-wrap');
-    const tip = wrap?.querySelector<HTMLElement>('.js-moon-tooltip');
-    if (!tip) return;
-
-    btn.addEventListener('mouseenter', (e) => {
-      if (!canHover.matches) return;
-      closeAll();
-      tip.classList.add('is-open');
-      positionTooltipAtMouse(tip, e);
-    });
-    btn.addEventListener('mousemove', (e) => {
-      if (!canHover.matches || !tip.classList.contains('is-open')) return;
-      positionTooltipAtMouse(tip, e);
-    });
-    btn.addEventListener('mouseleave', () => {
-      if (!canHover.matches) return;
-      tip.classList.remove('is-open');
-    });
-
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (canHover.matches) return;
-      const willOpen = !tip.classList.contains('is-open');
-      closeAll();
-      if (willOpen) tip.classList.add('is-open');
-    });
-  });
-
-  document.addEventListener('click', (e) => {
-    const target = e.target as HTMLElement;
-    if (!target.closest('.mobile-clock-moon-wrap')) {
-      closeAll();
-    }
-  });
-}
 
 const ET_MINUTE_MS_EXACT = 175000 / 60;
 let headerTimer: ReturnType<typeof setTimeout> | null = null;
@@ -542,8 +475,7 @@ export function updateHeaderTime(): void {
     headerClocks = {
       lt: Array.from(document.querySelectorAll('.js-lt-clock')),
       et: Array.from(document.querySelectorAll('.js-et-clock')),
-      moon: Array.from(document.querySelectorAll<HTMLElement>('.js-moon-clock')),
-      moonTooltip: Array.from(document.querySelectorAll<HTMLElement>('.js-moon-tooltip'))
+      moon: Array.from(document.querySelectorAll<HTMLElement>('.js-moon-clock'))
     };
   }
 
@@ -556,9 +488,8 @@ export function updateHeaderTime(): void {
       el.setAttribute('aria-label', label);
     }
     if (el.hasAttribute('title')) el.removeAttribute('title');
-  });
-  headerClocks.moonTooltip.forEach(el => {
-    if (el.textContent !== moon.fullName) el.textContent = moon.fullName;
+    if (el.dataset.tip !== moon.fullName) el.dataset.tip = moon.fullName;
+    if (!el.hasAttribute('data-tip-tap')) el.setAttribute('data-tip-tap', '');
   });
 }
 
@@ -1945,26 +1876,6 @@ function initAppEventListeners(): void {
   });
 }
 
-function closeMemoTips(): void {
-  document.querySelectorAll(".memo-icon-container.is-open").forEach(el => el.classList.remove("is-open"));
-}
-
-function handleMemoTipTap(e: Event): void {
-  const icon = (e.target as HTMLElement).closest(".memo-icon-container") as HTMLElement | null;
-  if (!icon) return;
-  const isTouch = (e as PointerEvent).pointerType === "touch" || window.matchMedia("(hover: none), (pointer: coarse)").matches;
-  if (!isTouch) return;
-  e.stopPropagation();
-  const willOpen = !icon.classList.contains("is-open");
-  closeMemoTips();
-  if (willOpen) icon.classList.add("is-open");
-}
-
-document.addEventListener("pointerdown", (e) => {
-  if ((e.target as HTMLElement | null)?.closest(".memo-icon-container")) return;
-  closeMemoTips();
-}, { capture: true, passive: true });
-
 function attachMobCardEvents(): void {
   const containers = [
     document.getElementById("moblist-container"),
@@ -1972,7 +1883,6 @@ function attachMobCardEvents(): void {
   ].filter(Boolean) as HTMLElement[];
 
   containers.forEach(c => c.addEventListener("click", handleGeneralClick));
-  containers.forEach(c => c.addEventListener("click", handleMemoTipTap, true));
 
   const pane = document.getElementById("mobcard-pane");
   if (pane) {

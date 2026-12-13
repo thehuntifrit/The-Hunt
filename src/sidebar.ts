@@ -967,7 +967,12 @@ function initDrawer(): void {
     if (!drawer || !btn) return;
 
     btn.addEventListener("click", () => {
-        setDrawerOpen(!isDrawerOpen(), true);
+        const opening = !isDrawerOpen();
+        if (opening && !desktopMq.matches) {
+            if (isRankOpen) closeRankPanel();
+            if (isSearchOpen) closeSearchPanel();
+        }
+        setDrawerOpen(opening, true);
     });
 
     btn.addEventListener("keydown", (e) => {

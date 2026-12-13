@@ -14,10 +14,10 @@
   box-shadow:
     0 -1px 0 var(--c-frame-gray),
     0 -2px 0 var(--c-frame-dark),
-    inset 0 2px 0 var(--c-frame-silver),
-    inset 0 3px 0 var(--c-frame-inner),
-    inset 0 4px 0 var(--c-border),
-    inset 0 5px 0 var(--c-frame-dark);
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
   display: flex;
   flex-direction: column;
 }
@@ -298,7 +298,7 @@
 .appnav-panel {
   display: none;
   position: fixed;
-  bottom: var(--footer-safe);
+  bottom: calc(var(--footer-safe) + 4px);
   left: 0;
   width: 100%;
   max-height: 60vh;
