@@ -413,8 +413,27 @@ function unlockAudio(): Promise<void> {
         .catch(err => { handleAppError(err, "音声の有効化失敗", false); });
 }
 
+function positionVolumePopup(): void {
+    const popup = DOM.notifyPopup as HTMLElement | null;
+    const label = DOM.notificationToggle?.closest('.appnav-btn') as HTMLElement | null;
+    const host = popup?.offsetParent as HTMLElement | null;
+    if (!popup || !label || !host) return;
+
+    const hostRect = host.getBoundingClientRect();
+    const btnRect = label.getBoundingClientRect();
+    const margin = 8;
+    const width = popup.offsetWidth;
+
+    const centered = btnRect.left + btnRect.width / 2 - width / 2 - hostRect.left;
+    const left = Math.max(margin, Math.min(centered, hostRect.width - width - margin));
+
+    popup.style.left = `${Math.round(left)}px`;
+    popup.style.right = "auto";
+}
+
 function openVolumePopup(): void {
     DOM.notifyPopup?.classList.add('is-open');
+    positionVolumePopup();
 }
 
 function closeVolumePopup(): void {
@@ -910,6 +929,86 @@ function saveState(key: string, value: any): void {
     localStorage.setItem("sidebarState", JSON.stringify(s));
 }
 
+// ─── ドロワー(告知/メンテ/エラー/説明の格納) ─────────────
+function getDrawerEl(): HTMLElement | null {
+    return document.getElementById("appnav-drawer");
+}
+
+function getDrawerBtnEl(): HTMLElement | null {
+    return document.getElementById("appnav-menu-btn");
+}
+
+function getDrawerItems(): HTMLElement[] {
+    const drawer = getDrawerEl();
+    return drawer ? Array.from(drawer.querySelectorAll<HTMLElement>(".appnav-btn")) : [];
+}
+
+function isDrawerOpen(): boolean {
+    const drawer = getDrawerEl();
+    return !!drawer && !drawer.classList.contains("hidden");
+}
+
+function setDrawerOpen(open: boolean, focusFirst = false): void {
+    const drawer = getDrawerEl();
+    if (!drawer) return;
+    const btn = getDrawerBtnEl();
+    drawer.classList.toggle("hidden", !open);
+    btn?.classList.toggle("is-open", open);
+    btn?.setAttribute("aria-expanded", String(open));
+    if (open && focusFirst) getDrawerItems()[0]?.focus();
+}
+
+function initDrawer(): void {
+    const drawer = getDrawerEl();
+    const btn = getDrawerBtnEl();
+    if (!drawer || !btn) return;
+
+    btn.addEventListener("click", () => {
+        setDrawerOpen(!isDrawerOpen(), true);
+    });
+
+    btn.addEventListener("keydown", (e) => {
+        if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !isDrawerOpen()) {
+            e.preventDefault();
+            setDrawerOpen(true, true);
+        }
+    });
+
+    drawer.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest(".appnav-btn")) setDrawerOpen(false);
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+        if (!isDrawerOpen()) return;
+        const target = e.target as Node | null;
+        if (target && (drawer.contains(target) || btn.contains(target))) return;
+        setDrawerOpen(false);
+    }, { capture: true, passive: true });
+
+    document.addEventListener("keydown", (e) => {
+        if (!isDrawerOpen()) return;
+
+        if (e.key === "Escape") {
+            setDrawerOpen(false);
+            btn.focus();
+            return;
+        }
+
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        const items = getDrawerItems();
+        const active = document.activeElement as HTMLElement | null;
+        if (items.length === 0 || !active || !(drawer.contains(active) || btn.contains(active))) return;
+
+        e.preventDefault();
+        const idx = items.indexOf(active);
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        const next = idx < 0
+            ? (step === 1 ? 0 : items.length - 1)
+            : (idx + step + items.length) % items.length;
+        items[next].focus();
+    });
+}
+
 export function initAppNav(): void {
     const nav = DOM.appNav;
     if (!nav) return;
@@ -955,6 +1054,7 @@ export function initAppNav(): void {
     }
 
     initSearchPanel();
+    initDrawer();
 }
 
 function initSearchPanel(): void {

@@ -203,6 +203,23 @@
   --c-md-h2: #7dd3fc;
   --c-cyan-hi: #67e8f9;
   --c-pre-bg: #060b13;
+
+  /* FF7 frame (仮: 実画面で微調整) */
+  --c-frame-silver: #c8cedd;
+  --c-frame-dark: #04080f;
+  --c-frame-gray: #6b7890;
+  --c-frame-inner: #8e94a8;
+  --c-frame-bg: #0b1d3f;
+  --c-frame-rule: var(--c-text-sel);
+  --c-row-line: var(--c-surface);
+  --frame-radius: 8px;
+  --frame-radius-sm: 4px;
+  --frame-border: 2px solid var(--c-frame-silver);
+  --frame-inset:
+    inset 0 0 0 1px var(--c-frame-dark),
+    inset 0 0 0 2px var(--c-frame-gray),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border);
 }
 
 /* Base */

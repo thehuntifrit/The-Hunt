@@ -8,9 +8,21 @@
   width: 100%;
   height: var(--footer-safe);
   z-index: var(--z-footer);
-  background-color: var(--c-panel);
-  border-top: 1px solid var(--c-border);
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border-top: none;
   border-right: none;
+  box-shadow:
+    0 -1px 0 var(--c-frame-gray),
+    0 -2px 0 var(--c-frame-dark),
+    inset 0 2px 0 var(--c-frame-silver),
+    inset 0 3px 0 var(--c-frame-inner),
+    inset 0 4px 0 var(--c-border),
+    inset 0 5px 0 var(--c-frame-dark);
   display: flex;
   flex-direction: column;
 }
@@ -36,6 +48,18 @@
   margin: 0 auto;
 }
 
+.appnav-inner:has(.appnav-drawer .has-alert) .appnav-menu-btn .appnav-icon::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--c-error);
+  pointer-events: none;
+}
+
 .appnav-main-nav {
   display: flex;
   flex-direction: column;
@@ -57,7 +81,10 @@
   padding-top: 0;
 }
 
-.appnav-btn {
+.appnav-btn,
+.appnav-menu-btn {
+  /* カーソル(仮の矢印)。自作SVGができたら、この url(...) を差し替える */
+  --ff-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath fill='white' d='M0 4h8V0l8 6-8 6V8H0z'/%3E%3C/svg%3E");
   flex: 1 1 0;
   display: flex;
   flex-direction: column;
@@ -96,20 +123,38 @@
   font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 500;
-  color: var(--c-text-lo);
+  color: var(--c-text-off);
+  text-shadow: 1px 1px 0 #000;
   transition: color 0.15s;
   line-height: 1;
 }
 
+.appnav-btn::after,
+.appnav-menu-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  width: 18px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: var(--ff-cursor) center / contain no-repeat;
+  filter: drop-shadow(2px 3px 1px rgba(0, 0, 0, 0.85));
+  opacity: 0;
+  pointer-events: none;
+}
+
 .appnav-btn.active,
 .appnav-btn.appnav-active,
-.appnav-btn[data-active] {
-  background-color: var(--c-surface-sel);
+.appnav-btn[data-active],
+.appnav-menu-btn.is-open {
+  background-color: transparent;
 }
 
 .appnav-btn.active .appnav-icon,
 .appnav-btn.appnav-active .appnav-icon,
-.appnav-btn[data-active] .appnav-icon {
+.appnav-btn[data-active] .appnav-icon,
+.appnav-menu-btn.is-open .appnav-icon {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -120,24 +165,35 @@
 
 .appnav-btn.active .appnav-label,
 .appnav-btn.appnav-active .appnav-label,
-.appnav-btn[data-active] .appnav-label {
-  color: #ffffff;
+.appnav-btn[data-active] .appnav-label,
+.appnav-menu-btn.is-open .appnav-label {
+  color: var(--c-text-hi);
   font-weight: 600;
-  text-shadow: 0 0 6px rgba(var(--rgb-glow), 0.6);
 }
 
 .appnav-btn.active::after,
 .appnav-btn.appnav-active::after,
-.appnav-btn[data-active]::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background-color: var(--c-cyan);
-  box-shadow: 0 0 10px var(--c-cyan), 0 0 4px var(--c-cyan);
+.appnav-btn[data-active]::after,
+.appnav-menu-btn.is-open::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+
+  .appnav-btn:not(.is-disabled):hover::after,
+  .appnav-menu-btn:hover::after {
+    opacity: 1;
+  }
+}
+
+.appnav-btn:focus-visible::after,
+.appnav-menu-btn:focus-visible::after {
+  opacity: 1;
+}
+
+.appnav-btn:focus-visible .appnav-label,
+.appnav-menu-btn:focus-visible .appnav-label {
+  color: var(--c-text-hi);
 }
 
 .appnav-btn.has-alert .appnav-icon::after {
@@ -200,6 +256,67 @@
     max-width: var(--layout-w);
     margin-inline: auto;
     padding: 0;
+  }
+}
+
+/* 1-2. ドロワー(告知 / メンテ / エラー / 説明) */
+.appnav-menu-btn {
+  color: var(--c-text-hi);
+}
+
+.appnav-drawer {
+  position: fixed;
+  left: calc(max(0px, (100vw - var(--layout-w)) / 2) + 4px);
+  bottom: calc(var(--footer-safe) + 4px);
+  z-index: var(--z-footer);
+  display: flex;
+  flex-direction: column;
+  width: min(200px, calc(100vw - 8px));
+  padding: 6px 0;
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border-radius: var(--frame-radius-sm);
+  box-shadow:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    0 3px 10px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
+  animation: appnav-dock-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.appnav-drawer .appnav-btn {
+  flex: none;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 16px 0 34px;
+}
+
+.appnav-drawer .appnav-btn::after {
+  left: 10px;
+}
+
+.appnav-drawer .appnav-icon {
+  width: 22px;
+  font-size: 18px;
+}
+
+.appnav-drawer .appnav-label {
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appnav-drawer {
+    animation: none;
   }
 }
 
@@ -279,7 +396,12 @@
   padding-bottom: 0;
   padding-right: 32px;
   margin-bottom: 8px;
-  border-bottom: 1px solid rgba(var(--rgb-line-gold), 0.35);
+  border-bottom: none;
+  background: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 3px,
+      var(--c-frame-dark) 3px 5px,
+      var(--c-frame-silver) 5px 7px,
+      var(--c-frame-dark) 7px 8px) left bottom / 100% 8px no-repeat;
 }
 
 .appnav-section-title {
@@ -413,7 +535,7 @@
   }
 }
 
-/* 3-4. 窓の飾り(内側の線・✕ボタン・四隅のひし形の形は layout.css) */
+/* 3-4. 窓の飾り(枠は layout.css の共通指定を、ここで FF7 風に上書き) */
 .appnav-popup-close,
 .appnav-panel .ff-corner {
   display: none;
@@ -428,7 +550,52 @@
 }
 
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) .ff-corner {
-  display: block;
+  display: none;
+}
+
+.appnav-panel:is(.is-popup, .is-docked, .is-floating) {
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border: none;
+  border-radius: var(--frame-radius-sm);
+  box-shadow:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    var(--win-drop),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
+}
+
+.appnav-panel.is-docked {
+  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+}
+
+.appnav-panel:is(.is-popup, .is-docked, .is-floating)::before {
+  content: none;
+}
+
+.appnav-panel .appnav-popup-close {
+  color: var(--c-frame-silver);
+  background: rgba(0, 0, 0, 0.45);
+  border-color: var(--c-frame-silver);
+  box-shadow: 0 0 0 1px var(--c-frame-dark);
+}
+
+.appnav-panel .appnav-popup-close:hover,
+.appnav-panel .appnav-popup-close:focus-visible {
+  color: #fff;
+  border-color: var(--c-cyan);
+  box-shadow: 0 0 0 1px var(--c-frame-dark), 0 0 8px rgba(var(--rgb-glow), 0.6);
+}
+
+.appnav-panel-top-border {
+  display: none;
 }
 
 
@@ -442,19 +609,25 @@
 .appnav-search-input {
   width: 100%;
   height: clamp(32px, 7.5vw, 35px);
-  padding: 0 36px 0 12px;
+  padding: 0 36px 4px 4px;
   font-size: 14px;
   color: var(--c-text-hi);
-  background: var(--c-bar-bg);
-  border: 1px solid rgba(var(--rgb-line-gold), 0.4);
-  border-radius: var(--radius-sm);
+  text-shadow: 1px 1px 0 #000;
+  caret-color: var(--c-text-hi);
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 18px, transparent 18px 22px);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 3px;
+  border: none;
+  border-radius: 0;
   outline: none;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
+  box-shadow: none;
 }
 
 .appnav-search-input:focus {
-  border-color: var(--c-cyan);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45), 0 0 8px rgba(var(--rgb-glow), 0.35);
+  background-image: repeating-linear-gradient(to right, var(--c-border-sel) 0 18px, transparent 18px 22px);
+  box-shadow: none;
 }
 
 .appnav-search-input::placeholder {
@@ -490,6 +663,7 @@
 .appnav-alert {
   font-size: 15px;
   color: var(--c-text-hi);
+  text-shadow: 1px 1px 0 #000;
   line-height: 1.6;
 }
 
@@ -498,6 +672,7 @@
   font-size: 24px;
   font-weight: 500;
   text-align: center;
+  text-shadow: 2px 2px 0 #000;
 }
 
 .js-maintenance-content.is-maint-empty {
@@ -530,17 +705,18 @@
   gap: 6px;
   align-items: flex-start;
   padding: 6px 0;
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: 2px solid var(--c-row-line);
   font-size: 15px;
 }
 
 .appnav-error-time {
-  color: var(--c-text-lo);
+  color: var(--c-text-off);
   white-space: nowrap;
 }
 
 .error-msg {
   color: var(--c-offline-text);
+  text-shadow: 1px 1px 0 #000;
 }
 
 
@@ -560,6 +736,8 @@
 
 /* 6-1. ボタン共通(ランクタブ / エリアボタン) */
 :is(.appnav-rank-tab, .area-filter-btn) {
+  /* カーソル(仮の矢印)。自作SVGができたら、この url(...) を差し替える */
+  --ff-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath fill='white' d='M0 4h8V0l8 6-8 6V8H0z'/%3E%3C/svg%3E");
   --rk: var(--c-cyan);
   position: relative;
   isolation: isolate;
@@ -571,7 +749,7 @@
   font-family: var(--font-ui);
   font-weight: 600;
   letter-spacing: 0.05em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  text-shadow: 1px 1px 0 #000;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
@@ -596,25 +774,17 @@
   line-height: 1;
   font-size: clamp(15px, 3.2vw, 16px);
   box-sizing: border-box;
-  background: var(--c-bar-bg);
-  border-top: 1px solid rgba(var(--rgb-a), 0.35);
-  border-bottom: 1px solid rgba(var(--rgb-a), 0.35);
-  transition: color 0.22s ease, background 0.22s ease, filter 0.15s ease;
+  background: transparent;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, filter 0.15s ease;
 }
 
 .appnav-rank-tab:not(.is-active):hover {
-  background: rgba(var(--rgb-a), 0.08);
+  opacity: 1;
 }
 
 .appnav-rank-tab+.appnav-rank-tab::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 24%;
-  bottom: 24%;
-  width: 1px;
-  background: rgba(var(--rgb-border-sel), 0.22);
-  pointer-events: none;
+  content: none;
 }
 
 .appnav-rank-tab:active {
@@ -622,28 +792,23 @@
   transform: translateY(1px);
 }
 
-/* 選択中の左右ひし形 */
+/* 選択中のカーソル(左側) */
 .appnav-rank-tab::after {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+  top: 50%;
+  left: 4px;
+  width: 14px;
+  height: 11px;
+  transform: translateY(-50%);
+  background: var(--ff-cursor) center / contain no-repeat;
+  filter: drop-shadow(2px 3px 1px rgba(0, 0, 0, 0.85));
   opacity: 0;
-  background: var(--c-diamond-hi);
-  -webkit-mask-image: var(--mask-diamond), var(--mask-diamond);
-  mask-image: var(--mask-diamond), var(--mask-diamond);
-  -webkit-mask-position: clamp(8px, 2.2vw, 11px) 50%, calc(100% - clamp(8px, 2.2vw, 11px)) 50%;
-  mask-position: clamp(8px, 2.2vw, 11px) 50%, calc(100% - clamp(8px, 2.2vw, 11px)) 50%;
-  -webkit-mask-size: clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px), clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px);
-  mask-size: clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px), clamp(5px, 1.4vw, 7px) clamp(5px, 1.4vw, 7px);
-  -webkit-mask-repeat: no-repeat, no-repeat;
-  mask-repeat: no-repeat, no-repeat;
-  filter: drop-shadow(0 0 3px var(--rk));
+  pointer-events: none;
   transition: opacity 0.15s ease;
 }
 
-/* PC: タブ幅が狭いので、ひし形を端に寄せて文字との間隔を確保 */
+/* PC: タブ幅に余裕があるので、カーソルを少し内側に置く */
 @media (min-width: 900px) {
   .appnav-panel.is-floating .appnav-rank-tab {
     font-size: 16px;
@@ -651,10 +816,7 @@
   }
 
   .appnav-panel.is-floating .appnav-rank-tab::after {
-    -webkit-mask-position: 4px 50%, calc(100% - 4px) 50%;
-    mask-position: 4px 50%, calc(100% - 4px) 50%;
-    -webkit-mask-size: 6px 6px, 6px 6px;
-    mask-size: 6px 6px, 6px 6px;
+    left: 6px;
   }
 }
 
@@ -690,27 +852,16 @@
   line-height: 1;
   font-size: clamp(15px, 3vw, 16px);
   font-weight: 500;
-  color: var(--c-text-lo);
+  color: var(--c-text-off);
   outline: none;
   white-space: nowrap;
   box-sizing: border-box;
-  background: var(--c-bar-bg);
-  border-top: 1px solid rgba(var(--rgb-a), 0.35);
-  border-bottom: 1px solid rgba(var(--rgb-a), 0.35);
-  transition: color 0.22s ease,
-    background 0.22s ease,
-    text-shadow 0.22s ease;
+  background: transparent;
+  transition: color 0.22s ease, text-shadow 0.22s ease;
 }
 
 .area-filter-btn+.area-filter-btn::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 24%;
-  bottom: 24%;
-  width: 1px;
-  background: rgba(var(--rgb-border-sel), 0.22);
-  pointer-events: none;
+  content: none;
 }
 
 /* 下辺の発光ライン */
@@ -731,7 +882,6 @@
 
 .area-filter-btn:not(.is-selected):hover {
   color: var(--c-text-hi);
-  background: rgba(var(--rgb-a), 0.08);
 }
 
 .area-filter-btn:active {
@@ -754,15 +904,8 @@
 
 /* 選択中(ランク色・エリアボタンの指定より後ろに置くこと) */
 .appnav-rank-tab.is-active {
-  color: #fff;
-  background: linear-gradient(180deg,
-      color-mix(in srgb, var(--rk) 48%, #1d3157) 0%,
-      color-mix(in srgb, var(--rk) 30%, #111f38) 48%,
-      color-mix(in srgb, var(--rk) 18%, #0a1426) 52%,
-      color-mix(in srgb, var(--rk) 32%, #132342) 100%);
-  border-top-color: var(--rk);
-  border-bottom-color: var(--rk);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--rk) 50%, transparent));
+  opacity: 1;
+  text-shadow: 1px 1px 0 #000, 0 0 8px color-mix(in srgb, var(--rk) 60%, transparent);
 }
 
 .appnav-rank-tab.is-active::after {
@@ -771,11 +914,7 @@
 
 .area-filter-btn.is-selected {
   color: #fff;
-  text-shadow: 0 0 8px color-mix(in srgb, var(--rk) 60%, transparent);
-  background: linear-gradient(180deg,
-      var(--c-bar-bg) 0%,
-      color-mix(in srgb, var(--rk) 18%, var(--c-bar-bg)) 55%,
-      color-mix(in srgb, var(--rk) 34%, var(--c-bar-bg)) 100%);
+  text-shadow: 1px 1px 0 #000, 0 0 8px color-mix(in srgb, var(--rk) 60%, transparent);
 }
 
 .area-filter-btn.is-selected::after {
@@ -869,19 +1008,28 @@
 .notify-volume-popup {
   display: none;
   position: absolute;
-  bottom: calc(100% + 8px);
-  right: 8px;
-  background: var(--c-popup-bg);
-  border: 1px solid var(--c-cyan);
-  border-radius: var(--radius-lg);
-  padding: 10px 14px;
+  bottom: calc(100% + 10px);
+  right: max(8px, calc(12.5% - 112px));
+  width: 224px;
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border-radius: var(--frame-radius-sm);
+  padding: 10px 16px;
   z-index: 200;
   box-shadow:
-    0 -4px 20px rgba(0, 0, 0, 0.6),
-    0 0 12px rgba(var(--rgb-glow), 0.3),
-    inset 0 0 12px rgba(20, 50, 70, 0.8);
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    0 3px 10px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .notify-volume-popup.is-open {
@@ -894,14 +1042,61 @@
 }
 
 .js-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
   width: 120px;
-  accent-color: var(--c-cyan);
+  height: 23px;
+  margin: 0;
+  background: var(--c-inset-bg-deep);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-inset);
   cursor: pointer;
+  outline: none;
+}
+
+.js-volume-slider::-webkit-slider-runnable-track {
+  height: 21px;
+  background: transparent;
+}
+
+.js-volume-slider::-moz-range-track {
+  height: 21px;
+  background: transparent;
+  border: none;
+}
+
+.js-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 21px;
+  background: linear-gradient(to right, var(--c-frame-silver), var(--c-frame-gray));
+  border: 1px solid var(--c-text-sel);
+  border-radius: 0;
+  box-shadow: -1px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+.js-volume-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 21px;
+  background: linear-gradient(to right, var(--c-frame-silver), var(--c-frame-gray));
+  border: 1px solid var(--c-text-sel);
+  border-radius: 0;
+  box-shadow: -1px 0 0 rgba(0, 0, 0, 0.65);
+}
+
+.js-volume-slider:focus-visible {
+  outline: 1px solid var(--c-cyan);
+  outline-offset: 2px;
 }
 
 .notify-volume-val {
+  font-family: var(--font-ui);
   font-size: 0.8rem;
-  color: var(--c-text-off);
+  color: var(--c-text-hi);
+  text-shadow: 1px 1px 0 #000;
   min-width: 2em;
   text-align: right;
 }

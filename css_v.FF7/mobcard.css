@@ -4,9 +4,21 @@
   --mc-to: var(--c-a-to);
   --win-drop: 0 -6px 24px rgba(0, 0, 0, 0.6);
 
-  background: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  border-bottom: none;
+  background:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  border: none;
+  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+  box-shadow:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--c-border),
+    inset 0 0 0 5px var(--c-frame-dark);
   overflow: hidden;
   position: fixed;
   bottom: var(--footer-safe);
@@ -87,13 +99,17 @@
 .mobcard-card::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 5px;
+  left: 5px;
+  right: 5px;
   height: 3px;
   background: linear-gradient(90deg, var(--mc-from), var(--mc-to));
   z-index: 3;
   pointer-events: none;
+}
+
+.mobcard-card::after {
+  content: none;
 }
 
 .mobcard-card::after {
@@ -141,8 +157,8 @@
     max-height: 100%;
     transform: none !important;
     transition: none;
-    border-radius: var(--radius-sm);
-    border-bottom: 1px solid var(--c-frame);
+    border-radius: var(--frame-radius-sm);
+    border-bottom: none;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -169,7 +185,7 @@
 /* 2. ヘッダー */
 .mobcard-header {
   flex-shrink: 0;
-  padding: 13px 16px 10px;
+  padding: 13px 16px 18px;
   background: transparent;
   position: relative;
   z-index: 1;
@@ -185,8 +201,12 @@
   left: 14px;
   right: 14px;
   bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.65), rgba(var(--rgb-line-gold), 0.08));
+  height: 8px;
+  background: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 3px,
+      var(--c-frame-dark) 3px 5px,
+      var(--c-frame-silver) 5px 7px,
+      var(--c-frame-dark) 7px 8px);
 }
 
 .header-top-row {
@@ -395,15 +415,24 @@
   color: var(--c-cyan);
   text-transform: uppercase;
   letter-spacing: 0.14em;
+  text-shadow: 1px 1px 0 #000;
   margin-top: 2px;
-  margin-bottom: 7px;
-  padding-bottom: 5px;
-  background: var(--grad-underline) bottom / 100% 1px no-repeat;
+  margin-bottom: 6px;
+  padding-bottom: 11px;
+  background: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 2px,
+      var(--c-frame-dark) 2px 4px,
+      var(--c-frame-silver) 4px 5px,
+      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
   line-height: 1;
+}
+
+.mobcard-section-label::before {
+  display: none;
 }
 
 .map-update-time {
@@ -432,12 +461,21 @@
   min-height: 30px;
   width: 100%;
   box-sizing: border-box;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mobcard-memo-box:focus-within {
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .mobcard-memo-prefix-area {
   display: flex;
   align-items: center;
-  padding: 0 8px 0 10px;
+  padding: 0 10px 4px 0;
   flex-shrink: 0;
   line-height: 1;
 }
@@ -446,33 +484,36 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--c-cyan);
+  text-shadow: 1px 1px 0 #000;
   letter-spacing: 0.05em;
   text-transform: lowercase;
   line-height: 1;
 }
 
 .mobcard-memo-separator {
-  width: 1px;
-  height: 20px;
-  background-color: rgba(var(--rgb-line-gold), 0.4);
-  display: block;
+  display: none;
 }
 
 .mobcard-memo-input {
   flex: 1 1 auto;
-  background: transparent;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 18px, transparent 18px 22px);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 3px;
   border: none;
-  padding: 0 10px;
+  padding: 0 4px 4px 0;
   margin: 0;
   font-family: var(--font-ui);
   font-size: 14px;
   color: var(--c-text-hi);
+  text-shadow: 1px 1px 0 #000;
   resize: none;
   outline: none;
   width: 100%;
   line-height: 20px;
-  height: 20px;
-  max-height: 20px;
+  height: 24px;
+  max-height: 24px;
   box-sizing: border-box;
   overflow: hidden !important;
   scrollbar-width: none;
@@ -484,6 +525,10 @@
   align-self: center;
   position: relative;
   top: 1px;
+}
+
+.mobcard-memo-input:focus {
+  background-image: repeating-linear-gradient(to right, var(--c-border-sel) 0 18px, transparent 18px 22px);
 }
 
 .mobcard-memo-input::-webkit-scrollbar {
@@ -503,13 +548,14 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  order: -1;
 }
 
 .mobcard-info-item {
-  background: linear-gradient(180deg, rgba(var(--rgb-win-from), 0.85), rgba(var(--rgb-win-to), 0.95));
-  border: 1px solid rgba(var(--rgb-line-gold), 0.3);
-  border-radius: var(--radius-xs);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--c-frame-bg);
+  border: none;
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 var(--c-row-line);
   padding: 4px 7px;
   display: flex;
   flex-direction: row;
@@ -623,11 +669,9 @@
 }
 
 .mobcard-info-item.mobcard-highlight {
-  border-color: rgba(var(--rgb-line-gold), 0.75);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 14px rgba(var(--rgb-line-gold), 0.12),
-    0 0 6px rgba(var(--rgb-line-gold), 0.2);
+  background: var(--c-surface-sel);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--c-text-hi);
 }
 
 .mobcard-highlight .mobcard-value,
@@ -645,6 +689,8 @@
   word-break: break-word;
   width: 100%;
   box-sizing: border-box;
+  background: var(--c-frame-bg);
+  box-shadow: inset 0 0 0 2px var(--c-frame-dark), inset 0 -2px 0 var(--c-row-line);
 }
 
 
@@ -654,8 +700,8 @@
   display: flex;
   gap: 0;
   padding: 0;
-  border-top: 1px solid rgba(var(--rgb-line-gold), 0.5);
-  background-color: var(--c-inset-bg);
+  border-top: 2px solid var(--c-frame-silver);
+  background-color: var(--c-frame-bg);
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;
@@ -674,21 +720,21 @@
   font-weight: 700;
   cursor: pointer;
   border: none;
-  border-right: 1px solid rgba(var(--rgb-line-gold), 0.5);
+  border-right: 2px solid var(--c-frame-dark);
   outline: none;
   -webkit-tap-highlight-color: transparent;
   background-color: var(--c-cyan);
-  background-image: var(--grad-gloss);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: none;
   color: var(--c-on-accent);
   letter-spacing: 0.16em;
   padding-left: 0.16em;
-  transition: opacity 0.15s, box-shadow 0.15s;
+  transition: opacity 0.15s, filter 0.15s;
 }
 
 .mobcard-mobile-actions .bottom-report-btn:hover,
 .mobcard-mobile-actions .moblist-report-btn:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 10px rgba(var(--rgb-glow), 0.55);
+  box-shadow: none;
+  filter: brightness(1.12);
 }
 
 .mobcard-mobile-actions .bottom-report-btn:active,
@@ -714,12 +760,18 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.1em;
-  color: var(--c-line-gold);
+  color: var(--c-frame-silver);
+  text-shadow: 1px 1px 0 #000;
   border: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  background-color: rgba(0, 0, 0, 0.35);
+  background-color: transparent;
   transition: background-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.mobcard-close-btn:hover {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .mobcard-close-btn:hover {
@@ -745,8 +797,8 @@
 
 .map-container:not(.magnifier-clone) {
   box-shadow:
-    0 0 0 1px rgba(var(--rgb-line-gold), 0.5),
-    0 0 0 2px rgba(0, 0, 0, 0.6);
+    0 0 0 1px var(--c-frame-silver),
+    0 0 0 2px var(--c-frame-dark);
 }
 
 .pc-map-box {

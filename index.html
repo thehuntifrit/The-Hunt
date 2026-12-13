@@ -16,14 +16,14 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&family=Cinzel:wght@500;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/root.css">
-    <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/loading.css">
-    <link rel="stylesheet" href="css/appnav.css">
-    <link rel="stylesheet" href="css/moblist.css">
-    <link rel="stylesheet" href="css/mobcard.css">
-    <link rel="stylesheet" href="css/manual.css">
-    <link rel="stylesheet" href="css/modal.css">
+    <link rel="stylesheet" href="css_v.FF7/root.css">
+    <link rel="stylesheet" href="css_v.FF7/layout.css">
+    <link rel="stylesheet" href="css_v.FF7/loading.css">
+    <link rel="stylesheet" href="css_v.FF7/appnav.css">
+    <link rel="stylesheet" href="css_v.FF7/moblist.css">
+    <link rel="stylesheet" href="css_v.FF7/mobcard.css">
+    <link rel="stylesheet" href="css_v.FF7/manual.css">
+    <link rel="stylesheet" href="css_v.FF7/modal.css">
     <script src="js/lib/marked.min.js" defer></script>
     <script src="js/lib/purify.min.js" defer></script>
 </head>
@@ -45,6 +45,11 @@
                     </div>
                 </div>
                 <div class="appnav-items-wrapper">
+                    <button type="button" class="appnav-menu-btn" id="appnav-menu-btn" aria-label="メニュー"
+                        aria-expanded="false" aria-controls="appnav-drawer">
+                        <span class="appnav-icon">☰</span>
+                        <span class="appnav-label">メニュー</span>
+                    </button>
                     <button class="appnav-btn" data-nav-id="rank" aria-label="RANK">
                         <span class="appnav-icon">📊</span>
                         <span class="appnav-label">RANK</span>
@@ -52,22 +57,6 @@
                     <button class="appnav-btn" data-nav-id="search" aria-label="検索">
                         <span class="appnav-icon">🔍</span>
                         <span class="appnav-label">検索</span>
-                    </button>
-                    <button class="appnav-btn" data-nav-id="telop" aria-label="告知">
-                        <span class="appnav-icon">📢</span>
-                        <span class="appnav-label">告知</span>
-                    </button>
-                    <button class="appnav-btn" data-nav-id="maintenance" aria-label="メンテ">
-                        <span class="appnav-icon">🔧</span>
-                        <span class="appnav-label">メンテ</span>
-                    </button>
-                    <button class="appnav-btn" data-nav-id="error" aria-label="エラー">
-                        <span class="appnav-icon">🚫</span>
-                        <span class="appnav-label">エラー</span>
-                    </button>
-                    <button class="appnav-btn" data-nav-id="manual" aria-label="説明">
-                        <span class="appnav-icon">📖</span>
-                        <span class="appnav-label">説明</span>
                     </button>
                     <div class="appnav-divider"></div>
                     <label class="appnav-btn nav-toggle-btn" for="appnav-notification-toggle" data-nav-id="notify"
@@ -79,58 +68,77 @@
                     </label>
                 </div>
             </div>
-            <div class="notify-volume-popup js-notify-popup">
-                <span class="notify-volume-icon">🔊</span>
-                <input type="range" id="notify-volume-slider" class="js-volume-slider" min="0" max="100" value="80"
-                    step="5" aria-label="通知音量" title="通知音量">
-                <span class="js-volume-value notify-volume-val">80</span>
+            <div id="appnav-drawer" class="appnav-drawer hidden">
+                <button class="appnav-btn" data-nav-id="telop" aria-label="告知">
+                    <span class="appnav-icon">📢</span>
+                    <span class="appnav-label">告知</span>
+                </button>
+                <button class="appnav-btn" data-nav-id="maintenance" aria-label="メンテ">
+                    <span class="appnav-icon">🔧</span>
+                    <span class="appnav-label">メンテ</span>
+                </button>
+                <button class="appnav-btn" data-nav-id="error" aria-label="エラー">
+                    <span class="appnav-icon">🚫</span>
+                    <span class="appnav-label">エラー</span>
+                </button>
+                <button class="appnav-btn" data-nav-id="manual" aria-label="説明">
+                    <span class="appnav-icon">📖</span>
+                    <span class="appnav-label">説明</span>
+                </button>
             </div>
-            <div id="appnav-panel" class="appnav-panel">
-                <div class="appnav-panel-top-border"></div>
-                <div id="sidebar-panel-error" class="js-appnav-panel-item hidden">
-                    <div class="appnav-section-header">
-                        <div class="appnav-section-title">Error</div>
-                        <span class="sync-status js-sync-status" data-sync="connecting">同期接続中</span>
-                    </div>
-                    <div id="sidebar-error-content" class="appnav-alert js-error-content"></div>
+        </div>
+        <div class="notify-volume-popup js-notify-popup">
+            <span class="notify-volume-icon">🔊</span>
+            <input type="range" id="notify-volume-slider" class="js-volume-slider" min="0" max="100" value="80" step="5"
+                aria-label="通知音量" title="通知音量">
+            <span class="js-volume-value notify-volume-val">80</span>
+        </div>
+        <div id="appnav-panel" class="appnav-panel">
+            <div class="appnav-panel-top-border"></div>
+            <div id="sidebar-panel-error" class="js-appnav-panel-item hidden">
+                <div class="appnav-section-header">
+                    <div class="appnav-section-title">Error</div>
+                    <span class="sync-status js-sync-status" data-sync="connecting">同期接続中</span>
                 </div>
-                <div id="sidebar-panel-telop" class="js-appnav-panel-item hidden">
-                    <div class="appnav-section-header">
-                        <div class="appnav-section-title">Information</div>
-                        <div id="sidebar-welcome-area" class="sidebar-welcome-area"></div>
-                    </div>
-                    <div id="sidebar-telop-content" class="appnav-alert js-telop-content"></div>
+                <div id="sidebar-error-content" class="appnav-alert js-error-content"></div>
+            </div>
+            <div id="sidebar-panel-telop" class="js-appnav-panel-item hidden">
+                <div class="appnav-section-header">
+                    <div class="appnav-section-title">Information</div>
+                    <div id="sidebar-welcome-area" class="sidebar-welcome-area"></div>
                 </div>
-                <div id="sidebar-panel-maintenance" class="js-appnav-panel-item hidden">
-                    <div class="appnav-section-header">
-                        <div class="appnav-section-title">Maintenance</div>
-                    </div>
-                    <div id="sidebar-maintenance-content" class="appnav-alert js-maintenance-content"></div>
+                <div id="sidebar-telop-content" class="appnav-alert js-telop-content"></div>
+            </div>
+            <div id="sidebar-panel-maintenance" class="js-appnav-panel-item hidden">
+                <div class="appnav-section-header">
+                    <div class="appnav-section-title">Maintenance</div>
+                </div>
+                <div id="sidebar-maintenance-content" class="appnav-alert js-maintenance-content"></div>
+            </div>
+        </div>
+        <div id="appnav-search-panel" class="appnav-panel">
+            <div class="appnav-panel-top-border"></div>
+            <div id="sidebar-panel-search" class="js-appnav-panel-item hidden">
+                <div class="appnav-section-header">
+                    <div class="appnav-section-title">Search</div>
+                </div>
+                <div class="appnav-search-box">
+                    <input type="search" id="sidebar-search-input" class="appnav-search-input"
+                        placeholder="モブ名（ひらがな・カタカナ）" autocomplete="off" aria-label="モブ名検索">
+                    <button type="button" id="sidebar-search-clear" class="appnav-search-clear hidden"
+                        aria-label="検索をクリア">✕</button>
                 </div>
             </div>
-            <div id="appnav-search-panel" class="appnav-panel">
-                <div class="appnav-panel-top-border"></div>
-                <div id="sidebar-panel-search" class="js-appnav-panel-item hidden">
-                    <div class="appnav-section-header">
-                        <div class="appnav-section-title">Search</div>
-                    </div>
-                    <div class="appnav-search-box">
-                        <input type="search" id="sidebar-search-input" class="appnav-search-input"
-                            placeholder="モブ名（ひらがな・カタカナ）" autocomplete="off" aria-label="モブ名検索">
-                        <button type="button" id="sidebar-search-clear" class="appnav-search-clear hidden"
-                            aria-label="検索をクリア">✕</button>
-                    </div>
+        </div>
+        <div id="appnav-rank-panel" class="appnav-panel">
+            <div class="appnav-panel-top-border"></div>
+            <div id="sidebar-panel-rank" class="js-appnav-panel-item hidden">
+                <div class="appnav-section-header">
+                    <div class="appnav-section-title">Filter</div>
                 </div>
+                <div id="sidebar-filter-accordion" class="appnav-filter-container"></div>
             </div>
-            <div id="appnav-rank-panel" class="appnav-panel">
-                <div class="appnav-panel-top-border"></div>
-                <div id="sidebar-panel-rank" class="js-appnav-panel-item hidden">
-                    <div class="appnav-section-header">
-                        <div class="appnav-section-title">Filter</div>
-                    </div>
-                    <div id="sidebar-filter-accordion" class="appnav-filter-container"></div>
-                </div>
-            </div>
+        </div>
         </div>
     </aside>
 
