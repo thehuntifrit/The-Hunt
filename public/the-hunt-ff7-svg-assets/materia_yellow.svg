@@ -1,32 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <title>Yellow materia orb</title>
+  <title>Yellow Materia (Command)</title>
   <defs>
-    <radialGradient id="orb" cx="32%" cy="24%" r="78%">
-      <stop offset="0" stop-color="#fff6c6"/>
-      <stop offset=".22" stop-color="#ffe76a"/>
-      <stop offset=".62" stop-color="#d8a91b"/>
-      <stop offset="1" stop-color="#70521a"/>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0.6" stop-color="#ffcf33" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffcf33" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="shine" cx="28%" cy="20%" r="70%">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
-      <stop offset=".28" stop-color="#ffffff" stop-opacity=".38"/>
+    <radialGradient id="orb" cx="35%" cy="28%" r="72%">
+      <stop offset="0" stop-color="#fff8d1"/>
+      <stop offset="0.25" stop-color="#ffd644"/>
+      <stop offset="0.65" stop-color="#c48a0c"/>
+      <stop offset="1" stop-color="#523604"/>
+    </radialGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="0.4" stop-color="#ffe785" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c48a0c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="30%" cy="22%" r="70%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.35"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="5" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <clipPath id="clip"><circle cx="64" cy="64" r="48"/></clipPath>
+    <clipPath id="clip"><circle cx="64" cy="64" r="46"/></clipPath>
   </defs>
-  <circle cx="64" cy="64" r="54" fill="#fff1a5" opacity=".25" filter="url(#glow)"/>
-  <circle cx="64" cy="64" r="49" fill="url(#orb)" stroke="#fff6c6" stroke-width="2.5"/>
-  <g clip-path="url(#clip)" fill="none" stroke-linecap="round">
-    <path d="M28 68 C37 34 76 27 91 48 C106 69 79 98 57 88 C39 80 47 53 67 49 C84 46 91 64 80 75" stroke="#fff6c6" stroke-width="5" opacity=".65"/>
-    <path d="M36 83 C48 104 81 105 96 83 C107 66 95 45 78 42 C62 39 50 52 55 65 C60 77 75 76 81 66" stroke="#70521a" stroke-width="4" opacity=".65"/>
-    <path d="M25 56 C40 38 57 33 74 39" stroke="#ffffff" stroke-width="2" opacity=".65"/>
-    <path d="M54 96 C75 105 97 89 101 72" stroke="#fff6c6" stroke-width="2.5" opacity=".55"/>
+  <circle cx="64" cy="64" r="58" fill="url(#aura)"/>
+  <circle cx="64" cy="64" r="46" fill="url(#orb)" stroke="#fff0b0" stroke-width="1.8" stroke-opacity="0.7"/>
+  <g clip-path="url(#clip)">
+    <circle cx="64" cy="64" r="34" fill="url(#core)"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M28 66 C38 35 76 28 90 50 C102 68 78 96 56 87 C40 80 48 54 66 50 C81 47 88 63 77 73" stroke="#fff8d1" stroke-width="4.5" opacity="0.65"/>
+      <path d="M36 84 C48 103 82 103 95 81 C105 64 93 43 75 40 C58 38 48 53 54 66" stroke="#5c3d04" stroke-width="4" opacity="0.55"/>
+      <path d="M32 50 C49 34 72 34 86 45" stroke="#ffffff" stroke-width="2" opacity="0.6"/>
+      <path d="M46 93 C68 102 92 90 98 70" stroke="#ffeb99" stroke-width="2" opacity="0.55"/>
+    </g>
+    <g fill="#ffffff" opacity="0.85">
+      <circle cx="52" cy="58" r="1.6"/>
+      <circle cx="78" cy="54" r="1.3"/>
+      <circle cx="71" cy="79" r="1.5"/>
+      <circle cx="48" cy="76" r="1.1"/>
+      <circle cx="63" cy="63" r="2.2"/>
+    </g>
   </g>
-  <ellipse cx="47" cy="35" rx="22" ry="15" fill="url(#shine)" transform="rotate(-24 47 35)"/>
-  <ellipse cx="39" cy="31" rx="8" ry="5" fill="#ffffff" opacity=".82" transform="rotate(-28 39 31)"/>
-  <circle cx="64" cy="64" r="49" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/>
+  <ellipse cx="47" cy="36" rx="20" ry="12" fill="url(#shine)" transform="rotate(-26 47 36)"/>
+  <ellipse cx="40" cy="32" rx="7" ry="4" fill="#ffffff" opacity="0.88" transform="rotate(-28 40 32)"/>
+  <path d="M48 102 C66 108 88 100 98 84" fill="none" stroke="#fff0b0" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
 </svg>

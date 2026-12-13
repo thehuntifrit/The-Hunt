@@ -148,6 +148,9 @@ function openRankPanel(): void {
 function closeRankPanel(): void {
     isRankOpen = false;
     saveState("rankOpen", false);
+    if (getState().filter.clickStep === 2) {
+        setFilter({ clickStep: 1 });
+    }
     applyRankPanelMode();
     setActiveNavItem(currentPanel || "home");
 }
@@ -790,7 +793,7 @@ export const handleRankTabClick = (rank: string): void => {
     } else {
         setFilter({
             rank,
-            clickStep: 1,
+            clickStep: 2,
             areaSets: stateVal.filter.areaSets
         });
     }
@@ -1047,6 +1050,14 @@ export function initAppNav(): void {
             e.stopPropagation();
             handleRankTabClick(rankBtn.dataset.rank || "");
         }
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+        if (getState().filter.clickStep !== 2) return;
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        if (target.closest('.appnav-rank-tab, .appnav-area-carousel-wrapper')) return;
+        setFilter({ clickStep: 1 });
     });
 
     if (!isRankOpen) {
@@ -1361,6 +1372,21 @@ function renderSidebarFilterAccordion(): void {
         const rank = btn.dataset.rank;
         const isActive = rank === activeRank;
         btn.classList.toggle("is-active", isActive);
+        if (!(btn as any)._hasHoverBound) {
+            (btn as any)._hasHoverBound = true;
+            btn.addEventListener("pointerenter", (e: PointerEvent) => {
+                if (e.pointerType !== "mouse") return;
+                const cur = getState();
+                if (cur.filter.clickStep !== 2) return;
+                const nextRank = btn.dataset.rank;
+                if (!nextRank || nextRank === cur.filter.rank) return;
+                setFilter({
+                    rank: nextRank,
+                    clickStep: 2,
+                    areaSets: cur.filter.areaSets
+                });
+            });
+        }
     });
 
     const isCarouselOpen = stateVal.filter.clickStep === 2;

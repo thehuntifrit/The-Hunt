@@ -9,7 +9,6 @@
   --band-hi-line: var(--c-band-ok-hi-line);
   --band-text: var(--c-band-ok-text);
   --band-sub: var(--c-band-ok-sub);
-  --mh-glow: 0 0 0 0 transparent;
   --mh-bottom: 0 0 0 0 transparent;
   --mh-stripe-b: 0px;
   position: relative;
@@ -28,7 +27,6 @@
   user-select: none;
   transition: background 0.15s ease, opacity 0.15s ease;
   box-shadow:
-    var(--mh-glow),
     0 -1px 0 var(--c-frame-gray),
     0 -2px 0 var(--c-frame-dark),
     -1px 0 0 var(--c-frame-gray),
@@ -146,12 +144,11 @@
   --band-hi-line: var(--c-band-hot-hi-line);
   --band-text: var(--c-band-hot-text);
   --band-sub: var(--c-band-hot-sub);
-  --mh-glow: 0 2px 8px rgba(239, 68, 68, 0.35);
 }
 
 .status-group-separator[data-group-key="WINDOW"] .status-group-label,
 .status-group[data-group-key="WINDOW"] .status-group-label {
-  text-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+  text-shadow: 1px 1px 0 #000;
 }
 
 .status-group-separator[data-group-key="MAINTENANCE"] {
@@ -766,7 +763,7 @@
 }
 
 .moblist-item.moblist-highlight-white {
-  --ml-sel: 0 0 4px 1.5px rgba(255, 255, 255, 0.8);
+  --ml-sel: inset 0 0 10px 2px rgba(255, 255, 255, 0.42);
   background-color: var(--c-surface-sel);
 }
 
