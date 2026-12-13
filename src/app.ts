@@ -1945,6 +1945,26 @@ function initAppEventListeners(): void {
   });
 }
 
+function closeMemoTips(): void {
+  document.querySelectorAll(".memo-icon-container.is-open").forEach(el => el.classList.remove("is-open"));
+}
+
+function handleMemoTipTap(e: Event): void {
+  const icon = (e.target as HTMLElement).closest(".memo-icon-container") as HTMLElement | null;
+  if (!icon) return;
+  const isTouch = (e as PointerEvent).pointerType === "touch" || window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  if (!isTouch) return;
+  e.stopPropagation();
+  const willOpen = !icon.classList.contains("is-open");
+  closeMemoTips();
+  if (willOpen) icon.classList.add("is-open");
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if ((e.target as HTMLElement | null)?.closest(".memo-icon-container")) return;
+  closeMemoTips();
+}, { capture: true, passive: true });
+
 function attachMobCardEvents(): void {
   const containers = [
     document.getElementById("moblist-container"),
@@ -1952,6 +1972,7 @@ function attachMobCardEvents(): void {
   ].filter(Boolean) as HTMLElement[];
 
   containers.forEach(c => c.addEventListener("click", handleGeneralClick));
+  containers.forEach(c => c.addEventListener("click", handleMemoTipTap, true));
 
   const pane = document.getElementById("mobcard-pane");
   if (pane) {

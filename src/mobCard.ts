@@ -721,7 +721,7 @@ export function updateMemoIcon(card: HTMLElement, mob: Mob): void {
     if (el) {
       const tip = el.querySelector('.memo-tooltip');
       if (tip) tip.textContent = memoText;
-      el.setAttribute('title', memoText);
+      if (!window.matchMedia('(hover: none), (pointer: coarse)').matches) el.setAttribute('title', memoText);
       memoIconContainer.appendChild(el);
     }
   } else {

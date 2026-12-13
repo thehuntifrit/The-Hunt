@@ -84,12 +84,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap));
+  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 4px);
   background: transparent;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: 5px 5px 4px;
+  padding: 5px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -136,7 +136,7 @@
 /* 2. ヘッダー */
 .mobcard-header {
   flex-shrink: 0;
-  padding: 4px 16px 15px;
+  padding: 4px 14px 15px;
   background: transparent;
   position: relative;
   z-index: 1;
@@ -149,8 +149,8 @@
 .mobcard-header::after {
   content: "";
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 12px;
+  right: 12px;
   bottom: 0;
   height: 8px;
   background: linear-gradient(var(--c-frame-dark) 0 1px,
@@ -286,7 +286,7 @@
   --ring-w: 4px;
 
   position: absolute;
-  right: 20px;
+  right: 18px;
   top: 8px;
   font-size: 15px;
   padding-top: 1px;
@@ -316,9 +316,9 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 16px 16px;
+  padding: 12px 14px 16px;
   scrollbar-gutter: stable;
-  padding-right: max(0px, calc(16px - var(--sbw, 0px)));
+  padding-right: max(0px, calc(14px - var(--sbw, 0px)));
   display: flex;
   flex-direction: column;
   gap: 10px;
