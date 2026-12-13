@@ -793,7 +793,7 @@ export const handleRankTabClick = (rank: string): void => {
     } else {
         setFilter({
             rank,
-            clickStep: 2,
+            clickStep: stateVal.filter.clickStep === 2 ? 2 : 1,
             areaSets: stateVal.filter.areaSets
         });
     }
