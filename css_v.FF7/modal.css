@@ -6,30 +6,8 @@
 
 /* 2. Window */
 .modal-content-base {
-  background:
-    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
-    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
-  border: none;
-  border-radius: var(--frame-radius);
-  box-shadow:
-    0 0 0 1px var(--c-frame-gray),
-    0 0 0 2px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-border),
-    inset 0 0 0 5px var(--c-frame-dark);
   animation: win-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
-}
-
-.modal-content-base::before,
-.modal-content-base::after,
-.modal-content-base .ff-corner {
-  content: none;
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,18 +24,9 @@
 .modal-content-base>h2 {
   margin-bottom: 14px;
   padding-bottom: 11px;
-  background: linear-gradient(var(--c-frame-dark) 0 1px,
-      var(--c-frame-silver) 1px 2px,
-      var(--c-frame-dark) 2px 4px,
-      var(--c-frame-silver) 4px 5px,
-      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
+  background: var(--ff-rule-double);
   line-height: 1.3;
   text-shadow: 1px 1px 0 #000;
-}
-
-.modal-mob-name::before,
-.modal-content-base>h2::before {
-  display: none;
 }
 
 .modal-mob-name {
@@ -102,19 +71,7 @@
   width: 26px;
   height: 26px;
   font-size: 13px;
-  color: var(--c-frame-silver);
-  background: var(--c-frame-bg);
-  border: 1px solid var(--c-frame-silver);
-  border-radius: var(--frame-radius-sm);
   z-index: 2;
-}
-
-.modal-close-btn:hover,
-.modal-close-btn:focus-visible {
-  color: #fff;
-  background: var(--c-surface-ho);
-  border-color: var(--c-cyan);
-  box-shadow: none;
 }
 
 .auth-modal-subtitle {
@@ -131,10 +88,6 @@
   height: 40px;
   padding: 0 12px;
   color: var(--c-text-hi);
-  background: var(--c-frame-bg);
-  border: 1px solid var(--c-border);
-  border-radius: var(--frame-radius-sm);
-  box-shadow: var(--shadow-inset);
   font-family: var(--font-ui);
   font-size: 18px;
   outline: none;
@@ -142,11 +95,6 @@
   -moz-user-select: text;
   -ms-user-select: text;
   user-select: text;
-}
-
-.modal-input-field:focus {
-  border-color: var(--c-cyan);
-  box-shadow: var(--shadow-inset);
 }
 
 .modal-checkbox {
@@ -279,10 +227,6 @@ label[for="report-force-submit"] {
 
 .auth-step-card {
   padding: 13px 14px;
-  background: var(--c-frame-bg);
-  border: 1px solid var(--c-border);
-  border-radius: var(--frame-radius-sm);
-  box-shadow: var(--shadow-inset);
 }
 
 .auth-step-header {

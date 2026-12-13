@@ -1,35 +1,14 @@
 /*manual.css*/
 
-.manual-modal-top-border {
-  display: none;
-}
-
 .manual-modal-content {
-  background:
-    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
-    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
-  border: none;
-  border-radius: var(--frame-radius);
-  box-shadow:
-    0 0 0 1px var(--c-frame-gray),
-    0 0 0 2px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-border),
-    inset 0 0 0 5px var(--c-frame-dark);
+  padding: 5px;
+  box-sizing: border-box;
 }
 
 .manual-modal-header {
   border-bottom: none;
   padding-bottom: 16px;
-  background: linear-gradient(var(--c-frame-dark) 0 1px,
-      var(--c-frame-silver) 1px 2px,
-      var(--c-frame-dark) 2px 4px,
-      var(--c-frame-silver) 4px 5px,
-      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
+  background: var(--ff-rule-double);
 }
 
 .manual-modal-title {
@@ -57,7 +36,7 @@
   }
 }
 
-/* 形はFF7枠に揃えた✕ボタン */
+/* 位置とサイズ調整(基本スタイルは layout.css) */
 .manual-modal-close {
   position: absolute;
   right: 18px;
@@ -67,21 +46,9 @@
   height: 26px;
   min-width: 26px;
   font-size: 13px;
-  color: var(--c-frame-silver);
-  background: var(--c-frame-bg);
-  border: 1px solid var(--c-frame-silver);
-  border-radius: var(--frame-radius-sm);
   z-index: 11;
   pointer-events: auto;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.manual-modal-close:hover,
-.manual-modal-close:focus-visible {
-  color: #fff;
-  background: var(--c-surface-ho);
-  border-color: var(--c-cyan);
-  box-shadow: none;
 }
 
 .manual-modal-close:active {

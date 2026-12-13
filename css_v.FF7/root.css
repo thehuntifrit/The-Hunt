@@ -204,7 +204,7 @@
   --c-cyan-hi: #67e8f9;
   --c-pre-bg: #060b13;
 
-  /* FF7 frame (仮: 実画面で微調整) */
+  /* FF7 frame */
   --c-frame-silver: #c8cedd;
   --c-frame-dark: #04080f;
   --c-frame-gray: #6b7890;
@@ -220,6 +220,31 @@
     inset 0 0 0 2px var(--c-frame-gray),
     inset 0 0 0 3px var(--c-frame-inner),
     inset 0 0 0 4px var(--c-border);
+
+  /* FF7 shared tokens */
+  --ff-frame-accent: var(--c-border);
+  --ff-win-bg:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  --ff-frame-shadow:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--ff-frame-accent),
+    inset 0 0 0 5px var(--c-frame-dark);
+  --ff-box-bg: linear-gradient(180deg, rgba(6, 18, 48, 0.88), rgba(3, 10, 26, 0.94));
+  --ff-box-border: 1px solid var(--c-frame-silver);
+  --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
+  --ff-rule-double: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 2px,
+      var(--c-frame-dark) 2px 4px,
+      var(--c-frame-silver) 4px 5px,
+      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
+  --ff-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath fill='white' d='M0 4h8V0l8 6-8 6V8H0z'/%3E%3C/svg%3E");
 }
 
 /* Base */

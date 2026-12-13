@@ -14,7 +14,7 @@ body {
   position: relative;
   display: flex;
   justify-content: center;
-  padding-bottom: calc(var(--footer-safe) + 2px);
+  padding-bottom: var(--footer-safe);
 }
 
 #list-layout {
@@ -66,7 +66,7 @@ body {
   #mobcard-pane {
     display: flex;
     flex: 0 0 580px;
-    padding: 6px 14px 8px;
+    padding: 6px 14px;
     position: static;
     background-color: transparent;
     backdrop-filter: none;
@@ -82,7 +82,7 @@ body {
     position: static;
     background-color: transparent;
     backdrop-filter: none;
-    padding: 6px 14px 8px;
+    padding: 6px 14px;
     z-index: auto;
     overflow: hidden;
     height: 100%;
@@ -149,81 +149,30 @@ body {
   color: var(--c-text-lo);
 }
 
-/* 窓の枠(モブカード・フッターのパネル・モーダルで共通) */
+/* 窓の枠(カード・パネル・モーダル・トースト等で共通) */
 .mobcard-card,
 .modal-content-base,
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) {
-  --win-drop: 0 12px 36px rgba(0, 0, 0, 0.65);
-  background: var(--win-bg);
-  border: 1px solid var(--c-frame);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-ring), var(--win-drop), var(--shadow-win-glow);
+.manual-modal-content,
+.appnav-panel:is(.is-popup, .is-docked, .is-floating),
+.appnav-drawer,
+.notify-volume-popup,
+.appnav-area-carousel-wrapper,
+.toast-item-base,
+#connection-notice {
+  background: var(--ff-win-bg);
+  border: none;
+  border-radius: var(--frame-radius);
+  box-shadow: var(--ff-frame-shadow);
 }
 
-/* 窓の内側の二重線 */
-.appnav-panel:is(.is-popup, .is-docked, .is-floating)::before,
-.modal-content-base::after {
-  content: "";
-  position: absolute;
-  inset: 6px 3px 3px;
-  border: 1px solid rgba(var(--rgb-line-gold), 0.4);
-  pointer-events: none;
-}
-
-/* ひし形(見出しの印・窓の角飾り。サイズと色は --dia-* で指定) */
+/* 不使用装飾の非表示 */
 .ff-corner,
-.mobcard-section-label::before,
-.modal-mob-name::before,
-.modal-content-base>h2::before {
-  --dia-size: 6px;
-  --dia-color: var(--c-cyan);
-  --dia-glow: rgba(var(--rgb-glow), 0.7);
-  content: "";
-  flex: none;
-  width: var(--dia-size);
-  height: var(--dia-size);
-  transform: rotate(45deg);
-  background: var(--dia-color);
-  box-shadow: 0 0 6px var(--dia-glow);
-}
-
-.ff-corner {
-  --dia-size: 7px;
-  --dia-color: var(--c-line-gold);
-  --dia-glow: rgba(var(--rgb-line-gold), 0.6);
-  position: absolute;
-  pointer-events: none;
-}
-
-.ff-corner.tl {
-  top: -4px;
-  left: -4px;
-}
-
-.ff-corner.tr {
-  top: -4px;
-  right: -4px;
-}
-
-.ff-corner.bl {
-  bottom: -4px;
-  left: -4px;
-}
-
-.ff-corner.br {
-  bottom: -4px;
-  right: -4px;
-}
-
-/* 窓の上端の帯 */
 .appnav-panel-top-border,
 .manual-modal-top-border {
-  height: 3px;
-  flex-shrink: 0;
-  background: var(--grad-accent);
+  display: none;
 }
 
-/* 窓の✕ボタン(金の丸ボタン) */
+/* 窓の✕ボタン(銀枠の四角ボタン) */
 .appnav-popup-close,
 .manual-modal-close,
 .modal-close-btn {
@@ -235,10 +184,10 @@ body {
   padding: 0;
   line-height: 1;
   font-size: 12px;
-  color: var(--c-line-gold);
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(var(--rgb-line-gold), 0.55);
-  border-radius: 50%;
+  color: var(--c-frame-silver);
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-frame-silver);
+  border-radius: var(--frame-radius-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -250,31 +199,28 @@ body {
 .modal-close-btn:hover,
 .modal-close-btn:focus-visible {
   color: #fff;
+  background: var(--c-surface-ho);
   border-color: var(--c-cyan);
-  box-shadow: 0 0 8px rgba(var(--rgb-glow), 0.6);
+  box-shadow: none;
   outline: none;
 }
 
-/* 入力欄・枠付きの凹み(モーダル・メモ・認証ステップ・出現条件で共通) */
+/* 入力欄・カード枠(モーダル入力・認証ステップで共通) */
 .modal-input-field,
-.mobcard-memo-box,
-.auth-step-card,
-.condition-text {
-  background: var(--c-inset-bg);
-  border: 1px solid rgba(var(--rgb-line-gold), 0.35);
-  border-radius: var(--radius-xs);
+.auth-step-card {
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
   box-shadow: var(--shadow-inset);
 }
 
-.modal-input-field,
-.mobcard-memo-box {
-  transition: border-color 0.2s, box-shadow 0.2s;
+.modal-input-field {
+  transition: border-color 0.2s;
 }
 
-.modal-input-field:focus,
-.mobcard-memo-box:focus-within {
+.modal-input-field:focus {
   border-color: var(--c-cyan);
-  box-shadow: var(--shadow-inset), var(--shadow-focus);
+  box-shadow: var(--shadow-inset);
 }
 
 /* 窓の出入りのアニメーション */
@@ -449,11 +395,18 @@ body {
   height: var(--header-h);
   min-height: var(--header-h);
   background-color: var(--c-panel);
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: none;
+  box-shadow:
+    0 1px 0 var(--c-frame-gray),
+    0 2px 0 var(--c-frame-dark),
+    inset 0 -2px 0 var(--c-frame-silver),
+    inset 0 -3px 0 var(--c-frame-inner),
+    inset 0 -4px 0 var(--c-border),
+    inset 0 -5px 0 var(--c-frame-dark);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px 0 14px;
+  padding: 0 8px 4px 14px;
   flex-shrink: 0;
   left: 0;
   right: 0;
@@ -465,7 +418,7 @@ body {
     max-width: none;
     width: 100%;
     margin-inline: 0;
-    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 0 max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
+    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 4px max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
     border-left: none;
     border-right: none;
   }
@@ -590,29 +543,13 @@ body {
 }
 
 .toast-item-base {
-  --toast-accent: var(--c-border);
   position: relative;
   padding: 12px 20px;
-  border-radius: var(--frame-radius);
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 13px;
   color: var(--c-text-hi);
   text-shadow: 1px 1px 0 #000;
-  background:
-    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
-    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
-  border: none;
-  box-shadow:
-    0 0 0 1px var(--c-frame-gray),
-    0 0 0 2px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--toast-accent),
-    inset 0 0 0 5px var(--c-frame-dark);
   pointer-events: auto;
   transition:
     transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
@@ -623,17 +560,17 @@ body {
 }
 
 .toast-item-base.toast-success {
-  --toast-accent: var(--c-cyan);
+  --ff-frame-accent: var(--c-cyan);
   color: var(--c-toast-success);
 }
 
 .toast-item-base.toast-error {
-  --toast-accent: var(--c-error);
+  --ff-frame-accent: var(--c-error);
   color: var(--c-toast-error);
 }
 
 .toast-item-base.toast-info {
-  --toast-accent: var(--c-gold);
+  --ff-frame-accent: var(--c-gold);
   color: var(--c-toast-info);
 }
 
@@ -675,6 +612,7 @@ body {
 
 /* 接続中の案内(app.ts の startConnectionMonitor が出す) */
 #connection-notice {
+  --ff-frame-accent: var(--c-gold);
   position: fixed;
   top: calc(var(--header-h) + 8px);
   left: 50%;
@@ -682,27 +620,12 @@ body {
   z-index: var(--z-toast);
   max-width: calc(100vw - 28px);
   padding: 10px 18px;
-  border-radius: var(--frame-radius);
   font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
   text-align: center;
   color: var(--c-toast-info);
   text-shadow: 1px 1px 0 #000;
-  background:
-    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
-    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
-    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
-  border: none;
-  box-shadow:
-    0 0 0 1px var(--c-frame-gray),
-    0 0 0 2px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-gold),
-    inset 0 0 0 5px var(--c-frame-dark);
   pointer-events: none;
 }
 

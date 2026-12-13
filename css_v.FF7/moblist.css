@@ -18,7 +18,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 6px 6px 10px;
-  margin-top: 12px;
+  margin-top: 6px;
   margin-bottom: 0;
   background: linear-gradient(90deg, var(--band-from) 0%, var(--band-to) 100%);
   border: none;
@@ -244,6 +244,9 @@
     inset 0 -2px 0 var(--c-frame-silver),
     inset 0 -3px 0 var(--c-frame-inner);
   --ml-stripe-b: 3px;
+  height: calc(var(--row-h) + 2px);
+  min-height: calc(var(--row-h) + 2px);
+  padding-bottom: 2px;
   border-radius: 0 0 var(--frame-radius-sm) var(--frame-radius-sm);
 }
 
@@ -542,8 +545,10 @@
 }
 
 .moblist-time-col {
-  flex-shrink: 0;
-  margin-left: auto;
+  flex: 0 0 68px;
+  width: 68px;
+  margin-left: 0;
+  margin-right: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -552,7 +557,7 @@
   white-space: nowrap;
   line-height: 1;
   position: relative;
-  left: 6px;
+  left: 0;
 }
 
 
@@ -582,19 +587,7 @@
 
 .timer-label-base.status-conditionactive,
 .timer-label-base.status-nextcondition {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  left: 4px;
-  top: 0.2px;
-  font-size: 12px;
-  line-height: 1;
-  background: transparent;
-  border: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  box-sizing: border-box;
+  display: none;
 }
 
 .mobcard-timer {
@@ -671,14 +664,8 @@
 
 /* 6. 経過%(リング) */
 .moblist-item .moblist-percent {
+  margin-left: auto;
   margin-right: 6px;
-  padding-top: -1px;
-  padding-left: -1px;
-}
-
-.moblist-item .moblist-percent[data-digits="3"] {
-  padding-top: 0px;
-  padding-left: -1px;
 }
 
 .moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0),
@@ -730,7 +717,7 @@
   transition: background-color 0.12s, border-color 0.12s, color 0.12s;
   z-index: 1;
   position: relative;
-  margin-left: auto;
+  margin-left: 0;
   margin-right: 7px;
   padding: 0;
 }
@@ -779,7 +766,7 @@
 }
 
 .moblist-item.moblist-highlight-white {
-  --ml-sel: inset 0 0 0 2px var(--c-text-hi), 0 0 4px 1.5px rgba(255, 255, 255, 0.8);
+  --ml-sel: 0 0 4px 1.5px rgba(255, 255, 255, 0.8);
   background-color: var(--c-surface-sel);
 }
 
