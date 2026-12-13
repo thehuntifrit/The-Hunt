@@ -446,10 +446,10 @@
 .mobcard-memo-input {
   flex: 1 1 auto;
   background-color: transparent;
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 18px, transparent 18px 22px);
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
   background-position: 0 100%;
   background-repeat: no-repeat;
-  background-size: 100% 3px;
+  background-size: 100% 2px;
   border: none;
   padding: 0 4px 4px 0;
   margin: 0;
@@ -476,7 +476,7 @@
 }
 
 .mobcard-memo-input:focus {
-  background-image: repeating-linear-gradient(to right, var(--c-border-sel) 0 18px, transparent 18px 22px);
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
 }
 
 .mobcard-memo-input::-webkit-scrollbar {

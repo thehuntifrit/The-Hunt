@@ -542,7 +542,7 @@
   text-shadow: 1px 1px 0 #000;
   caret-color: var(--c-text-hi);
   background-color: transparent;
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 18px, transparent 18px 22px);
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
   background-position: 0 100%;
   background-repeat: no-repeat;
   background-size: 100% 3px;
@@ -553,7 +553,7 @@
 }
 
 .appnav-search-input:focus {
-  background-image: repeating-linear-gradient(to right, var(--c-border-sel) 0 18px, transparent 18px 22px);
+  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
   box-shadow: none;
 }
 
