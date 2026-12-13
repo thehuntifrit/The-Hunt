@@ -289,12 +289,12 @@
   right: 18px;
   top: 8px;
   font-size: 15px;
-  padding-top: 0px;
+  padding-top: -1px;
   padding-left: 0;
 }
 
 .percent[data-digits="3"] {
-  padding-top: 0;
+  padding-top: -1px;
   padding-left: 0;
 }
 
