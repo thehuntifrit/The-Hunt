@@ -399,7 +399,7 @@
   height: 16px;
   padding: 0 2px;
   gap: 1px;
-  --badge-text-y: 1.4px;
+  --badge-text-y: 0.6px;
 }
 
 /* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
