@@ -1,20 +1,5 @@
 /*loading.css*/
 
-.loading-spinner {
-  width: 28px;
-  height: 28px;
-  border: 2px solid var(--c-border);
-  border-top-color: var(--c-cyan);
-  border-radius: 50%;
-  animation: spin 0.75s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .loading-text {
   font-size: 13px;
   color: var(--c-text-lo);
@@ -51,31 +36,74 @@
   }
 }
 
-/* ローディング画面の飾り(app.ts の buildLoadingDecor が足す)。元のスピナーは、結晶があれば隠す */
-.loading-gem {
-  width: 26px;
-  height: 26px;
-  background: linear-gradient(135deg, var(--c-cyan), var(--c-f));
-  -webkit-mask: var(--mask-diamond) center / contain no-repeat;
-  mask: var(--mask-diamond) center / contain no-repeat;
-  animation: gem-turn 2.2s linear infinite;
+.loading-window {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 24px;
+  background: var(--ff-win-bg);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-frame-shadow);
 }
 
-.loading-overlay.hidden .loading-gem {
+.loading-window .loading-text {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--c-text-hi);
+  text-shadow: 1px 1px 0 #000;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.loading-window .loading-text.u-pre-wrap {
+  white-space: pre-wrap;
+}
+
+.loading-materia-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.loading-materia {
+  --orb: var(--ff-materia-green);
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: var(--orb) center / contain no-repeat, var(--ff-materia-ring) center / contain no-repeat;
+  animation: loading-materia-wave 0.9s ease-in-out infinite;
+}
+
+.loading-materia.is-yellow {
+  --orb: var(--ff-materia-yellow);
+  animation-delay: -0.3s;
+}
+
+.loading-materia.is-red {
+  --orb: var(--ff-materia-red);
+  animation-delay: -0.6s;
+}
+
+.loading-overlay.hidden .loading-materia {
   animation: none;
 }
 
-.loading-gem~.loading-spinner {
-  display: none;
-}
+@keyframes loading-materia-wave {
 
-@keyframes gem-turn {
-  from {
-    transform: perspective(160px) rotateY(0deg);
+  0%,
+  100% {
+    transform: translateY(4px);
   }
 
-  to {
-    transform: perspective(160px) rotateY(360deg);
+  50% {
+    transform: translateY(-4px);
   }
 }
 
@@ -136,6 +164,7 @@
 @media (prefers-reduced-motion: reduce) {
 
   .loading-gem,
+  .loading-materia,
   .loading-step.is-done .loading-step-mark {
     animation: none;
   }

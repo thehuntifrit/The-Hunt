@@ -756,8 +756,8 @@ export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null
     if (!container) return;
 
     const labelOf = (item: string): string =>
-        (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? 'FATE' : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? 'FATE' : `${item} rank`) : item);
-
+        (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? RANKS.FATE_FULL : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? RANKS.FATE_FULL : `${item} rank`) : item);
+    
     const children = container.children;
     const canReuse = children.length === items.length &&
         items.every((item, i) => (children[i] as HTMLElement).dataset.value === item && children[i].textContent === labelOf(item));
@@ -984,11 +984,13 @@ function initDrawer(): void {
     });
 
     drawer.addEventListener("click", (e) => {
-        if ((e.target as HTMLElement).closest(".appnav-btn")) setDrawerOpen(false);
+        const item = (e.target as HTMLElement).closest<HTMLElement>(".appnav-btn");
+        if (item?.dataset.navId === "manual") setDrawerOpen(false);
     });
 
     document.addEventListener("pointerdown", (e) => {
         if (!isDrawerOpen()) return;
+        if (currentPanel && POPUP_PANELS.has(currentPanel)) return;
         const target = e.target as Node | null;
         if (target && (drawer.contains(target) || btn.contains(target))) return;
         setDrawerOpen(false);
@@ -1189,6 +1191,7 @@ export async function togglePanel(panelName: string): Promise<void> {
 export function closePanel(): void {
     closeVolumePopup();
     closeUserManual();
+    setDrawerOpen(false);
 
     if (!desktopMq.matches && isRankOpen) {
         closeRankPanel();
@@ -1216,6 +1219,7 @@ export function closePanel(): void {
     setActiveNavItem('home');
     saveState("panel", null);
 }
+
 function showPanel(panelName: string): void {
     const nav = DOM.appNav;
     if (!nav) return;

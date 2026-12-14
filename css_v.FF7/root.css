@@ -96,6 +96,7 @@
   --font-ui: 'Inter', sans-serif;
   --font-mono: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
   --font-display: "Cinzel", var(--font-ui);
+  --font-pixel: 'DotGothic16', var(--font-ui);
 
   /* rgb (for rgba) */
   --rgb-a: 101, 185, 216;
@@ -247,6 +248,8 @@
   --ff-cursor: url("/icon/ff7_cursor.svg");
   --ff-materia-ring: url("/icon/ff7_materia_ring.svg");
   --ff-materia-green: url("/icon/ff7_materia_green.svg");
+  --ff-materia-yellow: url("/icon/ff7_materia_yellow.svg");
+  --ff-materia-red: url("/icon/ff7_materia_red.svg");
 }
 
 /* Base */

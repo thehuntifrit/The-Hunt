@@ -126,7 +126,7 @@
   --icon-half: 11px;
   content: '';
   position: absolute;
-  top: calc(50% - 4px);
+  top: calc(50% + 2px);
   left: calc(50% - var(--icon-half) - var(--cursor-w) - var(--cursor-gap));
   width: var(--cursor-w);
   height: var(--cursor-w);
@@ -172,17 +172,45 @@
   font-weight: 600;
 }
 
-@media (hover: hover) {
+@media (max-width: 899px) {
 
-  .appnav-btn:not(.is-disabled):hover::after,
+  .appnav-btn.appnav-active::after,
+  .appnav-menu-btn.is-open::after {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 900px) {
+
+  #appnav .appnav-btn.appnav-active::after,
+  #appnav .appnav-btn.active::after,
+  #appnav .appnav-btn[data-active]::after {
+    animation: none;
+  }
+
+  .appnav-menu-btn:focus-visible::after,
+  .appnav-menu-btn.is-open::after {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) {
+
   .appnav-menu-btn:hover::after {
     opacity: 1;
   }
 }
 
-.appnav-btn:focus-visible::after,
-.appnav-menu-btn:focus-visible::after {
+.appnav-drawer .appnav-btn.appnav-active::after,
+.appnav-drawer .appnav-btn:focus-visible::after {
   opacity: 1;
+}
+
+@media (hover: hover) {
+
+  .appnav-drawer .appnav-btn:hover::after {
+    opacity: 1;
+  }
 }
 
 .appnav-btn:focus-visible .appnav-label,
@@ -263,7 +291,7 @@
   position: absolute;
   left: clamp(4px, calc(12.5% - 70px), calc(100% - 144px));
   bottom: calc(100% + 4px);
-  z-index: var(--z-footer);
+  z-index: calc(var(--z-footer) + 1);
   display: flex;
   flex-direction: column;
   width: 140px;
@@ -511,7 +539,6 @@
 
   .appnav-panel.is-floating .area-filter-btn {
     height: 30px;
-    padding: 0 4px 0 6px;
     font-size: 13px;
   }
 }
@@ -796,9 +823,9 @@
   font-family: var(--font-ui);
   height: 32px;
   width: 100%;
-  padding: 0 4px 0 6px;
+  padding: 0 var(--btn-pad-r, 4px) 0 var(--btn-pad-l, 4px);
   justify-content: flex-start;
-  gap: 6px;
+  gap: var(--btn-gap, 6px);
   line-height: 1.2;
   font-size: 13px;
   font-weight: 500;
@@ -813,9 +840,9 @@
 
 .area-filter-btn::before {
   content: "";
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  flex: 0 0 var(--mat, 20px);
+  width: var(--mat, 20px);
+  height: var(--mat, 20px);
   box-sizing: border-box;
   border: none;
   border-radius: 0;
@@ -862,15 +889,22 @@
 
 /* 6-4. エリア一覧の配置（選択中ランクの真下に別窓で表示） */
 .appnav-area-carousel-wrapper {
+  --win-pad-x: 8px;
+  --btn-pad-l: 2px;
+  --btn-pad-r: 4px;
+  --btn-gap: 6px;
+  --mat: 20px;
+  --label-chars: 2;
   position: absolute;
   top: calc(100% + 20px);
   left: 0;
   z-index: 10;
   display: block;
-  width: 25%;
-  min-width: 92px;
-  padding: 8px 6px;
+  width: calc(var(--win-pad-x) * 2 + var(--btn-pad-l) + var(--mat) + var(--btn-gap) + var(--label-chars) * 1.05em + var(--btn-pad-r));
+  min-width: 0;
+  padding: 8px var(--win-pad-x);
   box-sizing: border-box;
+  font-size: 13px;
 }
 
 .appnav-panel.is-docked .appnav-area-carousel-wrapper {
@@ -880,6 +914,7 @@
 
 .appnav-filter-wrapper:has(.appnav-rank-tab[data-rank="ALL"].is-active) .appnav-area-carousel-wrapper {
   left: 0;
+  width: max-content;
 }
 
 .appnav-filter-wrapper:has(.appnav-rank-tab[data-rank="S rank"].is-active) .appnav-area-carousel-wrapper {

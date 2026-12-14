@@ -5,13 +5,13 @@
   border-radius: var(--frame-radius-sm);
   overflow: hidden;
   position: fixed;
-  bottom: calc(var(--footer-safe) + 4px);
+  bottom: calc(var(--footer-safe) + 3px);
   left: 0;
   right: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 4px);
+  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 6px);
   z-index: var(--z-card-mob);
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -84,7 +84,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 4px);
+  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 6px);
   background: transparent;
   width: 100%;
   max-width: 100%;

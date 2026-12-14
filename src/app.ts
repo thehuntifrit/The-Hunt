@@ -153,11 +153,31 @@ const loadingStepEls: Record<string, HTMLElement> = {};
 
 function buildLoadingDecor(): void {
   const overlay = DOM.loadingOverlay;
-  if (!overlay || overlay.querySelector(".loading-gem")) return;
+  if (!overlay || overlay.querySelector(".loading-window")) return;
 
-  const gem = document.createElement("div");
-  gem.className = "loading-gem";
-  overlay.insertBefore(gem, overlay.firstChild);
+  const legacyText = overlay.querySelector(".loading-text");
+  const label = legacyText?.textContent?.trim() || "Loading…";
+  legacyText?.remove();
+  overlay.querySelector(".loading-spinner")?.remove();
+  overlay.querySelector(".loading-gem")?.remove();
+
+  const win = document.createElement("div");
+  win.className = "loading-window";
+
+  const row = document.createElement("div");
+  row.className = "loading-materia-row";
+  for (const color of ["green", "yellow", "red"]) {
+    const m = document.createElement("span");
+    m.className = `loading-materia is-${color}`;
+    row.appendChild(m);
+  }
+
+  const text = document.createElement("span");
+  text.className = "loading-text";
+  text.textContent = label;
+
+  win.append(row, text);
+  overlay.insertBefore(win, overlay.firstChild);
 
   const list = document.createElement("ul");
   list.className = "loading-steps";
@@ -166,9 +186,9 @@ function buildLoadingDecor(): void {
     li.className = "loading-step";
     const mark = document.createElement("span");
     mark.className = "loading-step-mark";
-    const label = document.createElement("span");
-    label.textContent = step.label;
-    li.append(mark, label);
+    const stepLabel = document.createElement("span");
+    stepLabel.textContent = step.label;
+    li.append(mark, stepLabel);
     list.appendChild(li);
     loadingStepEls[step.id] = li;
   }
@@ -1794,7 +1814,7 @@ function initAppEventListeners(): void {
     if (overlay) {
       const spinner = overlay.querySelector('.loading-spinner');
       if (spinner) spinner.classList.add('u-hidden');
-      overlay.querySelector('.loading-gem')?.classList.add('hidden');
+      overlay.querySelector('.loading-materia-row')?.classList.add('hidden');
       const text = overlay.querySelector('.loading-text');
       if (text) {
         text.classList.add('u-pre-wrap', 'u-text-error');

@@ -16,6 +16,8 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&family=Cinzel:wght@500;600;700&display=swap"
         rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500&text=Loading.&display=block" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css_v.FF7/root.css">
     <link rel="stylesheet" href="css_v.FF7/layout.css">
     <link rel="stylesheet" href="css_v.FF7/loading.css">
@@ -31,8 +33,15 @@
 <body class="">
 
     <div id="loading-overlay" class="loading-overlay">
-        <div class="loading-spinner"></div>
-        <div class="loading-text">Loading...</div>
+        <div class="loading-window">
+            <div class="loading-materia-row">
+                <span class="loading-materia is-green"></span>
+                <span class="loading-materia is-yellow"></span>
+                <span class="loading-materia is-red"></span>
+            </div>
+            <div class="loading-text">Loading...</div>
+        </div>
+        <ul class="loading-steps"></ul>
     </div>
 
     <aside id="appnav">
@@ -297,9 +306,9 @@
                                     <span class="mobcard-memo-prefix-text">memo</span>
                                 </div>
                                 <div class="mobcard-memo-separator"></div>
-                                <input type="text" name="memo" aria-label="メモを入力"
+                                <textarea name="memo" rows="1" aria-label="メモを入力"
                                     class="mobcard-memo-input detail-memo-input" placeholder="全角30文字まで" maxlength="30"
-                                    data-action="save-memo">
+                                    data-action="save-memo"></textarea>
                             </div>
                         </div>
 
