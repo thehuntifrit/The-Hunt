@@ -177,7 +177,7 @@
 
   /* mask */
   --dash-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 24' preserveAspectRatio='none'%3E%3Crect x='1.5' y='22' width='14' height='2' fill='%233E5F8A'/%3E%3C/svg%3E");
-  
+
   /* window / accent */
   --win-bg: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
   --grad-accent: linear-gradient(90deg, var(--c-cyan), var(--c-f));
@@ -244,7 +244,9 @@
       var(--c-frame-dark) 2px 4px,
       var(--c-frame-silver) 4px 5px,
       var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
-  --ff-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath fill='white' d='M0 4h8V0l8 6-8 6V8H0z'/%3E%3C/svg%3E");
+  --ff-cursor: url("/icon/ff7_cursor.svg");
+  --ff-materia-ring: url("/icon/ff7_materia_ring.svg");
+  --ff-materia-green: url("/icon/ff7_materia_green.svg");
 }
 
 /* Base */
