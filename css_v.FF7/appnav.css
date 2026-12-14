@@ -534,16 +534,16 @@
 .appnav-search-input {
   width: 100%;
   height: clamp(32px, 7.5vw, 35px);
-  padding: 0 36px 4px 4px;
+  padding: 0 36px 0 4px;
   font-size: 14px;
   color: var(--c-text-hi);
   text-shadow: 1px 1px 0 #000;
   caret-color: var(--c-text-hi);
   background-color: transparent;
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  background-size: 100% 3px;
+  background-image: var(--dash-line);
+  background-position: 0 calc(100% - 5px);
+  background-repeat: round no-repeat;
+  background-size: 17px 24px;
   border: none;
   border-radius: 0;
   outline: none;
@@ -551,7 +551,7 @@
 }
 
 .appnav-search-input:focus {
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
+  background-image: var(--dash-line);
   box-shadow: none;
 }
 

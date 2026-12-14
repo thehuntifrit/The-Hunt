@@ -2,7 +2,7 @@
 .mobcard-card {
   --mc-from: var(--c-a);
   --mc-to: var(--c-a-to);
-  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+  border-radius: var(--frame-radius-sm);
   overflow: hidden;
   position: fixed;
   bottom: calc(var(--footer-safe) + 4px);
@@ -403,7 +403,7 @@
 /* 4. メモ */
 .mobcard-memo-box {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0px;
   overflow: hidden;
   min-height: 34px;
@@ -424,7 +424,8 @@
 .mobcard-memo-prefix-area {
   display: flex;
   align-items: center;
-  padding: 0 10px 3px 0;
+  height: 24px;
+  padding: 0 10px 0 0;
   flex-shrink: 0;
   line-height: 1;
 }
@@ -440,18 +441,24 @@
 }
 
 .mobcard-memo-separator {
-  display: none;
+  display: block;
+  flex: 0 0 1px;
+  width: 1px;
+  align-self: stretch;
+  margin: 1px 10px 1px 0;
+  background: var(--c-border);
 }
 
 .mobcard-memo-input {
   flex: 1 1 auto;
   background-color: transparent;
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
-  background-position: 0 100%;
-  background-repeat: no-repeat;
-  background-size: 100% 2px;
+  background-image: var(--dash-line);
+  background-position: 0 0;
+  background-repeat: round repeat;
+  background-size: 17px 24px;
+  background-attachment: local;
   border: none;
-  padding: 0 4px 4px 0;
+  padding: 0 4px 0 0;
   margin: 0;
   font-family: var(--font-ui);
   font-size: 14px;
@@ -461,9 +468,8 @@
   resize: none;
   outline: none;
   width: 100%;
-  line-height: 20px;
-  height: 24px;
-  max-height: 24px;
+  line-height: 24px;
+  height: var(--memo-h, 24px);
   box-sizing: border-box;
   overflow: hidden !important;
   scrollbar-width: none;
@@ -472,11 +478,11 @@
   -moz-user-select: text;
   -ms-user-select: text;
   user-select: text;
-  align-self: center;
+  align-self: flex-start;
 }
 
 .mobcard-memo-input:focus {
-  background-image: repeating-linear-gradient(to right, var(--c-border) 0 14px, transparent 14px 17px);
+  background-image: var(--dash-line);
 }
 
 .mobcard-memo-input::-webkit-scrollbar {

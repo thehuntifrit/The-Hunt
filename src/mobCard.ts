@@ -769,7 +769,10 @@ export function updateAreaInfo(card: HTMLElement, mob: Mob): void {
 export function adjustMemoHeight(el: HTMLElement | null): void {
   if (!el || el.tagName !== 'TEXTAREA') return;
   const textArea = el as HTMLTextAreaElement;
-  textArea.style.setProperty('--memo-h', textArea.scrollHeight + 'px');
+  textArea.style.setProperty('--memo-h', '0px');
+  const h = textArea.scrollHeight;
+  if (h > 0) textArea.style.setProperty('--memo-h', Math.max(24, h) + 'px');
+  else textArea.style.removeProperty('--memo-h');
 }
 
 export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
