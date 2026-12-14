@@ -381,13 +381,13 @@
   background: var(--c-cyan);
   border: 1px solid var(--c-cyan);
   color: var(--c-on-cyan);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 16px;
   height: 16px;
   min-width: 18px;
   padding: 0 3px 0 2px;
   gap: 1px;
-  --badge-text-y: -0.6px;
+  --badge-text-y: -0.4px;
 }
 
 .count-badge.is-multiple {
@@ -399,7 +399,7 @@
   height: 16px;
   padding: 0 2px;
   gap: 1px;
-  --badge-text-y: -0.2px;
+  --badge-text-y: 1.4px;
 }
 
 /* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
