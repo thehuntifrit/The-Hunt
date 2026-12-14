@@ -115,13 +115,11 @@ export function initTooltip(): void {
   }, { passive: true });
 
   document.addEventListener("click", (e) => {
-    const t = e.target instanceof Element ? e.target : null;
-    if (t?.closest(".map-container")) {
-      console.error("[tip-debug]", t.className, (e as PointerEvent).pointerType, !!t.closest("[data-tip-tap]"), window.matchMedia("(hover: none)").matches);
-    }
-    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip-tap]") : null;
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip-tap], .spawn-point") : null;
     if (!el || !isTouchLike(e)) return;
-    if (el.dataset.tipTap !== "pass") e.stopPropagation();
+    if (!el.dataset.tip && el.dataset.tooltip) el.dataset.tip = el.dataset.tooltip;
+    if (!el.dataset.tip) return;
+    if (!el.classList.contains("spawn-point") && el.dataset.tipTap !== "pass") e.stopPropagation();
     const wasOpen = owner === el;
     hideTip();
     if (wasOpen) return;

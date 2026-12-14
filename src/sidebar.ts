@@ -971,6 +971,7 @@ function initDrawer(): void {
         if (opening && !desktopMq.matches) {
             if (isRankOpen) closeRankPanel();
             if (isSearchOpen) closeSearchPanel();
+            closeMobCardOnMobile();
         }
         setDrawerOpen(opening, true);
     });

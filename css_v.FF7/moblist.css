@@ -9,7 +9,9 @@
   --band-hi-line: var(--c-band-ok-hi-line);
   --band-text: var(--c-band-ok-text);
   --band-sub: var(--c-band-ok-sub);
-  --mh-bottom: 0 0 0 0 transparent;
+  --mh-silver: 0 0 0 0 transparent;
+  --mh-dark: 0 0 0 0 transparent;
+  --mh-out: 0 0 0 0 transparent;
   --mh-stripe-b: 0px;
   position: relative;
   overflow: hidden;
@@ -27,16 +29,18 @@
   user-select: none;
   transition: background 0.15s ease, opacity 0.15s ease;
   box-shadow:
-    0 -1px 0 var(--c-frame-dark),
-    -1px 0 0 var(--c-frame-dark),
-    1px 0 0 var(--c-frame-dark),
-    var(--mh-bottom),
+    var(--mh-silver),
     inset 0 2px 0 var(--c-frame-silver),
     inset 2px 0 0 var(--c-frame-silver),
     inset -2px 0 0 var(--c-frame-silver),
+    var(--mh-dark),
     inset 0 3px 0 var(--c-frame-dark),
     inset 3px 0 0 var(--c-frame-dark),
-    inset -3px 0 0 var(--c-frame-dark);
+    inset -3px 0 0 var(--c-frame-dark),
+    0 -1px 0 var(--c-frame-dark),
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
+    var(--mh-out);
   line-height: 1;
 }
 
@@ -48,10 +52,9 @@
 .status-group-separator.is-collapsed,
 .status-group-separator:has(+ .status-group-separator),
 .status-group-separator:last-child {
-  --mh-bottom:
-    0 1px 0 var(--c-frame-dark),
-    inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-dark);
+  --mh-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --mh-dark: inset 0 -3px 0 var(--c-frame-dark);
+  --mh-out: 0 1px 0 var(--c-frame-dark);
   --mh-stripe-b: 3px;
   padding: 8px 6px 8px 10px;
   border-radius: var(--frame-radius-sm);
@@ -199,8 +202,12 @@
 /* 2. 行の土台 */
 .moblist-item {
   --ml-sel: 0 0 0 0 transparent;
-  --ml-bottom: inset 0 -2px 0 var(--c-row-line);
+  --ml-silver: 0 0 0 0 transparent;
+  --ml-dark: 0 0 0 0 transparent;
+  --ml-out: 0 0 0 0 transparent;
+  --ml-line: inset 0 -2px 0 var(--c-row-line);
   --ml-stripe-b: 2px;
+  --ml-btn-mb: 2px;
   position: relative;
   display: flex;
   align-items: center;
@@ -211,13 +218,16 @@
   border-radius: 0;
   box-shadow:
     var(--ml-sel),
-    -1px 0 0 var(--c-frame-dark),
-    1px 0 0 var(--c-frame-dark),
+    var(--ml-silver),
     inset 2px 0 0 var(--c-frame-silver),
     inset -2px 0 0 var(--c-frame-silver),
+    var(--ml-dark),
     inset 3px 0 0 var(--c-frame-dark),
     inset -3px 0 0 var(--c-frame-dark),
-    var(--ml-bottom);
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
+    var(--ml-out),
+    var(--ml-line);
   margin-bottom: 0;
   overflow: hidden;
   cursor: pointer;
@@ -230,11 +240,12 @@
 /* 窓の下辺になる行(グループの最後) */
 .moblist-item:has(+ .status-group-separator),
 .moblist-item:last-child {
-  --ml-bottom:
-    0 1px 0 var(--c-frame-dark),
-    inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-dark);
+  --ml-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --ml-dark: inset 0 -3px 0 var(--c-frame-dark);
+  --ml-out: 0 1px 0 var(--c-frame-dark);
+  --ml-line: 0 0 0 0 transparent;
   --ml-stripe-b: 3px;
+  --ml-btn-mb: 1px;
   height: calc(var(--row-h) + 2px);
   min-height: calc(var(--row-h) + 2px);
   padding-bottom: 2px;
@@ -399,7 +410,7 @@
   height: 16px;
   padding: 0 2px;
   gap: 1px;
-  --badge-text-y: 0.6px;
+  --badge-text-y: 0.4px;
 }
 
 /* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
@@ -653,7 +664,10 @@
 .moblist-item .moblist-report-btn {
   flex: 0 0 calc(var(--row-h) * 2 / 3);
   width: calc(var(--row-h) * 2 / 3);
-  height: calc(100% - 6px);
+  height: calc(100% - 4px);
+  align-self: center;
+  margin-top: 0;
+  margin-bottom: var(--ml-btn-mb, 2px);
   display: flex;
   align-items: center;
   justify-content: center;
