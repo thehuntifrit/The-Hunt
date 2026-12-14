@@ -397,12 +397,9 @@ body {
   background-color: var(--c-panel);
   border-bottom: none;
   box-shadow:
-    0 1px 0 var(--c-frame-gray),
-    0 2px 0 var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-border),
-    inset 0 0 0 5px var(--c-frame-dark);
+    0 1px 0 var(--c-frame-dark),
+    inset 0 -2px 0 var(--c-frame-silver),
+    inset 0 -3px 0 var(--c-frame-dark);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -660,7 +657,7 @@ body {
   z-index: var(--z-toast);
   width: max-content;
   max-width: min(240px, calc(100vw - 16px));
-  padding: 5px 9px;
+  padding: 8px 12px;
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 500;
@@ -669,10 +666,15 @@ body {
   text-shadow: 1px 1px 0 #000;
   white-space: pre-wrap;
   word-break: break-word;
-  background: var(--c-frame-bg);
-  border: var(--ff-box-border);
+  background: var(--ff-win-bg);
+  border: none;
   border-radius: var(--frame-radius-sm);
-  box-shadow: var(--ff-box-shadow), 0 4px 12px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--ff-frame-accent),
+    inset 0 0 0 5px var(--c-frame-dark);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
@@ -684,19 +686,3 @@ body {
   animation: win-fade 0.12s ease-out;
 }
 
-.app-tooltip::after {
-  content: "";
-  position: absolute;
-  left: var(--arrow-x);
-  top: 100%;
-  transform: translateX(-50%);
-  border: 4px solid transparent;
-  border-top-color: var(--c-frame-silver);
-}
-
-.app-tooltip.is-below::after {
-  top: auto;
-  bottom: 100%;
-  border-top-color: transparent;
-  border-bottom-color: var(--c-frame-silver);
-}

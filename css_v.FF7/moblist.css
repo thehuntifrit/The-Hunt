@@ -27,19 +27,16 @@
   user-select: none;
   transition: background 0.15s ease, opacity 0.15s ease;
   box-shadow:
-    0 -1px 0 var(--c-frame-gray),
-    0 -2px 0 var(--c-frame-dark),
-    -1px 0 0 var(--c-frame-gray),
-    1px 0 0 var(--c-frame-gray),
-    -2px 0 0 var(--c-frame-dark),
-    2px 0 0 var(--c-frame-dark),
+    0 -1px 0 var(--c-frame-dark),
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
     var(--mh-bottom),
     inset 0 2px 0 var(--c-frame-silver),
     inset 2px 0 0 var(--c-frame-silver),
     inset -2px 0 0 var(--c-frame-silver),
-    inset 0 3px 0 var(--c-frame-inner),
-    inset 3px 0 0 var(--c-frame-inner),
-    inset -3px 0 0 var(--c-frame-inner);
+    inset 0 3px 0 var(--c-frame-dark),
+    inset 3px 0 0 var(--c-frame-dark),
+    inset -3px 0 0 var(--c-frame-dark);
   line-height: 1;
 }
 
@@ -52,10 +49,9 @@
 .status-group-separator:has(+ .status-group-separator),
 .status-group-separator:last-child {
   --mh-bottom:
-    0 1px 0 var(--c-frame-gray),
-    0 2px 0 var(--c-frame-dark),
+    0 1px 0 var(--c-frame-dark),
     inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-inner);
+    inset 0 -3px 0 var(--c-frame-dark);
   --mh-stripe-b: 3px;
   padding: 8px 6px 8px 10px;
   border-radius: var(--frame-radius-sm);
@@ -215,14 +211,12 @@
   border-radius: 0;
   box-shadow:
     var(--ml-sel),
-    -1px 0 0 var(--c-frame-gray),
-    1px 0 0 var(--c-frame-gray),
-    -2px 0 0 var(--c-frame-dark),
-    2px 0 0 var(--c-frame-dark),
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
     inset 2px 0 0 var(--c-frame-silver),
     inset -2px 0 0 var(--c-frame-silver),
-    inset 3px 0 0 var(--c-frame-inner),
-    inset -3px 0 0 var(--c-frame-inner),
+    inset 3px 0 0 var(--c-frame-dark),
+    inset -3px 0 0 var(--c-frame-dark),
     var(--ml-bottom);
   margin-bottom: 0;
   overflow: hidden;
@@ -237,10 +231,9 @@
 .moblist-item:has(+ .status-group-separator),
 .moblist-item:last-child {
   --ml-bottom:
-    0 1px 0 var(--c-frame-gray),
-    0 2px 0 var(--c-frame-dark),
+    0 1px 0 var(--c-frame-dark),
     inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-inner);
+    inset 0 -3px 0 var(--c-frame-dark);
   --ml-stripe-b: 3px;
   height: calc(var(--row-h) + 2px);
   min-height: calc(var(--row-h) + 2px);

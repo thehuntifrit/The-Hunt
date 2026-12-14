@@ -7,7 +7,13 @@ let cy = 0;
 let follow = false;
 
 const SHOW_DELAY_MS = 120;
-const OFFSET = 14;
+const CURSOR_OFFSETS: Record<string, { x: number; y: number }> = {
+  pointer: { x: 14, y: 10 },
+  crosshair: { x: 12, y: -8 },
+  default: { x: 14, y: 0 }
+};
+let curX = 14;
+let curY = 0;
 
 const isTouchLike = (e: Event): boolean =>
   (e as PointerEvent).pointerType === "touch" || window.matchMedia("(hover: none)").matches;
@@ -29,15 +35,12 @@ function place(): void {
   const w = tip.offsetWidth;
   const h = tip.offsetHeight;
 
-  let left = cx + OFFSET;
-  if (left + w > window.innerWidth - 8) left = cx - OFFSET - w;
-  let top = cy - OFFSET - h;
-  if (top < 4) top = cy + OFFSET;
+  let left = cx + curX;
+  if (left + w > window.innerWidth - 8) left = cx - curX - w;
+  const top = cy + curY - h;
 
-  left = Math.max(8, left);
-  top = Math.max(4, Math.min(top, window.innerHeight - h - 4));
-  tip.style.left = `${left}px`;
-  tip.style.top = `${top}px`;
+  tip.style.left = `${Math.max(8, left)}px`;
+  tip.style.top = `${Math.max(4, Math.min(top, window.innerHeight - h - 4))}px`;
 }
 
 function hideTip(): void {
@@ -53,6 +56,8 @@ function showTip(el: HTMLElement): void {
     return;
   }
   const tip = getTip();
+  const off = follow ? (CURSOR_OFFSETS[getComputedStyle(el).cursor] ?? CURSOR_OFFSETS.default) : CURSOR_OFFSETS.default;
+  curX = off.x; curY = off.y;
   tip.textContent = text;
   tip.classList.add("is-open");
   place();
@@ -112,7 +117,7 @@ export function initTooltip(): void {
   document.addEventListener("click", (e) => {
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip-tap]") : null;
     if (!el || !isTouchLike(e)) return;
-    e.stopPropagation();
+    if (el.dataset.tipTap !== "pass") e.stopPropagation();
     const wasOpen = owner === el;
     hideTip();
     if (wasOpen) return;

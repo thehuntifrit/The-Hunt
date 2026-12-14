@@ -12,12 +12,9 @@
   border-top: none;
   border-right: none;
   box-shadow:
-    0 -1px 0 var(--c-frame-gray),
-    0 -2px 0 var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-border),
-    inset 0 0 0 5px var(--c-frame-dark);
+    0 -1px 0 var(--c-frame-dark),
+    inset 0 2px 0 var(--c-frame-silver),
+    inset 0 3px 0 var(--c-frame-dark);
   display: flex;
   flex-direction: column;
 }
@@ -220,6 +217,7 @@
 }
 
 .appnav-divider {
+  display: none;
   width: 1px;
   height: 28px;
   background-color: var(--c-border);
@@ -705,7 +703,7 @@
   font-size: clamp(14px, 3vw, 16px);
   box-sizing: border-box;
   background: transparent;
-  opacity: 0.55;
+  opacity: 0.8;
   transition: opacity 0.15s ease, filter 0.15s ease;
 }
 
