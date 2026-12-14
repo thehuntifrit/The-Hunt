@@ -403,7 +403,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 8px 4px 14px;
+  padding: 0 8px 3px 14px;
   flex-shrink: 0;
   left: 0;
   right: 0;
@@ -415,7 +415,7 @@ body {
     max-width: none;
     width: 100%;
     margin-inline: 0;
-    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 4px max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
+    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 3px max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
     border-left: none;
     border-right: none;
   }
@@ -438,7 +438,7 @@ body {
   gap: 1px;
   line-height: 1;
   position: relative;
-  top: 1px;
+  top: 0;
 }
 
 .mobile-clock-label {
@@ -449,7 +449,7 @@ body {
   letter-spacing: 0em;
   line-height: 1;
   position: relative;
-  top: 4px;
+  top: 2px;
   margin-right: 0.6px;
   transform: translateX(4px);
 }
