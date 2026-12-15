@@ -153,34 +153,40 @@ const loadingStepEls: Record<string, HTMLElement> = {};
 
 function buildLoadingDecor(): void {
   const overlay = DOM.loadingOverlay;
-  if (!overlay || overlay.querySelector(".loading-window")) return;
+  if (!overlay || overlay.querySelector(".loading-steps li")) return;
 
-  const legacyText = overlay.querySelector(".loading-text");
-  const label = legacyText?.textContent?.trim() || "Loading…";
-  legacyText?.remove();
-  overlay.querySelector(".loading-spinner")?.remove();
-  overlay.querySelector(".loading-gem")?.remove();
+  if (!overlay.querySelector(".loading-window")) {
+    const legacyText = overlay.querySelector(".loading-text");
+    const label = legacyText?.textContent?.trim() || "Loading...";
+    legacyText?.remove();
+    overlay.querySelector(".loading-spinner")?.remove();
+    overlay.querySelector(".loading-gem")?.remove();
 
-  const win = document.createElement("div");
-  win.className = "loading-window";
+    const win = document.createElement("div");
+    win.className = "loading-window";
 
-  const row = document.createElement("div");
-  row.className = "loading-materia-row";
-  for (const color of ["green", "yellow", "red"]) {
-    const m = document.createElement("span");
-    m.className = `loading-materia is-${color}`;
-    row.appendChild(m);
+    const row = document.createElement("div");
+    row.className = "loading-materia-row";
+    for (const color of ["green", "yellow", "red"]) {
+      const m = document.createElement("span");
+      m.className = `loading-materia is-${color}`;
+      row.appendChild(m);
+    }
+
+    const text = document.createElement("span");
+    text.className = "loading-text";
+    text.textContent = label;
+
+    win.append(row, text);
+    overlay.insertBefore(win, overlay.firstChild);
   }
 
-  const text = document.createElement("span");
-  text.className = "loading-text";
-  text.textContent = label;
-
-  win.append(row, text);
-  overlay.insertBefore(win, overlay.firstChild);
-
-  const list = document.createElement("ul");
-  list.className = "loading-steps";
+  let list = overlay.querySelector<HTMLElement>(".loading-steps");
+  if (!list) {
+    list = document.createElement("ul");
+    list.className = "loading-steps";
+    overlay.appendChild(list);
+  }
   for (const step of LOADING_STEPS) {
     const li = document.createElement("li");
     li.className = "loading-step";
@@ -192,7 +198,6 @@ function buildLoadingDecor(): void {
     list.appendChild(li);
     loadingStepEls[step.id] = li;
   }
-  overlay.appendChild(list);
 }
 
 function updateLoadingSteps(): void {
@@ -958,6 +963,26 @@ function spawnGhosts(listRect: DOMRect, ghosts: GhostSpec[]): void {
   window.setTimeout(() => made.forEach(g => g.remove()), 400);
 }
 
+// Open / Over に入った時刻が「たった今」のときだけ光らせる(長く離席していた場合の、まとめて反映された変化では光らせない)
+const FLASH_RECENT_SEC = 8;
+
+function justEnteredOpenOrOver(mob: Mob): boolean {
+  const info = mob.repopInfo;
+  if (!info) return false;
+  let entrySec = 0;
+  if (info.status === "MaxOver") {
+    entrySec = info.maxRepop || 0;
+  } else {
+    const condStartSec = info.isInConditionWindow && info.nextConditionSpawnDate
+      ? info.nextConditionSpawnDate.getTime() / 1000
+      : 0;
+    entrySec = Math.max(info.minRepop || 0, condStartSec);
+  }
+  if (!entrySec) return false;
+  const age = serverNow() / 1000 - entrySec;
+  return age >= -1 && age <= FLASH_RECENT_SEC;
+}
+
 export const syncDomOrder = function (): void {
   if (!DOM.pcLeftList) return;
   const list = DOM.pcLeftList;
@@ -1080,7 +1105,7 @@ export const syncDomOrder = function (): void {
         const prevKey = item.dataset.groupKey;
         item.dataset.groupKey = key;
         // Open / Over に新しく入った行は、1回だけ光って知らせる
-        if (prevKey && prevKey !== key && !reduceMotion && (key === "WINDOW" || key === "MAX_OVER")) {
+        if (prevKey && prevKey !== key && !reduceMotion && (key === "WINDOW" || key === "MAX_OVER") && justEnteredOpenOrOver(m)) {
           const flashEl = item;
           flashEl.classList.remove("is-flash");
           requestAnimationFrame(() => {

@@ -18,7 +18,7 @@
   /* rank */
   --c-all: #D87991;
   --c-all-dark: #3D1B28;
-  --c-s: #e7b13a;
+  --c-s: #e0bc6dff;
   --c-s-dark: #3D3016;
   --c-a: #46b7e0;
   --c-a-dark: #132E3D;
@@ -96,7 +96,8 @@
   --font-ui: 'Inter', sans-serif;
   --font-mono: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
   --font-display: "Cinzel", var(--font-ui);
-  --font-pixel: 'DotGothic16', var(--font-ui);
+  --font-pixel: 'Silkscreen', 'DotGothic16', var(--font-ui);
+
 
   /* rgb (for rgba) */
   --rgb-a: 101, 185, 216;

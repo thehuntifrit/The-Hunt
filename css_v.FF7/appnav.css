@@ -196,6 +196,7 @@
 
 @media (min-width: 900px) and (hover: hover) {
 
+  .appnav-btn:hover::after,
   .appnav-menu-btn:hover::after {
     opacity: 1;
   }

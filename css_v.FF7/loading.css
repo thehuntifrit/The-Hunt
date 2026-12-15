@@ -41,7 +41,7 @@
   align-items: center;
   gap: 16px;
   max-width: calc(100vw - 32px);
-  padding: 14px 24px;
+  padding: 14px 12px;
   background: var(--ff-win-bg);
   border-radius: var(--frame-radius-sm);
   box-shadow: var(--ff-frame-shadow);
@@ -53,7 +53,7 @@
   padding: 0;
   font-family: var(--font-pixel);
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.04em;
   color: var(--c-text-hi);
   text-shadow: 1px 1px 0 #000;
