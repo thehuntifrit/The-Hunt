@@ -10,9 +10,7 @@ const EORZEA_SPEED_RATIO = 20.57142857142857;
 const MAX_SEARCH_ITERATIONS = 5000;
 const LIMIT_DAYS = 20;
 export const EORZEA_MINUTE_MS = 2917;
-export const MAINT_FACTOR = 0.6;
-export const perfStats = { findCalls: 0, findMs: 0 };
-const PERF = typeof localStorage !== "undefined" && localStorage.getItem("huntPerf") === "1";
+const MAINT_FACTOR = 0.6;
 
 function parseDate(input: any): Date | null {
   if (!input) return null;
@@ -24,19 +22,15 @@ function parseDate(input: any): Date | null {
 }
 
 export interface DHMParts {
-  d: string;
   h: string;
   m: string;
-  rawH: number;
-  rawM: number;
 }
 
 export function getDurationDHMParts(seconds: number): DHMParts {
   if (seconds < 0) seconds = 0;
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  const toString = (v: number) => v.toString();
-  return { d: "0", h: toString(h), m: toString(m), rawH: h, rawM: m };
+  return { h: String(h), m: String(m) };
 }
 
 export function formatDurationColon(seconds: number): string {
@@ -90,43 +84,17 @@ function getMoonPhaseAt(unixSeconds: number): number {
   return (eorzeaTotalDays % 32) + 1;
 }
 
-export function getEorzeaMoonInfo(date: Date = new Date()): { phase: number; label: string | null; icon: string; fullName: string } {
-  const unixSeconds = date.getTime() / 1000;
-  const phase = getMoonPhaseAt(unixSeconds);
+export function getEorzeaMoonInfo(date: Date = new Date()): { icon: string; fullName: string } {
+  const phase = getMoonPhaseAt(date.getTime() / 1000);
 
-  let label: string | null = null;
-  let icon = "🌑";
-  let fullName = "新月";
-
-  if (phase >= 32.5 || phase < 4.5) {
-    label = "新月";
-    icon = "🌑";
-    fullName = "新月";
-  } else if (phase < 8.5) {
-    icon = "🌒";
-    fullName = "三日月";
-  } else if (phase < 12.5) {
-    icon = "🌓";
-    fullName = "上弦の月";
-  } else if (phase < 16.5) {
-    icon = "🌔";
-    fullName = "十三夜";
-  } else if (phase < 20.5) {
-    label = "満月";
-    icon = "🌕";
-    fullName = "満月";
-  } else if (phase < 24.5) {
-    icon = "🌖";
-    fullName = "十六夜";
-  } else if (phase < 28.5) {
-    icon = "🌗";
-    fullName = "下弦の月";
-  } else {
-    icon = "🌘";
-    fullName = "二十六夜";
-  }
-
-  return { phase, label, icon, fullName };
+  if (phase >= 32.5 || phase < 4.5) return { icon: "🌑", fullName: "新月" };
+  if (phase < 8.5) return { icon: "🌒", fullName: "三日月" };
+  if (phase < 12.5) return { icon: "🌓", fullName: "上弦の月" };
+  if (phase < 16.5) return { icon: "🌔", fullName: "十三夜" };
+  if (phase < 20.5) return { icon: "🌕", fullName: "満月" };
+  if (phase < 24.5) return { icon: "🌖", fullName: "十六夜" };
+  if (phase < 28.5) return { icon: "🌗", fullName: "下弦の月" };
+  return { icon: "🌘", fullName: "二十六夜" };
 }
 
 function getEorzeaWeatherSeed(date: Date = new Date()): number {
@@ -220,7 +188,7 @@ function isOtherNightsPhase(phase: number): boolean {
 }
 
 function calculateNextMoonStart(startSec: number, targetPhase: number): number {
-  const startPhase = getEorzeaMoonInfo(new Date(startSec * 1000)).phase;
+  const startPhase = getMoonPhaseAt(startSec);
   let phaseDiff = targetPhase - startPhase;
   if (phaseDiff < 0) phaseDiff += 32;
 
@@ -367,7 +335,7 @@ function* getMoonPhaseIntervals(mob: Mob, pointSec: number, searchLimit: number)
   }
 
   const targetPhase = mob.moonPhase === "新月" ? 32.5 : 16.5;
-  const startPhase = getEorzeaMoonInfo(new Date(pointSec * 1000)).phase;
+  const startPhase = getMoonPhaseAt(pointSec);
 
   if (
     (mob.moonPhase === "新月" && (startPhase >= 32.5 || startPhase < 4.5)) ||
@@ -462,11 +430,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
   const serverUp = serverUpDate ? serverUpDate.getTime() / 1000 : 0;
   const maintenanceStart = maintenanceStartDate.getTime() / 1000;
 
-  const nextMinRepopDate = new Date(minRepop * 1000);
-
   let status: any = "Unknown";
-  let timeRemaining = "";
-  const conditionRemaining = null;
   let nextConditionSpawnDate: Date | null = null;
   let conditionWindowEnd: Date | null = null;
   let isInConditionWindow = false;
@@ -539,12 +503,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
       const searchAnchor = baseSec - lookbackSec;
       const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
 
-      const perfT0 = PERF ? performance.now() : 0;
       const result = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
-      if (PERF) {
-        perfStats.findCalls++;
-        perfStats.findMs += performance.now() - perfT0;
-      }
 
       if (result) {
         mob._spawnCache = {
@@ -593,7 +552,7 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     status = "ConditionActive";
   }
 
-  timeRemaining = formatDurationColon(getRemainingSec({
+  const timeRemaining = formatDurationColon(getRemainingSec({
     status,
     now,
     minRepop,
@@ -641,16 +600,12 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     maxRepop,
     elapsedPercent,
     timeRemaining,
-    conditionRemaining,
     status,
-    nextMinRepopDate,
     nextConditionSpawnDate,
     conditionWindowEnd,
     isInConditionWindow,
     isMaintenanceStop,
     isBlockedByMaintenance,
-    maintStart: maintenanceStart,
-    maintEnd: serverUp || ((parseDate(maint?.end)?.getTime() ?? 0) / 1000),
     nextBoundarySec
   };
 }
@@ -683,10 +638,8 @@ function baseResult(status?: string): RepopInfo {
     elapsedPercent: 0,
     timeRemaining: "",
     status: (status as any) || "Unknown",
-    nextMinRepopDate: null,
     nextConditionSpawnDate: null,
     conditionWindowEnd: null,
-    conditionRemaining: null,
     isInConditionWindow: false,
     isMaintenanceStop: false,
     isBlockedByMaintenance: false,

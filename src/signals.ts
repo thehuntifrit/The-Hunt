@@ -12,7 +12,7 @@ export interface Channel<T = void> {
   on(fn: (payload: T) => void): () => void;
 }
 
-export function createSignal<T>(initialValue: T): Signal<T> {
+function createSignal<T>(initialValue: T): Signal<T> {
   let value = initialValue;
   const listeners = new Set<(v: T) => void>();
 
@@ -33,7 +33,7 @@ export function createSignal<T>(initialValue: T): Signal<T> {
   };
 }
 
-export function createChannel<T = void>(): Channel<T> {
+function createChannel<T = void>(): Channel<T> {
   const listeners = new Set<(payload: T) => void>();
 
   return {
@@ -51,7 +51,7 @@ export function createChannel<T = void>(): Channel<T> {
 export const maintenanceSignal = createSignal<any>(null);
 export const characterNameSignal = createSignal<string | null>(null);
 export const notificationEnabledSignal = createSignal<boolean>(
-  typeof localStorage !== "undefined" && localStorage.getItem("huntNotificationEnabled") === "true"
+  localStorage.getItem("huntNotificationEnabled") === "true"
 );
 export const filterSignal = createSignal<number>(0);
 export const locationsSignal = createSignal<number>(0);

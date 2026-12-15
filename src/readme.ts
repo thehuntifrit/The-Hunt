@@ -8,7 +8,7 @@ declare const DOMPurify: any;
 
 let isLoaded = false;
 
-export const openUserManual = async (): Promise<void> => {
+export const openUserManual = (): void => {
     const modal = DOM.manualModal;
     const container = DOM.readmeContainer;
     if (!modal || !container) return;
@@ -19,17 +19,15 @@ export const openUserManual = async (): Promise<void> => {
 
     if (!isLoaded) {
         try {
-            const text = readmeContent;
-
             if (typeof marked !== 'undefined' && typeof DOMPurify !== 'undefined') {
                 marked.setOptions({
                     breaks: true,
                     gfm: true
                 });
-                const html = marked.parse(text);
+                const html = marked.parse(readmeContent);
                 container.innerHTML = DOMPurify.sanitize(html);
             } else {
-                container.textContent = text;
+                container.textContent = readmeContent;
             }
             isLoaded = true;
         } catch (error) {
@@ -46,7 +44,7 @@ export const openUserManual = async (): Promise<void> => {
 };
 
 export const closeUserManual = (): void => {
-    const modal = document.getElementById('manual-modal');
+    const modal = DOM.manualModal;
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');

@@ -1,6 +1,6 @@
 import { Mob, RepopInfo, CullStatus } from "./types/mob";
 import { AppState, FilterState } from "./types/state";
-import { calculateRepop, perfStats } from "./cal";
+import { calculateRepop } from "./cal";
 import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance } from "./server";
 import { now as serverNow } from "./servertime";
 import {
@@ -57,7 +57,7 @@ export const CONFIG = {
     FIRESTORE_LOAD_TIMEOUT: 8000
 };
 
-export const STATUS_LABELS: Record<string, string | { S: string; others: string }> = {
+const STATUS_LABELS: Record<string, string | { S: string; others: string }> = {
     Maintenance: "停止",
     MaxOver: "超過",
     ConditionActive: "‼️",
@@ -137,7 +137,7 @@ export function handleAppError(error: any, context = "エラーが発生しま�
 ["user_uuid", "lodestone_id", "character_name", "is_verified"].forEach(k => localStorage.removeItem(k));
 
 // ─── State ──────────────────────────────────────────────
-export const state: AppState = {
+const state: AppState = {
     userId: null,
     lodestoneId: null,
     characterName: null,
@@ -254,7 +254,7 @@ function setMobs(data: Mob[]): void {
     updateSMobMap();
 }
 
-export function updateSMobMap(): void {
+function updateSMobMap(): void {
     state.sMobMap.clear();
     state.mobs.forEach(m => {
         if (m.rank === "S") {
@@ -297,7 +297,7 @@ export function setNotificationVolume(volume: number): void {
 
 const LAST_SEEN_TELOP_KEY = "huntLastSeenTelopMessage";
 
-export function checkTelopUnread(msg: string | null): void {
+function checkTelopUnread(msg: string | null): void {
     const message = msg || "";
     if (message.trim() === "") {
         state.hasUnreadTelop = false;
@@ -351,8 +351,8 @@ function isMobInActiveFilter(mob: Mob): boolean {
     } else {
         const target =
             f.rank === RANKS.S_RANK || f.rank === RANKS.S ? RANKS.S :
-            f.rank === RANKS.A_RANK || f.rank === RANKS.A ? RANKS.A :
-            f.rank === RANKS.FATE || f.rank === RANKS.FATE_FULL || f.rank === RANKS.F ? RANKS.F : f.rank;
+                f.rank === RANKS.A_RANK || f.rank === RANKS.A ? RANKS.A :
+                    f.rank === RANKS.FATE || f.rank === RANKS.FATE_FULL || f.rank === RANKS.F ? RANKS.F : f.rank;
         if (rankKey !== target) return false;
     }
 
@@ -551,9 +551,7 @@ async function loadSupplementalData(attempt = 0): Promise<void> {
             try {
                 const aliasData: Record<string, string[]> = await aliasRes.json();
                 mobAliasMap = new Map(
-                    Object.entries(aliasData)
-                        .filter(([k]) => !k.startsWith("_"))
-                        .map(([k, v]) => [k, v])
+                    Object.entries(aliasData).filter(([k]) => !k.startsWith("_"))
                 );
             } catch {
             }
@@ -619,8 +617,6 @@ export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fa
 // ─── 初期化 ─────────────────────────────────────────────
 const initialLoadState = {
     status: false,
-    location: false,
-    memo: false,
     maintenance: false
 };
 
@@ -675,7 +671,6 @@ function applyPendingRealtimeData(): void {
             const dyn = state.pendingLocationsMap[key];
             m.spawn_cull_status = dyn || {};
         });
-        initialLoadState.location = true;
         state.pendingLocationsMap = null;
     }
 
@@ -691,7 +686,6 @@ function applyPendingRealtimeData(): void {
                 m.memo_text = "";
             }
         });
-        initialLoadState.memo = true;
         state.pendingMemoData = null;
     }
 
@@ -708,15 +702,7 @@ function checkInitialLoadComplete(): void {
             initialLoadTimer = null;
         }
 
-        const current = state.mobs;
-        const maintenance = state.maintenance;
-        const perfT0 = performance.now();
-        perfStats.findCalls = 0;
-        perfStats.findMs = 0;
-        calculateMobsPrioritized(current, maintenance);
-        if (localStorage.getItem("huntPerf") === "1") {
-            console.log(`[perf] 全モブ計算(絞り込み内のみ): ${(performance.now() - perfT0).toFixed(1)}ms / findNextSpawn ${perfStats.findCalls}回 合計${perfStats.findMs.toFixed(1)}ms / 起動から ${Math.round(performance.now())}ms`);
-        }
+        calculateMobsPrioritized(state.mobs, state.maintenance);
 
         initialDataLoadedChannel.emit();
     }
@@ -746,8 +732,6 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
 
         state.initialLoadComplete = false;
         initialLoadState.status = false;
-        initialLoadState.location = false;
-        initialLoadState.memo = false;
         initialLoadState.maintenance = false;
 
         if (initialLoadTimer) clearTimeout(initialLoadTimer);
@@ -807,15 +791,13 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             }
         }
 
-        if (anyChanges) {
-            if (state.initialLoadComplete) {
-                mobsBatchUpdatedChannel.emit({
-                    mobNos: Array.from(updatedMobNos),
-                    updateType: 'status'
-                });
+        if (anyChanges && state.initialLoadComplete) {
+            mobsBatchUpdatedChannel.emit({
+                mobNos: Array.from(updatedMobNos),
+                updateType: 'status'
+            });
 
-                mobsTickChannel.emit();
-            }
+            mobsTickChannel.emit();
         }
     });
     unsubscribes.push(unsubStatus);
@@ -896,10 +878,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             }
         });
 
-        if (!state.initialLoadComplete) {
-            initialLoadState.location = true;
-            checkInitialLoadComplete();
-        } else if (changedKeys.size > 0) {
+        if (state.initialLoadComplete && changedKeys.size > 0) {
             if (updatedMobNos.length > 0) {
                 mobsBatchUpdatedChannel.emit({ mobNos: updatedMobNos, updateType: 'location' });
             }
@@ -939,10 +918,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             }
         });
 
-        if (!state.initialLoadComplete) {
-            initialLoadState.memo = true;
-            checkInitialLoadComplete();
-        } else {
+        if (state.initialLoadComplete) {
             if (updatedMobNosList.length > 0) {
                 mobsBatchUpdatedChannel.emit({
                     mobNos: updatedMobNosList,
@@ -968,6 +944,9 @@ function getServerUpMs(): number {
     return serverUpCacheMs;
 }
 
+const tsToMs = (t: any): number =>
+    t && typeof t.toMillis === "function" ? t.toMillis() : (t?.seconds ? t.seconds * 1000 : 0);
+
 export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob: Mob | null = null): boolean {
     const s = getState();
     if (!mob) {
@@ -982,13 +961,8 @@ export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob
 
     const serverUpSec = getServerUpMs();
 
-    const culledMs = pointStatus?.culled_at && typeof (pointStatus.culled_at as any).toMillis === "function"
-        ? (pointStatus.culled_at as any).toMillis()
-        : (pointStatus?.culled_at as any)?.seconds ? (pointStatus?.culled_at as any).seconds * 1000 : 0;
-
-    const uncullMs = pointStatus?.uncull_at && typeof (pointStatus.uncull_at as any).toMillis === "function"
-        ? (pointStatus.uncull_at as any).toMillis()
-        : (pointStatus?.uncull_at as any)?.seconds ? (pointStatus?.uncull_at as any).seconds * 1000 : 0;
+    const culledMs = tsToMs(pointStatus?.culled_at);
+    const uncullMs = tsToMs(pointStatus?.uncull_at);
 
     const lastKillMs = typeof baseLastKillTime === "number" ? baseLastKillTime * 1000 : 0;
     const validCulledMs = culledMs > serverUpSec ? culledMs : 0;
@@ -999,14 +973,10 @@ export function isCulled(pointStatus: CullStatus | undefined, mobNo: number, mob
     const culledAfterKill = validCulledMs > lastKillMs;
     const unculledAfterKill = validUnculledMs > lastKillMs;
 
-    if (culledAfterKill && (!unculledAfterKill || validCulledMs >= validUnculledMs)) return true;
-    if (unculledAfterKill && (!culledAfterKill || validUnculledMs >= validCulledMs)) return false;
-
-    return false;
+    return culledAfterKill && (!unculledAfterKill || validCulledMs >= validUnculledMs);
 }
 
-// ─── 長時間の非表示(セーブモード等)からの復帰 ───────────
-// ─── 裏に回ったときの扱い ───────────────────────────────
+// ─── 裏に回ったときの扱い(長時間の非表示からの復帰を含む) ───
 const RESUME_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;
 const BACKGROUND_SUSPEND_MS = 5 * 60 * 1000;
 let hiddenAt = 0;

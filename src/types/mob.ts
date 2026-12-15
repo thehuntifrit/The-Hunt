@@ -71,12 +71,8 @@ export interface RepopInfo {
   isInConditionWindow: boolean;
   isMaintenanceStop: boolean;
   isBlockedByMaintenance: boolean;
-  nextMinRepopDate?: Date | null;
   nextConditionSpawnDate?: Date | null;
   conditionWindowEnd?: Date | null;
-  conditionRemaining?: number | null;
-  maintStart?: number;
-  maintEnd?: number;
 }
 
 export interface Mob {
@@ -98,14 +94,6 @@ export interface Mob {
   memo_updated_at?: number;
   repopInfo?: RepopInfo;
   _spawnCache?: SpawnCache | null;
-
-  // JSON からの読み込み用短縮キーの互換用定義
-  r?: string;
-  n?: string;
-  a?: string;
-  min?: number;
-  max?: number;
-  cond?: string;
 
   // 特殊出現条件 (Sランク等)
   moonPhase?: string;

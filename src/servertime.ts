@@ -24,7 +24,7 @@ let hasSynced = false;
 let retryDelayMs = 2000;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-export async function syncTime(): Promise<void> {
+async function syncTime(): Promise<void> {
     if (syncing) return;
     syncing = true;
     try {

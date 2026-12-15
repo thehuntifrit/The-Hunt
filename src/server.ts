@@ -33,12 +33,6 @@ const appCheck = initializeAppCheck(app, {
     isTokenAutoRefreshEnabled: true
 });
 
-if (localStorage.getItem("huntPerf") === "1") {
-    getAppCheckToken(appCheck, false)
-        .then(() => console.log(`[perf] AppCheckトークン取得: ${Math.round(performance.now())}ms`))
-        .catch((e: any) => console.log(`[perf] AppCheckトークン取得失敗: ${Math.round(performance.now())}ms`, e));
-}
-
 let anonymousSignInPromise: Promise<string | null> | null = null;
 export let lastAuthFatalError: string | null = null;
 
@@ -132,11 +126,6 @@ function listenWithRetry(
 
 const realtimeOk = { status: false, memo: false, maintenance: false, locations: false };
 
-const PERF = localStorage.getItem("huntPerf") === "1";
-export const perfMark = (label: string): void => {
-    if (PERF) console.log(`[perf] ${label}: ${Math.round(performance.now())}ms`);
-};
-
 export function isPrimaryRealtimeConnected(): boolean {
     return realtimeOk.status && realtimeOk.maintenance;
 }
@@ -154,15 +143,9 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
         listenWithRetry((onOk, onError) =>
             onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
-                const fromCache = !!snap.metadata?.fromCache;
-                if (!receivedIds.has(id)) perfMark(`status ${id} 初回(${fromCache ? "キャッシュ" : "サーバー"})`);
-                if (!fromCache && !serverIds.has(id)) perfMark(`status ${id} サーバー由来`);
                 receivedIds.add(id);
-                if (!fromCache) serverIds.add(id);
-                if (serverIds.size === docIds.length) {
-                    if (!realtimeOk.status) perfMark("status 3件ともサーバー由来");
-                    realtimeOk.status = true;
-                }
+                if (!snap.metadata?.fromCache) serverIds.add(id);
+                if (serverIds.size === docIds.length) realtimeOk.status = true;
                 const data = snap.data();
                 if (data) mobStatusDataMap[id] = data;
                 onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
@@ -185,17 +168,10 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
 
 export function subscribeMaintenance(onUpdate: (data: any) => void): () => void {
     const maintenanceDocRef = doc(db, "shared_data", "maintenance");
-    let firstMarked = false;
     return listenWithRetry((onOk, onError) =>
         onSnapshot(maintenanceDocRef, { includeMetadataChanges: true }, (snap: any) => {
             onOk();
-            const fromCache = !!snap.metadata?.fromCache;
-            if (!firstMarked) {
-                firstMarked = true;
-                perfMark(`メンテ情報 初回(${fromCache ? "キャッシュ" : "サーバー"})`);
-            }
-            if (!fromCache && !realtimeOk.maintenance) perfMark("メンテ情報 サーバー由来");
-            if (!fromCache) realtimeOk.maintenance = true;
+            if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
         }, (err: any) => {
             onUpdate(null);
@@ -261,20 +237,12 @@ export const submitReport = async (mobNo: number, timeISO: string): Promise<Repo
     const mob = mobs.find(m => m.No === mobNo);
     if (!mob) return { success: false, error: "Mobデータが見つかりません" };
 
-    let killTimeDate: Date;
-    if (timeISO) {
-        killTimeDate = new Date(timeISO);
-        if (isNaN(killTimeDate.getTime())) {
-            killTimeDate = new Date(now());
-        }
-    } else {
-        killTimeDate = new Date(now());
-    }
+    const nowMs = now();
+    let killTimeDate = new Date(timeISO || nowMs);
+    if (isNaN(killTimeDate.getTime())) killTimeDate = new Date(nowMs);
 
     const modalStatusEl = DOM.modalStatus;
-    const forceSubmitEl = DOM.modalForceSubmit;
-    const isForceSubmit = forceSubmitEl ? forceSubmitEl.checked : false;
-    const nowMs = now();
+    const isForceSubmit = DOM.modalForceSubmit?.checked ?? false;
 
     if (killTimeDate.getTime() > nowMs + CONFIG.REPORT_FUTURE_THRESHOLD) {
         if (modalStatusEl) {
@@ -285,18 +253,11 @@ export const submitReport = async (mobNo: number, timeISO: string): Promise<Repo
     }
 
     if (!isForceSubmit && mob.last_kill_time) {
-        let maintenance = getState().maintenance;
-        if (maintenance && maintenance.maintenance) {
-            maintenance = maintenance.maintenance;
-        }
-
-        const { minRepop } = getMaintenanceRepop(mob, mob.last_kill_time || 0, maintenance, nowMs / 1000);
-        const minRepopTimeMs = minRepop * 1000;
-        const allowedTimeMs = minRepopTimeMs - CONFIG.REPORT_EARLY_THRESHOLD;
+        const { minRepop } = getMaintenanceRepop(mob, mob.last_kill_time, getState().maintenance, nowMs / 1000);
+        const allowedTimeMs = minRepop * 1000 - CONFIG.REPORT_EARLY_THRESHOLD;
 
         if (killTimeDate.getTime() < allowedTimeMs) {
-            const allowedDate = new Date(allowedTimeMs);
-            const timeStr = allowedDate.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+            const timeStr = new Date(allowedTimeMs).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 
             if (modalStatusEl) {
                 modalStatusEl.textContent = `まだ湧き時間になっていません。\n最短でも ${timeStr} 以降である必要があります。\n(強制送信する場合はチェックを入れてください)`;
@@ -432,7 +393,7 @@ async function workerFetch(path: string, init: RequestInit = {}): Promise<Respon
         'Authorization': `Bearer ${idToken}`
     };
     if (appCheckToken) headers['X-Firebase-AppCheck'] = appCheckToken.token;
-    return fetch(`${VERIFICATION_PROXY_URL}${path}`, { ...init, headers });
+    return fetch(`${WORKER_BASE_URL}${path}`, { ...init, headers });
 }
 
 export async function fetchVerificationCode(): Promise<string | null> {
@@ -463,7 +424,7 @@ const VERIFY_ERROR_MESSAGES: Record<string, string> = {
 };
 
 export async function verifyLodestoneCharacter(lodestoneId: string): Promise<{ success: boolean; characterName?: string; error?: string }> {
-    if (!VERIFICATION_PROXY_URL) {
+    if (!WORKER_BASE_URL) {
         return { success: false, error: "認証プロキシのURLが設定されていません。管理者に連絡してください。" };
     }
 

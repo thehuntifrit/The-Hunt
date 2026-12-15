@@ -41,14 +41,14 @@ const ESCAPE_MAP: Record<string, string> = {
   "'": '&#39;'
 };
 
-export function escapeHtml(str: string): string {
+function escapeHtml(str: string): string {
   if (typeof str !== "string") return str;
   return str.replace(/[&<>"']/g, function (m) {
     return ESCAPE_MAP[m];
   });
 }
 
-export function processText(text: string): string {
+function processText(text: string): string {
   return escapeHtml(text).replace(/\/\//g, "<br>");
 }
 
@@ -92,7 +92,7 @@ export function preloadMapImages(mobs: Mob[]): void {
   if (!Array.isArray(mobs) || mobs.length === 0) return;
   const mapNames = new Set<string>();
   mobs.forEach(m => {
-    if (m.mapImage && m.rank !== 'F' && m.rank !== RANKS.F) {
+    if (m.mapImage && m.rank !== RANKS.F) {
       mapNames.add(m.mapImage);
     }
   });
@@ -240,7 +240,7 @@ export function initGlobalMagnifier(): void {
 }
 
 // ─── タイマー表示 ────────────────────────────────────────
-export function shouldDisplayMemo(mob: Mob): boolean {
+function shouldDisplayMemo(mob: Mob): boolean {
   const hasMemo = mob.memo_text?.trim();
   const isMemoNewer = (mob.memo_updated_at || 0) >= (mob.last_kill_time || 0);
   return !!(hasMemo && (isMemoNewer || !mob.last_kill_time));
@@ -274,7 +274,7 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
   if (isTimedMob) {
     if (isInWindow) {
       labelStatus = "ConditionActive";
-    } else if (isNextWindow || info.nextConditionSpawnDate) {
+    } else if (info.nextConditionSpawnDate) {
       labelStatus = "NextCondition";
     }
   }
@@ -368,7 +368,7 @@ export interface SpawnCountInfoResult {
   validSpawnPoints: SpawnPoint[];
 }
 
-export function getSpawnCountInfo(mob: Mob): SpawnCountInfoResult {
+function getSpawnCountInfo(mob: Mob): SpawnCountInfoResult {
   const stateVal = getState();
   const instance = mob.No % 10;
   const key = `${mob.area}_${instance}`;
@@ -387,7 +387,7 @@ export function getSpawnCountInfo(mob: Mob): SpawnCountInfoResult {
   return { countInfo, remainingCount, spawnCullStatus, validSpawnPoints };
 }
 
-export function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, CullStatus>): SpawnPoint[] {
+function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, CullStatus>): SpawnPoint[] {
   return (mob.locations ?? []).filter(point => {
     const isTargetRank = point.mob_ranks.some(r => r === RANKS.S || r === RANKS.A);
     if (!isTargetRank) return false;
@@ -396,7 +396,7 @@ export function getValidSpawnPoints(mob: Mob, spawnCullStatus: Record<string, Cu
   });
 }
 
-export function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string, CullStatus>, mobNo: number, rank: string, isLastOne: boolean, culledOverride?: boolean): HTMLElement | null {
+function drawSpawnPoint(point: SpawnPoint, spawnCullStatus: Record<string, CullStatus>, mobNo: number, rank: string, isLastOne: boolean, culledOverride?: boolean): HTMLElement | null {
   const el = cloneTemplate('spawn-point-template');
   if (!el) return null;
 
@@ -453,7 +453,7 @@ export function createMobCard(mob: Mob, isDetailView = false): HTMLElement {
   return createSimpleMobItem(mob);
 }
 
-export function renderMobCard(mob: Mob): HTMLElement {
+function renderMobCard(mob: Mob): HTMLElement {
   const template = DOM.cardTemplate;
   if (!template) return document.createElement('div');
   const clone = template.content.cloneNode(true) as HTMLElement;
@@ -481,7 +481,7 @@ export function renderMobCard(mob: Mob): HTMLElement {
 
   const mapSection = card.querySelector('.map-section') as HTMLElement | null;
   if (mapSection) {
-    if (mob.rank !== RANKS.F && mob.rank !== 'F' && mob.mapImage) {
+    if (mob.rank !== RANKS.F && mob.mapImage) {
       mapSection.classList.remove('hidden');
       updateMapOverlay(card, mob);
     } else {
@@ -537,7 +537,7 @@ export function createSimpleMobItem(mob: Mob): HTMLElement {
 }
 
 // ─── リアルタイム更新用 ─────────────────────────
-export function updateDetailCardRealtime(card: HTMLElement, mob: Mob): void {
+function updateDetailCardRealtime(card: HTMLElement, mob: Mob): void {
   const timeLabelObj = computeTimeLabel(mob);
   updateProgressBar(card, mob, timeLabelObj);
   updateProgressText(card, mob, timeLabelObj);
@@ -752,7 +752,7 @@ export function updateMobCount(card: HTMLElement, mob: Mob): void {
   }
 }
 
-export function updateAreaInfo(card: HTMLElement, mob: Mob): void {
+function updateAreaInfo(card: HTMLElement, mob: Mob): void {
   const areaName = mob.area || "--";
   const expName = mob.Expansion || "--";
   const rank = mob.rank || RANKS.A;
@@ -782,7 +782,7 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
 
   const mapSection = getEl(card, '.map-section', 'mapSection');
 
-  if (mob.rank === 'F' || mob.rank === RANKS.F) {
+  if (mob.rank === RANKS.F) {
     mapContainer.classList.add('hidden');
     if (mapSection) mapSection.classList.add('hidden');
     const mapOverlay = getEl(mapContainer, '.map-overlay', 'mapOverlay');

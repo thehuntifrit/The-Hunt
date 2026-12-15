@@ -1,5 +1,5 @@
 import { getState, setFilter, EXPANSION_MAP, setNotificationEnabled, setNotificationVolume, safeJsonParse, RANKS, CONFIG, DOM, handleAppError, setTelopRead, mobAliasMap, setOpenMobCardNo } from "./dataManager";
-import { showDetailOnly } from "./app";
+import { showDetailOnly, renderMaintenanceStatus } from "./app";
 import { debounce } from "./cal";
 import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
@@ -96,30 +96,30 @@ function applyFloatingPosition(panelArea: HTMLElement, posKey: "rankWindowPos" |
     panelArea.style.top = `${clamped.y}px`;
 }
 
-function applyRankPanelMode(): void {
-    const rankPanel = getRankPanelEl();
-    if (!rankPanel) return;
+function applyFloatablePanelMode(
+    panel: HTMLElement,
+    sectionId: string,
+    isOpen: boolean,
+    posKey: "rankWindowPos" | "searchWindowPos",
+    onOpen?: () => void
+): void {
+    const isFloating = isOpen && desktopMq.matches;
+    const isDocked = isOpen && !desktopMq.matches;
 
-    const isFloating = isRankOpen && desktopMq.matches;
-    const isDocked = isRankOpen && !desktopMq.matches;
-
-    rankPanel.classList.toggle("expanded", isRankOpen);
-    rankPanel.classList.toggle("is-floating", isFloating);
-    rankPanel.classList.toggle("is-docked", isDocked);
+    panel.classList.toggle("expanded", isOpen);
+    panel.classList.toggle("is-floating", isFloating);
+    panel.classList.toggle("is-docked", isDocked);
 
     if (isFloating) {
-        applyFloatingPosition(rankPanel, "rankWindowPos");
-        requestAnimationFrame(() => applyFloatingPosition(rankPanel, "rankWindowPos"));
+        applyFloatingPosition(panel, posKey);
+        requestAnimationFrame(() => applyFloatingPosition(panel, posKey));
     } else {
-        rankPanel.style.left = "";
-        rankPanel.style.top = "";
+        panel.style.left = "";
+        panel.style.top = "";
     }
 
-    const rankSection = document.getElementById("sidebar-panel-rank");
-    rankSection?.classList.toggle("hidden", !isRankOpen);
-    if (isRankOpen) {
-        renderSidebarFilterAccordion();
-    }
+    document.getElementById(sectionId)?.classList.toggle("hidden", !isOpen);
+    if (isOpen) onOpen?.();
 
     if (isDocked) {
         DOM.appNav?.classList.add("expanded");
@@ -128,6 +128,12 @@ function applyRankPanelMode(): void {
         DOM.appNav?.classList.remove("expanded");
         DOM.body.classList.remove("sidebar-expanded");
     }
+}
+
+function applyRankPanelMode(): void {
+    const rankPanel = getRankPanelEl();
+    if (!rankPanel) return;
+    applyFloatablePanelMode(rankPanel, "sidebar-panel-rank", isRankOpen, "rankWindowPos", renderSidebarFilterAccordion);
 }
 
 function closeMobCardOnMobile(): void {
@@ -246,41 +252,14 @@ function initFloatingRankWindow(): void {
     });
 }
 
-
-
 // ─── 検索パネル（ランクフィルターと対称） ──────────────────
 function applySearchPanelMode(): void {
     const searchPanel = getSearchPanelEl();
     if (!searchPanel) return;
-
-    const isFloating = isSearchOpen && desktopMq.matches;
-    const isDocked = isSearchOpen && !desktopMq.matches;
-
-    searchPanel.classList.toggle("expanded", isSearchOpen);
-    searchPanel.classList.toggle("is-floating", isFloating);
-    searchPanel.classList.toggle("is-docked", isDocked);
-
-    if (isFloating) {
-        applyFloatingPosition(searchPanel, "searchWindowPos");
-        requestAnimationFrame(() => applyFloatingPosition(searchPanel, "searchWindowPos"));
-    } else {
-        searchPanel.style.left = "";
-        searchPanel.style.top = "";
-    }
-
-    const searchSection = document.getElementById("sidebar-panel-search");
-    searchSection?.classList.toggle("hidden", !isSearchOpen);
-
-    if (isDocked) {
-        DOM.appNav?.classList.add("expanded");
-        DOM.body.classList.add("sidebar-expanded");
-    } else if (!currentPanel || POPUP_PANELS.has(currentPanel)) {
-        DOM.appNav?.classList.remove("expanded");
-        DOM.body.classList.remove("sidebar-expanded");
-    }
+    applyFloatablePanelMode(searchPanel, "sidebar-panel-search", isSearchOpen, "searchWindowPos");
 }
 
-export function openSearchPanel(): void {
+function openSearchPanel(): void {
     isSearchOpen = true;
     if (desktopMq.matches) saveState("searchOpen", true);
     closeMobCardOnMobile();
@@ -288,7 +267,7 @@ export function openSearchPanel(): void {
     setActiveNavItem(currentPanel || "home");
 }
 
-export function closeSearchPanel(): void {
+function closeSearchPanel(): void {
     isSearchOpen = false;
     if (desktopMq.matches) saveState("searchOpen", false);
     applySearchPanelMode();
@@ -302,7 +281,7 @@ export function dismissSearch(): void {
     }
 }
 
-export function clearSearch(): void {
+function clearSearch(): void {
     const hadQuery = searchQuery !== "";
     searchQuery = "";
     const input = document.getElementById("sidebar-search-input") as HTMLInputElement | null;
@@ -452,7 +431,7 @@ function ringBell(label: HTMLElement | null): void {
     });
 }
 
-export function initNotification(): void {
+function initNotification(): void {
     loadAudioBuffer();
 
     const toggle = DOM.notificationToggle;
@@ -597,7 +576,7 @@ function showAudioHint(message: string): void {
     appNotifyChannel.emit({ message, type: 'info' });
 }
 
-export function playNotificationSound(): void {
+function playNotificationSound(): void {
     if (!audioCtx || !audioBuffer || !gainNode) {
         void loadAudioBuffer();
         showAudioHint("通知音を読み込めていません。接続が戻れば、自動で読み込み直します。");
@@ -625,7 +604,7 @@ export function playNotificationSound(): void {
     });
 }
 
-export async function sendBrowserNotification(title: string, body: string): Promise<void> {
+async function sendBrowserNotification(title: string, body: string): Promise<void> {
     if (!getState().notificationEnabled) return;
     if (!("Notification" in window) || Notification.permission !== "granted") return;
 
@@ -736,7 +715,7 @@ function getSearchTexts(name: string): string[] {
     return texts;
 }
 
-export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null): void => {
+const renderAreaFilterPanel = (customContainer: HTMLElement | null = null): void => {
     const stateVal = getState();
     const targetRankKey = normalizeRank(stateVal.filter.rank);
 
@@ -757,7 +736,7 @@ export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null
 
     const labelOf = (item: string): string =>
         (stateVal.filter.rank === RANKS.FATE && item === RANKS.F) ? RANKS.FATE_FULL : (stateVal.filter.rank === RANKS.ALL ? (item === RANKS.F ? RANKS.FATE_FULL : `${item} rank`) : item);
-    
+
     const children = container.children;
     const canReuse = children.length === items.length &&
         items.every((item, i) => (children[i] as HTMLElement).dataset.value === item && children[i].textContent === labelOf(item));
@@ -782,7 +761,7 @@ export const renderAreaFilterPanel = (customContainer: HTMLElement | null = null
     updateCarouselArrows();
 };
 
-export const handleRankTabClick = (rank: string): void => {
+const handleRankTabClick = (rank: string): void => {
     if (!rank) return;
     const stateVal = getState();
     const prevRank = stateVal.filter.rank;
@@ -854,6 +833,15 @@ export function handleAreaFilterClick(e: Event): void {
     if (customContainer && customContainer !== rankTrack) renderAreaFilterPanel(customContainer);
 }
 
+function getMobRankKey(rankStr: string): string | null {
+    if (rankStr === RANKS.S || rankStr === RANKS.A) return rankStr;
+    if (rankStr === RANKS.F) return RANKS.F;
+    if (rankStr.startsWith('B')) return RANKS.A;
+    return null;
+}
+
+const EMPTY_SET: ReadonlySet<string> = new Set<string>();
+
 export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
     const filter = getState().filter;
     const uiRank = filter.rank;
@@ -862,56 +850,24 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
     const allExpansions = getAllAreas().length;
     const normUiRank = normalizeRank(uiRank);
 
-    const getMobRankKey = (rankStr: string) => {
-        if (rankStr === RANKS.S || rankStr === RANKS.A) return rankStr;
-        if (rankStr === RANKS.F) return RANKS.F;
-        if (rankStr.startsWith('B')) return RANKS.A;
-        return null;
-    };
-
     return mobs.filter(m => {
-        if (searchQuery) {
-            if (!getSearchTexts(m.name).some(t => t.includes(searchQuery))) return false;
-        }
+        if (searchQuery && !getSearchTexts(m.name).some(t => t.includes(searchQuery))) return false;
 
-        const mobRank = m.rank;
+        const filterKey = getMobRankKey(m.rank);
         const mobExpansion = m.Expansion;
-        const mobRankKey = getMobRankKey(mobRank);
-
-        if (!mobRankKey || !mobExpansion) return false;
-
-        const filterKey = mobRankKey;
+        if (!filterKey || !mobExpansion) return false;
 
         if (uiRank === 'ALL') {
-            if (filterKey !== 'S' && filterKey !== 'A' && filterKey !== 'F') return false;
-
-            if (allRankSet && allRankSet.size < 3) {
-                if (!allRankSet.has(filterKey)) return false;
-            }
-
-            const targetSet =
-                areaSets?.[filterKey] instanceof Set ? areaSets[filterKey] : new Set<string>();
-
-            if (targetSet.size === 0) return false;
-            if (targetSet.size === allExpansions) return true;
-
-            return targetSet.has(mobExpansion);
-        } else {
-            const isRankMatch =
-                (normUiRank === 'S' && mobRank === 'S') ||
-                (normUiRank === 'A' && (mobRank === 'A' || mobRank.startsWith('B'))) ||
-                (normUiRank === 'F' && mobRank === 'F');
-
-            if (!isRankMatch) return false;
-
-            const targetSet =
-                areaSets?.[filterKey] instanceof Set ? areaSets[filterKey] : new Set<string>();
-
-            if (targetSet.size === 0) return false;
-            if (targetSet.size === allExpansions) return true;
-
-            return targetSet.has(mobExpansion);
+            if (allRankSet && allRankSet.size < 3 && !allRankSet.has(filterKey)) return false;
+        } else if (filterKey !== normUiRank) {
+            return false;
         }
+
+        const targetSet = areaSets?.[filterKey] instanceof Set ? areaSets[filterKey] : EMPTY_SET;
+        if (targetSet.size === 0) return false;
+        if (targetSet.size === allExpansions) return true;
+
+        return targetSet.has(mobExpansion);
     });
 }
 
@@ -1116,7 +1072,7 @@ export function setActiveNavItem(id: string | null): void {
     });
 }
 
-export async function togglePanel(panelName: string): Promise<void> {
+export function togglePanel(panelName: string): void {
     closeVolumePopup();
 
     if (panelName === "rank") {
@@ -1161,7 +1117,7 @@ export async function togglePanel(panelName: string): Promise<void> {
             setActiveNavItem('home');
         } else {
             closePanel();
-            if (typeof openUserManual === "function") await openUserManual();
+            openUserManual();
             setActiveNavItem("manual");
         }
         return;
@@ -1239,11 +1195,7 @@ function showPanel(panelName: string): void {
 function syncPanelContents(panelName: string): void {
     if (panelName === "rank") renderSidebarFilterAccordion();
     else if (panelName === "error") updateErrorPanel(true);
-    else if (panelName === "telop" || panelName === "maintenance") {
-        if (typeof (window as any).renderMaintenanceStatus === "function") {
-            (window as any).renderMaintenanceStatus();
-        }
-    }
+    else if (panelName === "telop" || panelName === "maintenance") renderMaintenanceStatus();
 }
 
 // ─── エラー ─────────────────────────────────────────────
@@ -1337,7 +1289,7 @@ function getCarouselEls(): { carousel: HTMLElement; prev: HTMLElement; next: HTM
     return carouselEls;
 }
 
-export function updateCarouselArrows(): void {
+function updateCarouselArrows(): void {
     const els = getCarouselEls();
     if (!els) return;
     const { carousel, prev: prevBtn, next: nextBtn } = els;

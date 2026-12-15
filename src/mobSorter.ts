@@ -1,4 +1,3 @@
-import { AppState } from "./types/state";
 import { Mob, RepopInfo } from "./types/mob";
 import { getState, RANKS } from "./dataManager";
 import { filterMobsByRankAndArea } from "./sidebar";
@@ -86,7 +85,7 @@ export function rememberMobSortKeys(mobs: Mob[]): void {
 }
 
 export function getFilteredMobs(): Mob[] {
-  const state = getState() as AppState;
+  const state = getState();
   const version = state._filterVersion || 0;
 
   if (filterCacheVersion === version && cachedMobsRef === state.mobs && cachedFilteredMobs) {
@@ -122,7 +121,7 @@ export function invalidateSortCache(): void {
   cachedSortedMobs = null;
 }
 
-export function rankPriority(rank: string): number {
+function rankPriority(rank: string): number {
   switch (rank) {
     case RANKS.S: return 0;
     case RANKS.A: return 1;
@@ -131,7 +130,7 @@ export function rankPriority(rank: string): number {
   }
 }
 
-export function parseMobIdParts(no: number): { mobNo: number; instance: number } {
+function parseMobIdParts(no: number): { mobNo: number; instance: number } {
   return {
     mobNo: Math.floor(no / 10) % 1000,
     instance: no % 10
@@ -144,11 +143,26 @@ function percentKey(info: { elapsedPercent?: number | null }): number {
 
 const GROUP_ORDER: Record<string, number> = { MAX_OVER: 0, WINDOW: 1, NEXT: 2, MAINTENANCE: 3 };
 
-export function allTabComparator(a: Mob, b: Mob): number {
+function maxOverRankPriority(r: string): number {
+  if (r === RANKS.S) return 0;
+  if (r === RANKS.F) return 1;
+  if (r === RANKS.A) return 2;
+  return 99;
+}
+
+function compareByExpansionAndNo(a: Mob, b: Mob): number {
+  if (a.ExpansionId !== b.ExpansionId && a.ExpansionId !== undefined && b.ExpansionId !== undefined) {
+    return b.ExpansionId - a.ExpansionId;
+  }
+  const pa = parseMobIdParts(a.No);
+  const pb = parseMobIdParts(b.No);
+  if (pa.instance !== pb.instance) return pa.instance - pb.instance;
+  return pa.mobNo - pb.mobNo;
+}
+
+function allTabComparator(a: Mob, b: Mob): number {
   const aInfo = a.repopInfo || EMPTY_INFO;
   const bInfo = b.repopInfo || EMPTY_INFO;
-  const aStatus = aInfo.status;
-  const bStatus = bInfo.status;
 
   const aIsAfterMaintenance =
     aInfo.isMaintenanceStop || aInfo.isBlockedByMaintenance;
@@ -158,12 +172,12 @@ export function allTabComparator(a: Mob, b: Mob): number {
   if (aIsAfterMaintenance && !bIsAfterMaintenance) return 1;
   if (!aIsAfterMaintenance && bIsAfterMaintenance) return -1;
 
-  const groupA = GROUP_ORDER[getGroupKey(a)];
-  const groupB = GROUP_ORDER[getGroupKey(b)];
-  if (groupA !== groupB) return groupA - groupB;
+  const gA = getGroupKey(a);
+  const gB = getGroupKey(b);
+  if (gA !== gB) return GROUP_ORDER[gA] - GROUP_ORDER[gB];
 
-  const isAMaxOver = aStatus === "MaxOver";
-  const isBMaxOver = bStatus === "MaxOver";
+  const isAMaxOver = aInfo.status === "MaxOver";
+  const isBMaxOver = bInfo.status === "MaxOver";
 
   if (isAMaxOver && !isBMaxOver) return -1;
   if (!isAMaxOver && isBMaxOver) return 1;
@@ -181,24 +195,10 @@ export function allTabComparator(a: Mob, b: Mob): number {
       if (at !== bt) return at - bt;
     }
 
-    const getMaxOverRankPriority = (r: string) => {
-      if (r === RANKS.S) return 0;
-      if (r === RANKS.F) return 1;
-      if (r === RANKS.A) return 2;
-      return 99;
-    };
-
-    const rankDiff = getMaxOverRankPriority(a.rank) - getMaxOverRankPriority(b.rank);
+    const rankDiff = maxOverRankPriority(a.rank) - maxOverRankPriority(b.rank);
     if (rankDiff !== 0) return rankDiff;
 
-    if (a.ExpansionId !== b.ExpansionId && a.ExpansionId !== undefined && b.ExpansionId !== undefined) {
-      return b.ExpansionId - a.ExpansionId;
-    }
-
-    const pa = parseMobIdParts(a.No);
-    const pb = parseMobIdParts(b.No);
-    if (pa.instance !== pb.instance) return pa.instance - pb.instance;
-    return pa.mobNo - pb.mobNo;
+    return compareByExpansionAndNo(a, b);
   }
 
   const isAConditionActive = !!aInfo.isInConditionWindow;
@@ -207,16 +207,13 @@ export function allTabComparator(a: Mob, b: Mob): number {
   if (isAConditionActive && !isBConditionActive) return -1;
   if (!isAConditionActive && isBConditionActive) return 1;
 
-  const gA = getGroupKey(a);
-  const gB = getGroupKey(b);
-
-  if ((gA === "NEXT" || gA === "MAINTENANCE") && gA === gB) {
+  if (gA === "NEXT" || gA === "MAINTENANCE") {
     const at = aInfo.minRepop || Infinity;
     const bt = bInfo.minRepop || Infinity;
     if (at !== bt) return at - bt;
   }
 
-  if (gA === "WINDOW" && gB === "WINDOW") {
+  if (gA === "WINDOW") {
     const aPct = percentKey(aInfo);
     const bPct = percentKey(bInfo);
     if (aPct !== bPct) return bPct - aPct;
@@ -227,13 +224,8 @@ export function allTabComparator(a: Mob, b: Mob): number {
 
     const rankDiff = rankPriority(a.rank) - rankPriority(b.rank);
     if (rankDiff !== 0) return rankDiff;
-    if (a.ExpansionId !== b.ExpansionId && a.ExpansionId !== undefined && b.ExpansionId !== undefined) {
-      return b.ExpansionId - a.ExpansionId;
-    }
-    const pa = parseMobIdParts(a.No);
-    const pb = parseMobIdParts(b.No);
-    if (pa.instance !== pb.instance) return pa.instance - pb.instance;
-    return pa.mobNo - pb.mobNo;
+
+    return compareByExpansionAndNo(a, b);
   }
 
   const aPercent = percentKey(aInfo);
@@ -246,12 +238,5 @@ export function allTabComparator(a: Mob, b: Mob): number {
   const rankDiff = rankPriority(a.rank) - rankPriority(b.rank);
   if (rankDiff !== 0) return rankDiff;
 
-  if (a.ExpansionId !== b.ExpansionId && a.ExpansionId !== undefined && b.ExpansionId !== undefined) {
-    return b.ExpansionId - a.ExpansionId;
-  }
-
-  const pa = parseMobIdParts(a.No);
-  const pb = parseMobIdParts(b.No);
-  if (pa.instance !== pb.instance) return pa.instance - pb.instance;
-  return pa.mobNo - pb.mobNo;
+  return compareByExpansionAndNo(a, b);
 }

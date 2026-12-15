@@ -4,7 +4,7 @@ import { createMobCard, updateProgressBar, updateProgressText, updateExpandableP
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
-import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError, perfMark } from "./server";
+import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
 import { initTooltip } from "./tooltip";
 import { Mob, RepopInfo } from "./types/mob";
@@ -20,9 +20,10 @@ import {
   mobsTickChannel,
   appNotifyChannel
 } from "./signals";
+import { openUserManual } from "./readme";
 
 // ─── 定数 ───────────────────────────────────────────────
-export const cardCache = new Map<string, Set<HTMLElement>>();
+const cardCache = new Map<string, Set<HTMLElement>>();
 
 const visibleCards = new Set<string>();
 
@@ -75,12 +76,10 @@ async function authenticateWithRetry(): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       const userId = await initializeAuth();
-      perfMark(`認証 初回応答(試行${attempt + 1})`);
       if (userId) {
         setUserId(userId);
         applyUserData(await getUserData(userId));
         setAuthChecked(true);
-        perfMark("認証完了");
         return;
       }
       if (lastAuthFatalError) {
@@ -103,11 +102,7 @@ async function loadBaseWithRetry(): Promise<void> {
   let delay = 1000;
   for (let attempt = 0; ; attempt++) {
     const result = await loadBaseMobData(attempt);
-    if (result === "ok") {
-      perfMark("基礎データ取得完了");
-      return;
-    }
-    if (result === "fatal") return;
+    if (result === "ok" || result === "fatal") return;
     await waitOrOnline(delay);
     delay = Math.min(delay * 2, 15000);
   }
@@ -216,7 +211,6 @@ function hideLoadingOverlay(): void {
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
   loadingHideScheduled = true;
-  if (localStorage.getItem("huntPerf") === "1") console.log(`[perf] ローディング非表示を予約: 起動から ${Math.round(performance.now())}ms`);
   window.setTimeout(() => overlay.classList.add("hidden"), LOADING_CHECK_HOLD_MS);
 }
 
@@ -310,7 +304,6 @@ async function initApp(): Promise<void> {
     initTooltip();
     attachLocationEvents();
     attachGlobalEventListeners();
-    (window as any).renderMaintenanceStatus = renderMaintenanceStatus;
 
     startConnectionMonitor();
 
@@ -378,14 +371,9 @@ export function renderMaintenanceStatus(): void {
   const maintPanels = document.querySelectorAll(".js-maintenance-content");
   const telopPanels = document.querySelectorAll(".js-telop-content");
 
-  let hasMaintenance = false;
-
-  if (maintenance && (maintenance.is_active || maintenance.scheduled || maintenance.ended)) {
-    hasMaintenance = true;
-  }
+  const hasMaintenance = maintenance.is_active || maintenance.scheduled || !!maintenance.ended;
 
   maintPanels.forEach(p => {
-    p.innerHTML = "";
     p.classList.toggle("is-maint-time", hasMaintenance);
     p.classList.toggle("is-maint-empty", !hasMaintenance);
     if (!hasMaintenance) {
@@ -442,9 +430,6 @@ export function renderMaintenanceStatus(): void {
   const hasError = errorLogCount > 0;
   document.querySelectorAll(`.appnav-btn[data-nav-id="error"]`)
     .forEach(btn => btn.classList.toggle("has-alert", hasError));
-
-  document.querySelectorAll(`.appnav-btn[data-nav-id="rank"]`)
-    .forEach(btn => btn.classList.remove("has-alert"));
 }
 
 // ─── ヘッダー時刻 ───────────────────────────────────────
@@ -480,7 +465,7 @@ function setClockText(el: Element, str: string): void {
   el.append(colon, b);
 }
 
-export function updateHeaderTime(): void {
+function updateHeaderTime(): void {
   if (document.visibilityState === 'hidden') return;
 
   const now = new Date(serverNow());
@@ -555,9 +540,7 @@ function attachListWarmUp(): void {
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const stored = localStorage.getItem("huntWarmMs");
-  const WARM_MS = stored === null ? 2000 : (Number(stored) || 0);
-  if (WARM_MS <= 0) return;
+  const WARM_MS = 2000;
 
   const dot = document.createElement('div');
   dot.id = 'warm-dot';
@@ -592,9 +575,9 @@ function attachMoblistBackgroundWheel(): void {
   if (!main || (main as any).__moblistBgWheelAttached) return;
   (main as any).__moblistBgWheelAttached = true;
 
-  const EASE = Number(localStorage.getItem("huntWheelEase")) || 0.18;
-  const FIRST_STEP = Number(localStorage.getItem("huntWheelFirst")) || 0.3;
-  const RELEASE_PX = Number(localStorage.getItem("huntWheelRelease")) || 12;
+  const EASE = 0.18;
+  const FIRST_STEP = 0.3;
+  const RELEASE_PX = 12;
   const RELEASE_DELAY_MS = 30;
   let current = 0;
   let target = 0;
@@ -704,20 +687,16 @@ function attachMoblistBackgroundWheel(): void {
   if (listEl) {
     listEl.addEventListener('pointerdown', stop, { passive: true });
 
-    if (localStorage.getItem("huntListWheel") === "native") {
-      listEl.addEventListener('wheel', stop, { passive: true });
-    } else {
-      listEl.addEventListener('wheel', (e: WheelEvent) => {
-        if (e.defaultPrevented || e.deltaY === 0 || e.ctrlKey) return;
-        if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) {
-          stop();
-          return;
-        }
-        if (listEl.scrollHeight <= listEl.clientHeight) return;
-        e.preventDefault();
-        pushDelta(listEl, e.deltaY, e.deltaMode);
-      }, { passive: false });
-    }
+    listEl.addEventListener('wheel', (e: WheelEvent) => {
+      if (e.defaultPrevented || e.deltaY === 0 || e.ctrlKey) return;
+      if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) {
+        stop();
+        return;
+      }
+      if (listEl.scrollHeight <= listEl.clientHeight) return;
+      e.preventDefault();
+      pushDelta(listEl, e.deltaY, e.deltaMode);
+    }, { passive: false });
   }
 
   main.addEventListener('wheel', (e: Event) => {
@@ -803,7 +782,7 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
   return cardIntersectionObserver;
 }
 
-export function observeCard(el: HTMLElement): void {
+function observeCard(el: HTMLElement): void {
   if (!el || !el.dataset.mobNo) return;
 
   const mobNo = el.dataset.mobNo;
@@ -821,7 +800,7 @@ export function observeCard(el: HTMLElement): void {
   }
 }
 
-export function unobserveCard(el: HTMLElement): void {
+function unobserveCard(el: HTMLElement): void {
   if (!el || !el.dataset.mobNo) return;
 
   const mobNo = el.dataset.mobNo;
@@ -852,7 +831,7 @@ export function unobserveCard(el: HTMLElement): void {
   }
 }
 
-export function updateCardFull(card: HTMLElement, mob: Mob): void {
+function updateCardFull(card: HTMLElement, mob: Mob): void {
   if (document.visibilityState === 'hidden') { needsCatchUp = true; return; }
 
   const info = mob.repopInfo || {} as RepopInfo;
@@ -891,7 +870,7 @@ export function updateCardFull(card: HTMLElement, mob: Mob): void {
   }
 }
 
-export const updateVisibleCards = function (): void {
+const updateVisibleCards = function (): void {
   const mobMap = getMobMap();
   for (const mobNoStr of visibleCards) {
     const cards = cardCache.get(mobNoStr);
@@ -903,7 +882,7 @@ export const updateVisibleCards = function (): void {
   updateVisibleDetailCard(mobMap);
 };
 
-export function updateVisibleDetailCard(mobMap: Map<string, Mob>): void {
+function updateVisibleDetailCard(mobMap: Map<string, Mob>): void {
   const rightPane = DOM.pcRightDetail || document.getElementById("mobcard-detail");
   if (!rightPane || (rightPane as HTMLElement).offsetParent === null) return;
 
@@ -918,7 +897,7 @@ const debouncedSortAndRedistribute = debounce(() => {
   sortAndRedistribute({ immediate: true });
 }, 60);
 
-export const sortAndRedistribute = (options: { immediate?: boolean } = {}): void => {
+const sortAndRedistribute = (options: { immediate?: boolean } = {}): void => {
   const { immediate = false } = options;
   if (immediate) {
     filterAndRender();
@@ -983,7 +962,7 @@ function justEnteredOpenOrOver(mob: Mob): boolean {
   return age >= -1 && age <= FLASH_RECENT_SEC;
 }
 
-export const syncDomOrder = function (): void {
+const syncDomOrder = function (): void {
   if (!DOM.pcLeftList) return;
   const list = DOM.pcLeftList;
 
@@ -1300,7 +1279,7 @@ export function showDetailOnly(): void {
   updateVisibleDetailCard(getMobMap());
 }
 
-export function filterAndRender(options: { isInitialLoad?: boolean } = {}): void {
+function filterAndRender(options: { isInitialLoad?: boolean } = {}): void {
   const { isInitialLoad = false } = options;
   if (document.visibilityState === 'hidden' && !isInitialLoad) {
     needsCatchUp = true;
@@ -1361,7 +1340,7 @@ let lastTierCTime = 0;
 const URGENT_WINDOW_SEC = 125;
 const TICK_TOLERANCE_MS = 100;
 
-export const updateProgressBarsOptimized = function (force = false): void {
+const updateProgressBarsOptimized = function (force = false): void {
   if (document.visibilityState === 'hidden' && !force) return;
 
   const state = getState();
@@ -1378,44 +1357,27 @@ export const updateProgressBarsOptimized = function (force = false): void {
   const skipCollapsed = !state.notificationEnabled && collapsedGroups.size > 0;
   const openNo = state.openMobCardNo;
 
-  if (isTierB) {
-    filtered.forEach(mob => {
-      const info = mob.repopInfo;
-      if (!info || info.status === "Maintenance") return;
-      if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
+  filtered.forEach(mob => {
+    const info = mob.repopInfo;
+    if (!info || info.status === "Maintenance") return;
+    if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
 
-      updateMobState(mob, nowSec, state);
-
-      if (hasMobSortKeyChanged(mob)) {
-        sortKeyChanged = true;
-      }
-
-      checkAndNotify(mob);
-    });
-
-    lastTierBTime = now;
-    lastTierCTime = now;
-  } else {
-    filtered.forEach(mob => {
-      const info = mob.repopInfo;
-      if (!info || info.status === "Maintenance") return;
-      if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
-
+    if (!isTierB) {
       const boundary = info.nextBoundarySec || info.maxRepop || 0;
+      if (!boundary || (boundary - nowSec) > URGENT_WINDOW_SEC) return;
+    }
 
-      if (boundary && (boundary - nowSec) <= URGENT_WINDOW_SEC) {
-        updateMobState(mob, nowSec, state);
+    updateMobState(mob, nowSec, state);
 
-        if (hasMobSortKeyChanged(mob)) {
-          sortKeyChanged = true;
-        }
+    if (hasMobSortKeyChanged(mob)) {
+      sortKeyChanged = true;
+    }
 
-        checkAndNotify(mob);
-      }
-    });
+    checkAndNotify(mob);
+  });
 
-    lastTierCTime = now;
-  }
+  lastTierCTime = now;
+  if (isTierB) lastTierBTime = now;
 
   if (sortKeyChanged) {
     invalidateSortCache();
@@ -1427,12 +1389,9 @@ export const updateProgressBarsOptimized = function (force = false): void {
   }
 };
 
-const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean {
+const updateMobState = function (mob: Mob, nowSec: number, state: any): void {
   const info = mob.repopInfo;
-  if (!info) return false;
-
-  let hasSignificantChange = false;
-  const oldStatus = info.status;
+  if (!info) return;
 
   const isBoundaryCrossed = (info.nextBoundarySec && nowSec >= info.nextBoundarySec) ||
     (info.maxRepop && nowSec >= info.maxRepop && info.status !== "MaxOver") ||
@@ -1440,7 +1399,6 @@ const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean 
 
   if (isBoundaryCrossed) {
     mob.repopInfo = calculateRepop(mob, state.maintenance);
-    hasSignificantChange = true;
   } else {
     if (info.maxRepop && nowSec >= info.maxRepop) {
       info.status = "MaxOver";
@@ -1474,17 +1432,11 @@ const updateMobState = function (mob: Mob, nowSec: number, state: any): boolean 
     }
   }
 
-  if (oldStatus !== mob.repopInfo!.status) {
-    hasSignificantChange = true;
-  }
-
   recalcIfStale(mob, nowSec);
-
-  return hasSignificantChange;
 };
 
 // ─── 報告処理 ───────────────────────────────────────────
-export function showToast(message: string, type: "error" | "success" | "info" = "error"): void {
+function showToast(message: string, type: "error" | "success" | "info" = "error"): void {
   if (type === "error") {
     console.error(message);
   }
@@ -1520,7 +1472,7 @@ export function showToast(message: string, type: "error" | "success" | "info" = 
   }, CONFIG.TOAST_DURATION);
 }
 
-export function handleReportResult(result: any): void {
+function handleReportResult(result: any): void {
   if (!result.success) {
     if (result.code === "permission-denied" || (result.error && result.error.includes("permission"))) {
       showToast("アクセス権限エラーが発生しました。\n再度認証を行ってください。", "error");
@@ -1533,7 +1485,7 @@ export function handleReportResult(result: any): void {
   }
 }
 
-export async function handleInstantReport(mobNo: number): Promise<void> {
+async function handleInstantReport(mobNo: number): Promise<void> {
   const result = await submitReport(mobNo, new Date(serverNow()).toISOString());
   handleReportResult(result);
 }
@@ -1552,19 +1504,11 @@ async function handleReportSubmit(e: Event): Promise<void> {
 function applyOptimisticDOM(point: HTMLElement, nextCulled: boolean): void {
   point.dataset.isCulled = String(nextCulled);
 
-  if (nextCulled) {
-    for (const [from, to] of Object.entries(CULLED_CLASS_MAP)) {
-      if (point.classList.contains(from)) {
-        point.classList.replace(from, to);
-        break;
-      }
-    }
-  } else {
-    for (const [from, to] of Object.entries(UNCULLED_CLASS_MAP)) {
-      if (point.classList.contains(from)) {
-        point.classList.replace(from, to);
-        break;
-      }
+  const classMap = nextCulled ? CULLED_CLASS_MAP : UNCULLED_CLASS_MAP;
+  for (const [from, to] of Object.entries(classMap)) {
+    if (point.classList.contains(from)) {
+      point.classList.replace(from, to);
+      break;
     }
   }
 }
@@ -1656,7 +1600,7 @@ function handleCrushToggle(e: Event): void {
   });
 }
 
-export function attachLocationEvents(): void {
+function attachLocationEvents(): void {
   if (locationEventsAttached) return;
 
   const moblistContainer = document.getElementById("moblist-container");
@@ -1814,9 +1758,7 @@ function initAppEventListeners(): void {
       renderMaintenanceStatus();
       updateErrorPanel();
       updateHeaderTime();
-      const perfT0 = performance.now();
       filterAndRender({ isInitialLoad: true });
-      if (localStorage.getItem("huntPerf") === "1") console.log(`[perf] 初回の並べ替え+描画(filterAndRender): ${(performance.now() - perfT0).toFixed(1)}ms`);
       lastTierBTime = 0;
       lastTierCTime = 0;
       updateProgressBarsOptimized();
@@ -1824,7 +1766,7 @@ function initAppEventListeners(): void {
       const isFirstVisit = !localStorage.getItem("has_visited");
       if (isFirstVisit) {
         localStorage.setItem("has_visited", "true");
-        if ((window as any).openUserManual) (window as any).openUserManual();
+        openUserManual();
       }
     } catch (e) {
       console.error("初期ロード処理失敗:", e);
@@ -1853,8 +1795,6 @@ function initAppEventListeners(): void {
   mobsBatchUpdatedChannel.on(({ mobNos }) => {
     const mobMap = getMobMap();
 
-    if (!mobMap) return;
-
     let needsSort = false;
 
     mobNos.forEach((mobNo: number) => {
@@ -1876,6 +1816,23 @@ function initAppEventListeners(): void {
     updateVisibleDetailCard(mobMap);
 
     if (needsSort) {
+      invalidateSortCache();
+      sortAndRedistribute();
+    }
+  });
+
+  mobUpdatedChannel.on(({ mobNo, mob }) => {
+    const mobMap = getMobMap();
+
+    const cards = cardCache.get(String(mobNo));
+
+    if (cards) {
+      cards.forEach(card => updateCardFull(card, mob));
+    }
+
+    updateVisibleDetailCard(mobMap);
+
+    if (hasMobSortKeyChanged(mob)) {
       invalidateSortCache();
       sortAndRedistribute();
     }

@@ -4,7 +4,7 @@ import { now as serverNow } from "./servertime";
 import { renderNameWithInstance } from "./mobCard";
 import { appNotifyChannel } from "./signals";
 
-export async function openReportModal(mobNo: number): Promise<void> {
+export function openReportModal(mobNo: number): void {
     const mob = getState().mobsMap.get(String(mobNo));
     if (!mob) return;
 
@@ -23,15 +23,11 @@ export async function openReportModal(mobNo: number): Promise<void> {
         DOM.modalTimeInput.value = localIso;
     }
 
-    if (DOM.reportModal) {
-        DOM.reportModal.classList.remove("hidden");
-    }
+    DOM.reportModal?.classList.remove("hidden");
 }
 
 export function closeReportModal(): void {
-    if (DOM.reportModal) {
-        DOM.reportModal.classList.add("hidden");
-    }
+    DOM.reportModal?.classList.add("hidden");
     if (DOM.modalTimeInput) {
         DOM.modalTimeInput.value = "";
     }
@@ -58,9 +54,7 @@ export function openAuthModal(): void {
         DOM.authStatus.textContent = "";
         DOM.authStatus.classList.remove('text-error', 'text-success');
     }
-    if (DOM.authModal) {
-        DOM.authModal.classList.remove("hidden");
-    }
+    DOM.authModal?.classList.remove("hidden");
     void loadVerificationCode();
 }
 
@@ -75,10 +69,8 @@ async function loadVerificationCode(): Promise<void> {
     }
 }
 
-export function closeAuthModal(): void {
-    if (DOM.authModal) {
-        DOM.authModal.classList.add("hidden");
-    }
+function closeAuthModal(): void {
+    DOM.authModal?.classList.add("hidden");
 }
 
 // ─── モーダル初期化 ───
@@ -93,20 +85,13 @@ export function initModal(): void {
         });
     });
 
-    if (DOM.cancelReportBtn) {
-        DOM.cancelReportBtn.addEventListener("click", closeReportModal);
-    }
-    const reportCloseBtn = document.getElementById("report-close");
-    if (reportCloseBtn) {
-        reportCloseBtn.addEventListener("click", closeReportModal);
-    }
-    if (DOM.reportModal) {
-        DOM.reportModal.addEventListener("click", (e) => {
-            if (e.target === DOM.reportModal) {
-                closeReportModal();
-            }
-        });
-    }
+    DOM.cancelReportBtn?.addEventListener("click", closeReportModal);
+    document.getElementById("report-close")?.addEventListener("click", closeReportModal);
+    DOM.reportModal?.addEventListener("click", (e) => {
+        if (e.target === DOM.reportModal) {
+            closeReportModal();
+        }
+    });
 
     if (DOM.modalTimeInput) {
         const timeInput = DOM.modalTimeInput;
@@ -146,20 +131,15 @@ export function initModal(): void {
             const match = half.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})/);
             if (match) {
                 e.preventDefault();
-                const [_, y, m, d, h, min] = match;
+                const [, y, m, d, h, min] = match;
                 const iso = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}T${h.padStart(2, '0')}:${min.padStart(2, '0')}`;
                 timeInput.value = iso;
             }
         });
     }
 
-    if (DOM.authCancelBtn) {
-        DOM.authCancelBtn.addEventListener("click", closeAuthModal);
-    }
-    const authCloseBtn = document.getElementById("auth-close");
-    if (authCloseBtn) {
-        authCloseBtn.addEventListener("click", closeAuthModal);
-    }
+    DOM.authCancelBtn?.addEventListener("click", closeAuthModal);
+    document.getElementById("auth-close")?.addEventListener("click", closeAuthModal);
 
     if (DOM.authCopyCodeBtn) {
         DOM.authCopyCodeBtn.addEventListener("click", async () => {
