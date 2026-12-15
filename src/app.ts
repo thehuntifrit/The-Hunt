@@ -45,6 +45,7 @@ let needsCatchUp = false;
 // ─── 起動時の接続(認証・基礎データ)とローディング表示 ─────────────
 const CONNECTION_NOTICE_TEXT = "情報の取得に時間がかかっています。再接続しています";
 let connectionMonitorTimer: number | null = null;
+let syncStatusTimer: number | null = null;
 let connectionNoticeEl: HTMLElement | null = null;
 
 function waitOrOnline(ms: number): Promise<void> {
@@ -232,13 +233,23 @@ function updateSyncStatus(): void {
 function startConnectionMonitor(): void {
   buildLoadingDecor();
   updateSyncStatus();
+
   window.addEventListener("online", updateSyncStatus);
   window.addEventListener("offline", updateSyncStatus);
+
+  // Firestoreの購読状態が更新されたときに同期表示を更新
+  window.addEventListener("thehunt:realtime-status-change", updateSyncStatus);
+
+  // 別タブから戻ったときにも現在の状態を確認
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      updateSyncStatus();
+    }
+  });
 
   const startedAt = performance.now();
   connectionMonitorTimer = window.setInterval(() => {
     updateLoadingSteps();
-    updateSyncStatus();
 
     if (getState().initialLoadComplete) hideLoadingOverlay();
 
@@ -257,7 +268,9 @@ function startConnectionMonitor(): void {
         setConnectionNotice(true);
       } else {
         const text = overlay.querySelector(".loading-text");
-        if (text && text.textContent !== CONNECTION_NOTICE_TEXT) text.textContent = CONNECTION_NOTICE_TEXT;
+        if (text && text.textContent !== CONNECTION_NOTICE_TEXT) {
+          text.textContent = CONNECTION_NOTICE_TEXT;
+        }
       }
     }
   }, 80);

@@ -719,6 +719,10 @@ function locationSignature(dyn: any): string {
     return sig;
 }
 
+function notifyRealtimeStatusChange(): void {
+    window.dispatchEvent(new Event("thehunt:realtime-status-change"));
+}
+
 // ─── リアルタイム ───────────────────────────────────────
 export function startRealtime(options: { resume?: boolean } = {}): void {
     const { resume = false } = options;
@@ -753,6 +757,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
     }
 
     const unsubStatus = subscribeMobStatusDocs((mobStatusDataMap: any, isAllLoaded: boolean) => {
+        notifyRealtimeStatusChange();
         if (state.mobs.length === 0) {
             state.pendingStatusMap = mobStatusDataMap;
             pendingStatusAllLoaded = isAllLoaded;
@@ -803,6 +808,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
     unsubscribes.push(unsubStatus);
 
     const unsubMaintenance = subscribeMaintenance(async (maintenanceData: any) => {
+        notifyRealtimeStatusChange();
         const normalized = (maintenanceData && maintenanceData.maintenance) ? maintenanceData.maintenance : maintenanceData;
 
         if (state.mobs.length === 0) {
@@ -845,6 +851,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
     unsubscribes.push(unsubMaintenance);
 
     const unsubLoc = subscribeMobLocations((locationsMap: any) => {
+        notifyRealtimeStatusChange();
         if (state.mobs.length === 0) {
             state.pendingLocationsMap = locationsMap;
             return;
@@ -888,6 +895,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
     unsubscribes.push(unsubLoc);
 
     const unsubMemo = subscribeMobMemos((memoData: any) => {
+        notifyRealtimeStatusChange();
         if (state.mobs.length === 0) {
             state.pendingMemoData = memoData;
             return;
