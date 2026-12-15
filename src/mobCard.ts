@@ -715,7 +715,6 @@ export function updateMemoIcon(card: HTMLElement, mob: Mob): void {
     memoIconContainer.setAttribute('data-tip-tap', '');
     const el = cloneTemplate('memo-icon-template') as HTMLElement | null;
     if (el) {
-      el.querySelector('.memo-tooltip')?.remove();
       memoIconContainer.appendChild(el);
     }
   } else {
