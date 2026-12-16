@@ -96,6 +96,27 @@ function applyFloatingPosition(panelArea: HTMLElement, posKey: "rankWindowPos" |
     panelArea.style.top = `${clamped.y}px`;
 }
 
+// ─── ドックしたパネルに隠れる分、一覧の下に余白を足す(layout.css の #moblist-container が --dock-h を使う) ───
+const DOCK_PANEL_IDS = ["appnav-search-panel", "appnav-rank-panel"];
+
+function updateDockInset(): void {
+    let h = 0;
+    for (const id of DOCK_PANEL_IDS) {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains("is-docked")) h = Math.max(h, el.offsetHeight);
+    }
+    document.documentElement.style.setProperty("--dock-h", `${h}px`);
+}
+
+function initDockInset(): void {
+    const ro = new ResizeObserver(updateDockInset);
+    DOCK_PANEL_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) ro.observe(el);
+    });
+    updateDockInset();
+}
+
 function applyFloatablePanelMode(
     panel: HTMLElement,
     sectionId: string,
@@ -128,6 +149,8 @@ function applyFloatablePanelMode(
         DOM.appNav?.classList.remove("expanded");
         DOM.body.classList.remove("sidebar-expanded");
     }
+
+    updateDockInset();
 }
 
 function applyRankPanelMode(): void {
@@ -1030,6 +1053,7 @@ export function initAppNav(): void {
 
     initSearchPanel();
     initDrawer();
+    initDockInset();
 }
 
 function initSearchPanel(): void {

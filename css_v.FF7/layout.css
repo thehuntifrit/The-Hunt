@@ -33,7 +33,7 @@ body {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
-  padding: 2px 4px 8px;
+  padding: 2px 4px calc(8px + var(--dock-h, 0px));
 }
 
 
