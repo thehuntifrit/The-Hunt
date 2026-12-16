@@ -32,6 +32,7 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
   padding: 2px 4px 8px;
 }
 

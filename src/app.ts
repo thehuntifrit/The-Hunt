@@ -532,8 +532,11 @@ function updateVisibleCardsSet(): void {
   });
 }
 
+const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
 const scrollIdleTimers = new WeakMap<Element, number>();
 document.addEventListener("scroll", (e) => {
+  if (!canHover.matches) return;
+
   const el = e.target;
   if (!(el instanceof HTMLElement)) return;
   if (!el.matches("#moblist-container, .mobcard-content")) return;
@@ -741,6 +744,29 @@ attachListWarmUp();
 const cardIntersectionState = new WeakMap<HTMLElement, boolean>();
 let cardIntersectionObserver: IntersectionObserver | null = null;
 
+const pendingVisibleUpdates: string[] = [];
+let visibleUpdateRaf = 0;
+const VISIBLE_UPDATE_BUDGET_MS = 4;
+
+function flushVisibleUpdates(): void {
+  visibleUpdateRaf = 0;
+  const mobMap = getMobMap();
+  const startedAt = performance.now();
+
+  while (pendingVisibleUpdates.length > 0 && performance.now() - startedAt < VISIBLE_UPDATE_BUDGET_MS) {
+    const mobNo = pendingVisibleUpdates.shift()!;
+    if (!visibleCards.has(mobNo)) continue;
+    const mob = mobMap.get(mobNo);
+    const cards = cardCache.get(mobNo);
+    if (!mob || !cards) continue;
+    cards.forEach(card => {
+      if (card.closest('#moblist-container')) updateCardFull(card, mob);
+    });
+  }
+
+  if (pendingVisibleUpdates.length > 0) visibleUpdateRaf = requestAnimationFrame(flushVisibleUpdates);
+}
+
 function getCardIntersectionObserver(): IntersectionObserver | null {
   const container = document.getElementById('moblist-container');
   if (!container) return null;
@@ -775,15 +801,8 @@ function getCardIntersectionObserver(): IntersectionObserver | null {
       }
 
       if (newlyVisible.length > 0) {
-        const mobMap = getMobMap();
-        for (const mobNo of newlyVisible) {
-          const mob = mobMap.get(mobNo);
-          const cards = cardCache.get(mobNo);
-          if (!mob || !cards) continue;
-          cards.forEach(card => {
-            if (card.closest('#moblist-container')) updateCardFull(card, mob);
-          });
-        }
+        pendingVisibleUpdates.push(...newlyVisible);
+        if (!visibleUpdateRaf) visibleUpdateRaf = requestAnimationFrame(flushVisibleUpdates);
       }
     }, {
       root: container,
@@ -975,7 +994,32 @@ function justEnteredOpenOrOver(mob: Mob): boolean {
   return age >= -1 && age <= FLASH_RECENT_SEC;
 }
 
-const syncDomOrder = function (): void {
+const GROUP_RENDER_ORDER = ["MAX_OVER", "WINDOW", "NEXT", "MAINTENANCE"];
+
+// 並び・折りたたみ・帯の有無が、今のDOMと同じなら true(同じなら、位置の測定も並べ替えもいらない)
+function isDomOrderCurrent(list: HTMLElement, groups: Record<string, Mob[]>): boolean {
+  const children = list.children;
+  let i = 0;
+  for (const key of GROUP_RENDER_ORDER) {
+    const members = groups[key];
+    if (key === "MAINTENANCE" && members.length === 0) continue;
+
+    const header = children[i++] as HTMLElement | undefined;
+    if (!header || header.dataset.mobNo || header.dataset.groupKey !== key) return false;
+
+    const collapsed = collapsedGroups.has(key);
+    if (header.classList.contains("is-collapsed") !== collapsed) return false;
+    if (collapsed) continue;
+
+    for (const m of members) {
+      const row = children[i++] as HTMLElement | undefined;
+      if (!row || row.dataset.mobNo !== String(m.No)) return false;
+    }
+  }
+  return i === children.length;
+}
+
+export const syncDomOrder = function (): void {
   if (!DOM.pcLeftList) return;
   const list = DOM.pcLeftList;
 
@@ -984,6 +1028,11 @@ const syncDomOrder = function (): void {
   sortedMobs.forEach(m => {
     groups[getGroupKey(m)].push(m);
   });
+
+  if (isDomOrderCurrent(list, groups)) {
+    rememberMobSortKeys(sortedMobs);
+    return;
+  }
 
   const idealNodes: HTMLElement[] = [];
   const currentNodes = Array.from(list.children) as HTMLElement[];
@@ -1014,7 +1063,7 @@ const syncDomOrder = function (): void {
   const headerNodes = new Map<string, HTMLElement>();                       // グループ名 → 帯
   const enterRows: Array<{ row: HTMLElement; key: string }> = [];           // 既存の帯の下に、新しく出る行
   let enterCount = 0;
-  const groupOrder = ["MAX_OVER", "WINDOW", "NEXT", "MAINTENANCE"];
+  const groupOrder = GROUP_RENDER_ORDER;
   groupOrder.forEach(key => {
     const groupMobs = groups[key];
     if (key === "MAINTENANCE" && groupMobs.length === 0) return;
