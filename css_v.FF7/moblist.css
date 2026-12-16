@@ -179,6 +179,7 @@
 
 /* 2. 行の土台 */
 .moblist-item {
+  --ml-bg: var(--c-frame-bg);
   --ml-sel: 0 0 0 0 transparent;
   --ml-silver: 0 0 0 0 transparent;
   --ml-dark: 0 0 0 0 transparent;
@@ -191,7 +192,7 @@
   align-items: center;
   height: var(--row-h);
   min-height: var(--row-h);
-  background-color: var(--c-frame-bg);
+  background-color: var(--ml-bg);
   border: none;
   border-radius: 0;
   box-shadow:
@@ -209,7 +210,6 @@
   margin-bottom: 0;
   overflow: hidden;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   outline: none;
   /* transition は付けない(スクロール負荷対策) */
   contain: layout style;
@@ -639,26 +639,8 @@
 
 
 /* 8. 行の状態 */
-.moblist-item.is-selected,
-.moblist-item.selected {
-  --ml-sel: inset 0 0 0 2px var(--c-text-hi);
-  background-color: var(--c-surface-sel);
-}
-
-.moblist-item.is-selected::before,
-.moblist-item.selected::before {
-  width: var(--row-stripe-sel);
-}
-
-.moblist-item.is-selected .moblist-time,
-.moblist-item.selected .moblist-time,
-.moblist-item.is-selected .mobcard-timer-num,
-.moblist-item.selected .mobcard-timer-num {
-  color: var(--c-text-sel);
-}
-
 @media (hover: hover) {
-  .moblist-item:hover:not(.is-selected):not(.selected) {
+  .moblist-item:hover {
     background-color: var(--c-surface);
   }
 }
@@ -672,12 +654,27 @@
   background-color: var(--c-surface-sel);
 }
 
-.moblist-item.is-pre-repop:not(.maintenance-gray-out) {
-  filter: saturate(0.5);
+.moblist-item.is-pre-repop {
+  --ml-bg: var(--c-row-cool);
 }
 
+/* filter は使わず、色の変数をグレーに差し替える。is-pre-repop より後ろに置くこと */
 .moblist-item.maintenance-gray-out {
-  filter: grayscale(100%) brightness(0.6);
+  --ml-bg: var(--c-off-bg);
+  --c-surface: var(--c-off-surface);
+  --c-surface-sel: var(--c-off-surface);
+  --c-row-line: var(--c-off-surface);
+  --c-text-hi: var(--c-off-hi);
+  --c-text-mid: var(--c-off-mid);
+  --c-text-lo: var(--c-off-lo);
+  --c-a: var(--c-off-accent);
+  --c-s: var(--c-off-accent);
+  --c-f: var(--c-off-accent);
+  --c-cyan: var(--c-off-accent);
+  --c-gold: var(--c-off-accent);
+  --c-ring-blue: var(--c-off-accent);
+  --rgb-a: var(--rgb-off-accent);
+  --rgb-border-sel: var(--rgb-off-accent);
 }
 
 #moblist-container.is-scrolling .moblist-item {

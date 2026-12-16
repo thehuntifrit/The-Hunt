@@ -249,8 +249,6 @@ function shouldDisplayMemo(mob: Mob): boolean {
 export interface TimeLabelResult {
   label: string;
   labelStatus?: string;
-  isSpecialCondition: boolean;
-  isTimeOver: boolean;
   isTimedMob: boolean;
   dhm: DHMParts | null;
   isInWindow: boolean;
@@ -261,14 +259,13 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
   const now = serverNow() / 1000;
 
   if (!info.status) {
-    return { label: "", isSpecialCondition: false, isTimeOver: false, isTimedMob: false, dhm: null, isInWindow: false };
+    return { label: "", isTimedMob: false, dhm: null, isInWindow: false };
   }
 
   const isTimeOverRaw = !!info.maxRepop && now >= info.maxRepop;
   const isInWindow = !!info.isInConditionWindow;
   const isNextWindow = !isInWindow && !!info.nextConditionSpawnDate && (now < info.nextConditionSpawnDate.getTime() / 1000);
   const isTimedMob = !!(info.isInConditionWindow || info.nextConditionSpawnDate);
-  const isSpecialCondition = isTimedMob && (mob.rank === RANKS.S) && (info.status !== "PopWindow");
 
   let labelStatus = info.status;
   if (isTimedMob) {
@@ -304,10 +301,10 @@ export function computeTimeLabel(mob: Mob): TimeLabelResult {
   const secondsRemaining = Math.max(0, showAsOverdue ? (now - targetSec) : (targetSec - now));
   const dhm = getDurationDHMParts(secondsRemaining);
 
-  return { label, labelStatus, isSpecialCondition, isTimeOver: showAsOverdue, isTimedMob, dhm, isInWindow };
+  return { label, labelStatus, isTimedMob, dhm, isInWindow };
 }
 
-function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null, isSpecialCondition: boolean, isTimeOver: boolean) {
+function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null) {
   if (!dhm) {
     el.innerHTML = "--/-- --:--";
     el.className = 'mobcard-timer';
@@ -325,8 +322,7 @@ function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null, isSpecialCon
     }
   }
 
-  const cls = 'mobcard-timer' + (isSpecialCondition ? ' label-next' : '') + (isTimeOver ? ' time-over' : '');
-  if (el.className !== cls) el.className = cls;
+  if (el.className !== 'mobcard-timer') el.className = 'mobcard-timer';
 
   const { h, m } = dhm;
 
@@ -572,7 +568,7 @@ export function updateProgressBar(element: HTMLElement, mob: Mob, timeLabelObj: 
 export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj: TimeLabelResult | null = null): void {
   const { status } = mob.repopInfo || {};
   const timeLabel = timeLabelObj || computeTimeLabel(mob);
-  const { label, labelStatus, dhm, isSpecialCondition, isTimeOver, isTimedMob } = timeLabel;
+  const { label, labelStatus, dhm, isTimedMob } = timeLabel;
   const isMaint = !!(mob.repopInfo?.isBlockedByMaintenance || mob.repopInfo?.isMaintenanceStop || mob.repopInfo?.status === "Maintenance");
 
   const timeContainer = getEl(element, '.moblist-time', 'timeContainer');
@@ -593,10 +589,10 @@ export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj:
       timeContainer.appendChild(inner);
     }
 
-    updateTimerRichHTML(getEl(inner, '.mobcard-timer', 'timerNode') as HTMLElement, dhm, isSpecialCondition, isTimeOver);
+    updateTimerRichHTML(getEl(inner, '.mobcard-timer', 'timerNode') as HTMLElement, dhm);
     const isTimedLabel = isTimedMob && (labelStatus === "ConditionActive" || labelStatus === "NextCondition");
     const labelSpan = getEl(inner, '.timer-label-base', 'timerLabel') as HTMLElement;
-    const newClass = `timer-label timer-label-base ${isTimedLabel ? 'status-' + labelStatus!.toLowerCase() + ' is-timed-badge' : ''} ${isSpecialCondition ? 'is-special' : ''}`;
+    const newClass = `timer-label timer-label-base ${isTimedLabel ? 'status-' + labelStatus!.toLowerCase() + ' is-timed-badge' : ''}`;
     if (labelSpan.className !== newClass) labelSpan.className = newClass;
     const displayText = isTimedLabel ? label : "";
     if (labelSpan.textContent !== displayText) labelSpan.textContent = displayText;
@@ -680,21 +676,6 @@ export function updateExpandablePanel(card: HTMLElement, mob: Mob): void {
   if (elCondition) {
     const conditionText = mob.condition ? processText(mob.condition) : "特別な出現条件はありません。";
     if (elCondition.innerHTML !== conditionText) elCondition.innerHTML = conditionText;
-
-    const isPCDetail = card.classList.contains('mobcard-card');
-    const sections = [
-      elCondition.closest('.mobcard-section'),
-      getEl(card, '.memo-section', 'memoSection'),
-      getEl(card, '.map-section', 'mapSection')
-    ].filter(Boolean) as HTMLElement[];
-
-    sections.forEach(section => {
-      if (isPCDetail && mob.condition) {
-        section.classList.add('condition-section-neon');
-      } else {
-        section.classList.remove('condition-section-neon');
-      }
-    });
   }
 }
 

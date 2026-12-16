@@ -1270,7 +1270,7 @@ export function updateErrorPanel(force = false): void {
     const fragment = document.createDocumentFragment();
     if (!(window as any).errorLog || (window as any).errorLog.length === 0) {
         const emptyMsg = document.createElement("div");
-        emptyMsg.className = "u-text-base text-gray-500 mt-10";
+        emptyMsg.className = "appnav-error-empty";
         emptyMsg.textContent = "現在エラーはありません";
         fragment.appendChild(emptyMsg);
     } else {
