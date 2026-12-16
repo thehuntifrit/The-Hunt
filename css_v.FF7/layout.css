@@ -38,26 +38,18 @@ body {
 
 
 /* Mobile active overlay state */
-#mobcard-pane.is-active {
-  display: block;
-  position: fixed;
-  inset: var(--header-h) 0 var(--footer-safe) 0;
-  z-index: var(--z-card-mob);
-  background-color: rgba(0, 0, 0, 0.65);
-  padding: 4px 14px;
-}
-
-#mobcard-pane.is-active .mobcard-card.is-open,
-#mobcard-pane.is-active .mobcard-card.visible {
-  transform: translateY(0);
-  transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+@media (max-width: 899px) {
+  #mobcard-pane.is-active {
+    display: block;
+    position: fixed;
+    inset: var(--header-h) 0 var(--footer-safe) 0;
+    z-index: var(--z-card-mob);
+    background-color: rgba(0, 0, 0, 0.65);
+    padding: 4px 14px;
+  }
 }
 
 @media (min-width: 900px) {
-  #list-layout {
-    gap: 0;
-  }
-
   #moblist-container {
     max-width: 440px;
     border-right: 1px solid var(--c-border);
@@ -68,26 +60,11 @@ body {
     display: flex;
     flex: 0 0 580px;
     padding: 6px 14px;
-    position: static;
-    background-color: transparent;
-    backdrop-filter: none;
-    z-index: auto;
     overflow: hidden;
     height: 100%;
     min-height: 0;
     contain: layout paint style;
     box-sizing: border-box;
-  }
-
-  #mobcard-pane.is-active {
-    position: static;
-    background-color: transparent;
-    backdrop-filter: none;
-    padding: 6px 14px;
-    z-index: auto;
-    overflow: hidden;
-    height: 100%;
-    min-height: 0;
   }
 
   #mobcard-detail {
@@ -162,8 +139,16 @@ body {
 #connection-notice {
   background: var(--ff-win-bg);
   border: none;
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
+}
+
+.modal-content-base,
+.manual-modal-content,
+.appnav-area-carousel-wrapper,
+.toast-item-base,
+#connection-notice {
   border-radius: var(--frame-radius);
-  box-shadow: var(--ff-frame-shadow);
 }
 
 /* 不使用装飾の非表示 */
@@ -221,7 +206,6 @@ body {
 
 .modal-input-field:focus {
   border-color: var(--c-cyan);
-  box-shadow: var(--shadow-inset);
 }
 
 /* 窓の出入りのアニメーション */
@@ -329,7 +313,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: manual-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: manual-pop-in 0.28s var(--ease-out) backwards;
   will-change: opacity, translate, scale;
 }
 
@@ -524,7 +508,7 @@ body {
   font-weight: 700;
   font-size: 13px;
   color: var(--c-text-hi);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   pointer-events: auto;
   transition:
     transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
@@ -600,7 +584,7 @@ body {
   font-weight: 700;
   text-align: center;
   color: var(--c-toast-info);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   pointer-events: none;
 }
 
@@ -636,7 +620,7 @@ body {
 
 .report-modal-backdrop .modal-content-base,
 .auth-modal-backdrop .modal-content-base {
-  animation: win-pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: win-pop 0.24s var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -664,7 +648,7 @@ body {
   font-weight: 500;
   line-height: 1.4;
   color: var(--c-text-hi);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   white-space: pre-wrap;
   word-break: break-word;
   background: var(--ff-win-bg);
@@ -686,4 +670,3 @@ body {
   opacity: 1;
   animation: win-fade 0.12s ease-out;
 }
-

@@ -18,8 +18,8 @@
   max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap));
   z-index: var(--z-card-mob);
   transform: translateY(100%);
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-  animation: mobcard-fade-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: transform 0.28s var(--ease-out);
+  animation: mobcard-fade-in 0.28s var(--ease-out) both;
   will-change: transform, opacity;
 }
 
@@ -71,7 +71,7 @@
 .mobcard-card.is-open,
 .mobcard-card.visible {
   transform: translateY(0);
-  transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  transition-timing-function: var(--ease-soft);
 }
 
 .mobcard-card:has(.mobcard-rank[data-rank="S"]) {
@@ -358,7 +358,7 @@
   box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--rgb-line-gold), 0.35) transparent;
-  animation: mobcard-content-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.05s backwards;
+  animation: mobcard-content-in 0.28s var(--ease-out) 0.05s backwards;
 }
 
 @media (min-width: 900px) {

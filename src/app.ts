@@ -1258,7 +1258,7 @@ export const syncDomOrder = function (): void {
           entering.forEach(({ row, idx }) => {
             if (!row.isConnected) return;
             const stagger = Math.min(idx, 10) * 12;
-            row.style.transition = `transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) ${stagger}ms, opacity 0.18s ease-out ${stagger}ms`;
+            row.style.transition = `transform 0.24s var(--ease-snap) ${stagger}ms, opacity 0.18s ease-out ${stagger}ms`;
             row.style.transform = "";
             row.style.opacity = "";
             window.setTimeout(() => {

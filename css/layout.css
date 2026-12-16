@@ -49,7 +49,7 @@ body {
 #mobcard-pane.is-active .mobcard-card.is-open,
 #mobcard-pane.is-active .mobcard-card.visible {
   transform: translateY(0);
-  transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  transition-timing-function: var(--ease-soft);
 }
 
 @media (min-width: 900px) {
@@ -380,7 +380,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: manual-pop-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: manual-pop-in 0.28s var(--ease-out) backwards;
   will-change: opacity, translate, scale;
 }
 
@@ -726,7 +726,7 @@ body {
 
 .report-modal-backdrop .modal-content-base,
 .auth-modal-backdrop .modal-content-base {
-  animation: win-pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: win-pop 0.24s var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

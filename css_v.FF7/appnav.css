@@ -40,23 +40,11 @@
   margin: 0 auto;
 }
 
-.appnav-inner:has(.appnav-drawer .has-alert) .appnav-menu-btn .appnav-icon::after {
-  content: '';
-  position: absolute;
-  top: -4px;
-  right: -8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--c-error);
-  pointer-events: none;
-}
-
 .appnav-main-nav {
   display: flex;
   flex-direction: column;
   width: 100%;
-  animation: appnav-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: appnav-enter 0.32s var(--ease-out) backwards;
 }
 
 .appnav-top {
@@ -100,7 +88,7 @@
   font-size: 18px;
   line-height: 1;
   opacity: 0.85;
-  transition: filter 0.15s, opacity 0.15s, translate 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: filter 0.15s, opacity 0.15s, translate 0.15s var(--ease-snap);
 }
 
 .appnav-btn:active .appnav-icon {
@@ -114,7 +102,7 @@
   font-size: 10px;
   font-weight: 500;
   color: var(--c-text-off);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   transition: color 0.15s;
   line-height: 1;
 }
@@ -145,28 +133,13 @@
   }
 }
 
-.appnav-btn.active,
-.appnav-btn.appnav-active,
-.appnav-btn[data-active],
-.appnav-menu-btn.is-open {
-  background-color: transparent;
-}
-
-.appnav-btn.active .appnav-icon,
 .appnav-btn.appnav-active .appnav-icon,
-.appnav-btn[data-active] .appnav-icon,
 .appnav-menu-btn.is-open .appnav-icon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   filter: drop-shadow(0 0 6px rgba(var(--rgb-glow), 0.8));
   opacity: 1;
 }
 
-.appnav-btn.active .appnav-label,
 .appnav-btn.appnav-active .appnav-label,
-.appnav-btn[data-active] .appnav-label,
 .appnav-menu-btn.is-open .appnav-label {
   color: var(--c-text-hi);
   font-weight: 600;
@@ -178,15 +151,13 @@
   .appnav-menu-btn.is-open::after {
     opacity: 1;
   }
+
+  .appnav-btn.appnav-active::after {
+    animation: nav-indicator-in 0.24s var(--ease-snap) backwards;
+  }
 }
 
 @media (min-width: 900px) {
-
-  #appnav .appnav-btn.appnav-active::after,
-  #appnav .appnav-btn.active::after,
-  #appnav .appnav-btn[data-active]::after {
-    animation: none;
-  }
 
   .appnav-menu-btn:focus-visible::after,
   .appnav-menu-btn.is-open::after {
@@ -219,7 +190,8 @@
   color: var(--c-text-hi);
 }
 
-.appnav-btn.has-alert .appnav-icon::after {
+.appnav-btn.has-alert .appnav-icon::after,
+.appnav-inner:has(.appnav-drawer .has-alert) .appnav-menu-btn .appnav-icon::after {
   content: '';
   position: absolute;
   top: -4px;
@@ -244,11 +216,7 @@
 }
 
 .appnav-btn:not(.is-disabled):has(input[type="checkbox"]:checked) .appnav-icon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  filter: grayscale(0%);
+  filter: none;
   opacity: 1;
 }
 
@@ -298,8 +266,7 @@
   width: 140px;
   max-width: calc(100vw - 8px);
   padding: 6px 0;
-  border-radius: var(--frame-radius-sm);
-  animation: appnav-dock-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: appnav-dock-in 0.28s var(--ease-out) backwards;
 }
 
 .appnav-drawer .appnav-btn {
@@ -358,7 +325,7 @@
 }
 
 .appnav-panel.expanded:not(.is-popup):not(.is-docked):not(.is-floating) {
-  animation: appnav-dock-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: appnav-dock-in 0.28s var(--ease-out) backwards;
 }
 
 @keyframes appnav-dock-in {
@@ -449,7 +416,6 @@
 }
 
 .appnav-panel.is-popup {
-  --win-drop: 0 12px 40px rgba(0, 0, 0, 0.65);
   top: 0;
   bottom: var(--footer-safe);
   left: 0;
@@ -461,8 +427,7 @@
   max-height: calc(100vh - var(--footer-safe) - 32px);
   max-height: calc(100dvh - var(--footer-safe) - 32px);
   margin: auto;
-  transition: none;
-  animation: win-pop .28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: win-pop .28s var(--ease-out) backwards;
 }
 
 .appnav-panel.is-popup .js-appnav-panel-item:not(.hidden) {
@@ -484,11 +449,8 @@
 
 /* 3-2. ドック(RANK) */
 .appnav-panel.is-docked {
-  --win-drop: 0 -6px 24px rgba(0, 0, 0, 0.55);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  border-bottom: none;
-  animation: appnav-dock-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  will-change: opacity, translate;
+  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+  animation: appnav-dock-in 0.28s var(--ease-out) backwards;
 }
 
 @media (max-width: 899px) {
@@ -505,7 +467,6 @@
 /* 3-3. フローティング窓(PC用 RANK / 検索) */
 @media (min-width: 900px) {
   .appnav-panel.is-floating {
-    --win-drop: 0 12px 36px rgba(0, 0, 0, 0.72);
     top: 0;
     left: 0;
     right: auto;
@@ -514,8 +475,7 @@
     width: 400px;
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - var(--footer-safe) - 24px);
-    animation: win-pop 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-    will-change: opacity, transform;
+    animation: win-pop 0.26s var(--ease-out) backwards;
   }
 
   .appnav-panel.is-floating .js-appnav-panel-item:not(.hidden) {
@@ -557,14 +517,6 @@
   z-index: 2;
 }
 
-.appnav-panel:is(.is-popup, .is-docked, .is-floating) {
-  border-radius: var(--frame-radius-sm);
-}
-
-.appnav-panel.is-docked {
-  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
-}
-
 
 /* 4. 検索 */
 .appnav-search-box {
@@ -575,11 +527,11 @@
 
 .appnav-search-input {
   width: 100%;
-  height: clamp(32px, 7.5vw, 35px);
+  height: var(--ctl-h);
   padding: 0 36px 0 4px;
   font-size: 14px;
   color: var(--c-text-hi);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   caret-color: var(--c-text-hi);
   background-color: transparent;
   background-image: var(--dash-line);
@@ -630,7 +582,7 @@
 .appnav-alert {
   font-size: 15px;
   color: var(--c-text-hi);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   line-height: 1.6;
 }
 
@@ -683,7 +635,7 @@
 
 .error-msg {
   color: var(--c-offline-text);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
 }
 
 
@@ -708,7 +660,6 @@
 
 /* 6-1. ボタン共通(ランクタブ / エリアボタン) */
 :is(.appnav-rank-tab, .area-filter-btn) {
-  --rk: var(--c-cyan);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -719,8 +670,7 @@
   font-family: var(--font-ui);
   font-weight: 600;
   letter-spacing: 0.05em;
-  text-shadow: 1px 1px 0 #000;
-  -webkit-tap-highlight-color: transparent;
+  text-shadow: var(--ff-text-shadow);
   user-select: none;
 }
 
@@ -739,7 +689,7 @@
 
 .appnav-rank-tab {
   font-family: var(--font-display);
-  height: clamp(32px, 7.5vw, 35px);
+  height: var(--ctl-h);
   width: min-content;
   justify-self: center;
   padding: 0 6px 0 26px;
@@ -759,10 +709,6 @@
 
 .appnav-rank-tab:not(.is-active):hover::after {
   opacity: 0.7;
-}
-
-.appnav-rank-tab+.appnav-rank-tab::before {
-  content: none;
 }
 
 .appnav-rank-tab:active {
@@ -790,34 +736,28 @@
 /* PC: タブ幅に余裕があるので、カーソルを少し内側に置く */
 @media (min-width: 900px) {
   .appnav-panel.is-floating .appnav-rank-tab {
+    height: 32px;
     font-size: 16px;
     padding: 0 10px 0 28px;
   }
 }
 
 .appnav-rank-tab[data-rank="ALL"] {
-  --rk: var(--c-all);
   color: var(--c-all);
 }
 
 .appnav-rank-tab[data-rank="S rank"] {
-  --rk: var(--c-s);
   color: var(--c-s);
 }
 
 .appnav-rank-tab[data-rank="A rank"] {
-  --rk: var(--c-a);
   color: var(--c-a);
 }
 
 .appnav-rank-tab[data-rank="FATE"] {
-  --rk: var(--c-f);
   color: var(--c-f);
 }
 
-.appnav-panel.is-floating .appnav-rank-tab {
-  height: 32px;
-}
 
 /* 6-3. エリアボタン（縦1列チェックボックス方式） */
 .area-filter-btn {
@@ -850,10 +790,6 @@
   background: var(--ff-materia-ring) center / contain no-repeat;
 }
 
-.area-filter-btn::after {
-  content: none;
-}
-
 .area-filter-btn:not(.is-selected):hover {
   color: var(--c-text-hi);
   background: rgba(255, 255, 255, 0.05);
@@ -872,7 +808,7 @@
 /* 選択中(ランク色・エリアボタンの指定より後ろに置くこと) */
 .appnav-rank-tab.is-active {
   opacity: 1;
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
 }
 
 .appnav-rank-tab.is-active::after {
@@ -881,7 +817,7 @@
 
 .area-filter-btn.is-selected {
   color: #fff;
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
 }
 
 .area-filter-btn.is-selected::before {
@@ -933,12 +869,6 @@
 .appnav-area-carousel {
   width: 100%;
   overflow: visible;
-  -webkit-mask-image: none;
-  mask-image: none;
-}
-
-.appnav-area-carousel::-webkit-scrollbar {
-  display: none;
 }
 
 .area-grid-container.appnav-area-carousel-track {
@@ -963,9 +893,8 @@
   bottom: calc(100% + 10px);
   right: max(8px, calc(12.5% - 112px));
   width: 224px;
-  border-radius: var(--frame-radius-sm);
   padding: 10px 16px;
-  z-index: 200;
+  z-index: calc(var(--z-footer) + 2);
   align-items: center;
   gap: 10px;
 }
@@ -1034,16 +963,9 @@
   font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--c-text-hi);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   min-width: 2em;
   text-align: right;
-}
-
-/* 選んだボタン: 上の線が、中央から広がる(文字は動かさない) */
-.appnav-btn.active::after,
-.appnav-btn.appnav-active::after,
-.appnav-btn[data-active]::after {
-  animation: nav-indicator-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes nav-indicator-in {
@@ -1133,9 +1055,7 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-  .appnav-btn.active::after,
   .appnav-btn.appnav-active::after,
-  .appnav-btn[data-active]::after,
   .appnav-btn.is-ring .appnav-icon,
   .appnav-btn[data-nav-id="error"][data-sync="connecting"] .appnav-icon {
     animation: none;

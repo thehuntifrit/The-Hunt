@@ -2,27 +2,23 @@
 .status-group-separator {
   --band-from: var(--c-band-ok-from);
   --band-to: var(--c-band-ok-to);
-  --band-line: var(--c-band-ok-line);
-  --band-stripe: var(--c-band-ok-stripe);
   --band-hi-from: var(--c-band-ok-hi-from);
   --band-hi-to: var(--c-band-ok-hi-to);
-  --band-hi-line: var(--c-band-ok-hi-line);
   --band-text: var(--c-band-ok-text);
   --band-sub: var(--c-band-ok-sub);
   --mh-silver: 0 0 0 0 transparent;
   --mh-dark: 0 0 0 0 transparent;
   --mh-out: 0 0 0 0 transparent;
-  --mh-stripe-b: 0px;
   position: relative;
+  /* 行より手前に重ねる(行が、帯の裏から出入りして見える) */
+  z-index: 2;
   overflow: hidden;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 6px 5px 10px;
   margin-top: 6px;
-  margin-bottom: 0;
   background: linear-gradient(90deg, var(--band-from) 0%, var(--band-to) 100%);
-  border: none;
   border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
   cursor: pointer;
   -webkit-user-select: none;
@@ -44,10 +40,6 @@
   line-height: 1;
 }
 
-.status-group-separator:first-child {
-  margin-top: 6px;
-}
-
 /* 窓の下辺になる帯(折りたたみ中・中身が空・最後) */
 .status-group-separator.is-collapsed,
 .status-group-separator:has(+ .status-group-separator),
@@ -55,7 +47,6 @@
   --mh-silver: inset 0 -2px 0 var(--c-frame-silver);
   --mh-dark: inset 0 -3px 0 var(--c-frame-dark);
   --mh-out: 0 1px 0 var(--c-frame-dark);
-  --mh-stripe-b: 3px;
   padding: 8px 6px 8px 10px;
   border-radius: var(--frame-radius-sm);
 }
@@ -66,11 +57,6 @@
 
 .status-group-separator:active {
   opacity: 0.8;
-}
-
-.status-group-separator::before,
-.status-group-separator::after {
-  display: none;
 }
 
 .status-group-label {
@@ -123,8 +109,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 calc(var(--row-h) * 2 / 3);
-  width: calc(var(--row-h) * 2 / 3);
+  flex: 0 0 var(--row-btn-w);
+  width: var(--row-btn-w);
   margin-left: auto;
   line-height: 1;
 }
@@ -133,32 +119,24 @@
   transform: rotate(-90deg);
 }
 
-.status-group-separator[data-group-key="WINDOW"],
-.status-group[data-group-key="WINDOW"] .status-group-separator {
+.status-group-separator[data-group-key="WINDOW"] {
   --band-from: var(--c-band-hot-from);
   --band-to: var(--c-band-hot-to);
-  --band-line: var(--c-band-hot-line);
-  --band-stripe: var(--c-band-hot-stripe);
   --band-hi-from: var(--c-band-hot-hi-from);
   --band-hi-to: var(--c-band-hot-hi-to);
-  --band-hi-line: var(--c-band-hot-hi-line);
   --band-text: var(--c-band-hot-text);
   --band-sub: var(--c-band-hot-sub);
 }
 
-.status-group-separator[data-group-key="WINDOW"] .status-group-label,
-.status-group[data-group-key="WINDOW"] .status-group-label {
-  text-shadow: 1px 1px 0 #000;
+.status-group-separator[data-group-key="WINDOW"] .status-group-label {
+  text-shadow: var(--ff-text-shadow);
 }
 
 .status-group-separator[data-group-key="MAINTENANCE"] {
   --band-from: var(--c-band-off-from);
   --band-to: var(--c-band-off-to);
-  --band-line: var(--c-band-off-line);
-  --band-stripe: var(--c-band-off-stripe);
   --band-hi-from: var(--c-band-off-hi-from);
   --band-hi-to: var(--c-band-off-hi-to);
-  --band-hi-line: var(--c-band-off-hi-line);
   --band-text: var(--c-band-off-text);
   --band-sub: var(--c-band-off-sub);
 }
@@ -253,12 +231,12 @@
 }
 
 .moblist-item.is-entering {
-  animation: moblist-item-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: moblist-item-in 0.24s var(--ease-out) backwards;
 }
 
 .moblist-item.is-moving,
 .moblist-group-header.is-moving {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.22s var(--ease-snap);
   will-change: transform;
 }
 
@@ -302,10 +280,6 @@
 
 .moblist-item[data-rank="F"]::before {
   background-color: var(--c-f);
-}
-
-.moblist-rank-badge {
-  display: none !important;
 }
 
 .moblist-info-col {
@@ -415,17 +389,10 @@
 
 /* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
 @media (min-width: 900px) {
-  .count-badge.is-single {
-    --badge-text-y: -0.4px;
-    --count-icon-y: 0px;
-  }
-
   .count-badge.is-multiple {
     --badge-text-y: 0.8px;
-    --count-icon-y: 0px;
   }
 
-  /* アイコンの高さは、枠の内側(14px)に対して偶数にして、中央が整数 px になるようにする */
   .count-badge.is-single .count-icon {
     width: 9px;
     height: 12px;
@@ -549,11 +516,6 @@
   display: none;
 }
 
-.timer-label-base.status-conditionactive,
-.timer-label-base.status-nextcondition {
-  display: none;
-}
-
 .mobcard-timer {
   display: inline-flex;
   gap: 1px;
@@ -566,18 +528,13 @@
 .mobcard-timer-part {
   display: inline-flex;
   align-items: baseline;
-  line-height: 1;
-  min-inline-size: 30px;
   justify-content: flex-end;
+  line-height: 1;
 }
 
 .timer-label-base.is-timed-badge+.mobcard-timer .mobcard-timer-part.h-part.hidden {
   display: inline-flex !important;
   visibility: hidden;
-}
-
-.mobcard-timer-part.h-part {
-  min-inline-size: 0;
 }
 
 .mobcard-timer-part.h-part .mobcard-timer-num {
@@ -591,7 +548,6 @@
 
 .mobcard-timer-part.m-part {
   min-inline-size: 34px;
-  justify-content: flex-end;
 }
 
 .mobcard-timer-num {
@@ -614,7 +570,6 @@
   margin-left: 1px;
   margin-right: 5px;
   line-height: 1;
-  transform: translateY(0px);
 }
 
 .moblist-item .timer-label-base.status-conditionactive+.mobcard-timer .mobcard-timer-num {
@@ -632,61 +587,41 @@
   margin-right: 6px;
 }
 
-.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0),
-.status-group[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
   --ring-color: var(--c-ring-green);
 }
 
-.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="yellow"]:not(.max-over):not(.pct-0),
-.status-group[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="yellow"]:not(.max-over):not(.pct-0) {
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="yellow"]:not(.max-over):not(.pct-0) {
   --ring-color: var(--c-ring-yellow);
 }
 
-.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="orange"]:not(.max-over):not(.pct-0),
-.status-group[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="orange"]:not(.max-over):not(.pct-0) {
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="orange"]:not(.max-over):not(.pct-0) {
   --ring-color: var(--c-ring-orange);
 }
 
-@media (min-width: 900px) {
-  .moblist-item .moblist-percent {
-    margin-right: 6px;
-    padding-top: 0px;
-    padding-left: 0px;
-  }
-
-  .moblist-item .moblist-percent[data-digits="3"] {
-    padding-top: 0px;
-    padding-left: 0px;
-  }
-}
 
 /* 7. 報告ボタン */
 .moblist-item .moblist-report-btn {
-  flex: 0 0 calc(var(--row-h) * 2 / 3);
-  width: calc(var(--row-h) * 2 / 3);
+  flex: 0 0 var(--row-btn-w);
+  width: var(--row-btn-w);
   height: calc(100% - 4px);
   align-self: center;
-  margin-top: 0;
   margin-bottom: var(--ml-btn-mb, 2px);
+  margin-right: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(5, 14, 34, 0.35);
   border: 1px solid rgba(var(--rgb-border-sel), 0.25);
   border-radius: var(--frame-radius-sm);
-  box-shadow: none;
   cursor: pointer;
   color: rgba(var(--rgb-a), 0.9);
-  text-shadow: 1px 1px 0 #000;
+  text-shadow: var(--ff-text-shadow);
   font-size: 15px;
-  -webkit-tap-highlight-color: transparent;
   outline: none;
   transition: background-color 0.12s, border-color 0.12s, color 0.12s;
   z-index: 1;
   position: relative;
-  margin-left: 0;
-  margin-right: 5px;
-  padding: 0;
 }
 
 .moblist-item .moblist-report-btn:hover {
@@ -745,17 +680,6 @@
   filter: grayscale(100%) brightness(0.6);
 }
 
-.moblist-item.pop-window .moblist-time,
-.moblist-item.pop-window .mobcard-timer-num {
-  animation: flash-amber 1s step-end infinite;
-}
-
-@keyframes flash-amber {
-  50% {
-    opacity: 0.25;
-  }
-}
-
 #moblist-container.is-scrolling .moblist-item {
   pointer-events: none;
 }
@@ -769,11 +693,6 @@
 
 #moblist-shield.is-on {
   display: block;
-}
-
-/* グループの帯は、行より手前に重ねる(行が、帯の裏から出入りして見える) */
-.status-group-separator {
-  z-index: 2;
 }
 
 /* Open / Over に新しく入った行が、1回だけ光る */
@@ -811,7 +730,7 @@
 .moblist-ghost {
   position: absolute;
   pointer-events: none;
-  animation: ghost-out 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: ghost-out 0.18s var(--ease-snap) forwards;
 }
 
 @keyframes ghost-out {

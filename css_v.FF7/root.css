@@ -18,7 +18,7 @@
   /* rank */
   --c-all: #D87991;
   --c-all-dark: #3D1B28;
-  --c-s: #e0bc6dff;
+  --c-s: #e2c78b;
   --c-s-dark: #3D3016;
   --c-a: #46b7e0;
   --c-a-dark: #132E3D;
@@ -73,6 +73,7 @@
   --layout-w: 1024px;
   --chrome-overhang: 40px;
   --chrome-w: calc(var(--layout-w) + var(--chrome-overhang) * 2);
+  --ctl-h: clamp(32px, 7.5vw, 35px);
 
   /* list row */
   --row-h: 40px;
@@ -80,6 +81,7 @@
   --row-stripe-sel: 6px;
   --row-badge: 28px;
   --row-radius: 6px;
+  --row-btn-w: calc(var(--row-h) * 2 / 3);
 
   /* z-index */
   --z-sidebar: 50;
@@ -98,6 +100,10 @@
   --font-display: "Cinzel", var(--font-ui);
   --font-pixel: 'Silkscreen', 'DotGothic16', var(--font-ui);
 
+    /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
 
   /* rgb (for rgba) */
   --rgb-a: 101, 185, 216;
@@ -110,33 +116,24 @@
   /* group band: green */
   --c-band-ok-from: #236b43;
   --c-band-ok-to: #17482e;
-  --c-band-ok-line: #3d8f5f;
-  --c-band-ok-stripe: #4ade80;
   --c-band-ok-hi-from: #2a7c4f;
   --c-band-ok-hi-to: #1d5638;
-  --c-band-ok-hi-line: #52a878;
   --c-band-ok-text: #f0fff5;
   --c-band-ok-sub: #b7e4c7;
 
   /* group band: red (pop window) */
   --c-band-hot-from: #8a1f2e;
   --c-band-hot-to: #5c1420;
-  --c-band-hot-line: #c23a4d;
-  --c-band-hot-stripe: #f87171;
   --c-band-hot-hi-from: #a3263a;
   --c-band-hot-hi-to: #6d1827;
-  --c-band-hot-hi-line: #dc5468;
   --c-band-hot-text: #ffffff;
   --c-band-hot-sub: #fecaca;
 
   /* group band: gray (maintenance) */
   --c-band-off-from: #4a5058;
   --c-band-off-to: #353a41;
-  --c-band-off-line: #6b7280;
-  --c-band-off-stripe: #9ca3af;
   --c-band-off-hi-from: #565d66;
   --c-band-off-hi-to: #3d434b;
-  --c-band-off-hi-line: #858d9a;
   --c-band-off-text: #f3f4f6;
   --c-band-off-sub: #d1d5db;
 
@@ -231,13 +228,14 @@
     radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
     radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
     linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
-  --ff-frame-shadow:
+  --ff-frame-top:
     0 0 0 1px var(--c-frame-gray),
     0 0 0 2px var(--c-frame-dark),
     inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--ff-frame-accent),
-    inset 0 0 0 5px var(--c-frame-dark);
+    inset 0 0 0 3px var(--c-frame-inner);
+  --ff-frame-end: inset 0 0 0 5px var(--c-frame-dark);
+  --ff-frame-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
+  --ff-text-shadow: 1px 1px 0 #000;
   --ff-box-bg: linear-gradient(180deg, rgba(6, 18, 48, 0.88), rgba(3, 10, 26, 0.94));
   --ff-box-border: 1px solid var(--c-frame-silver);
   --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
@@ -262,9 +260,8 @@ body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
   user-select: none;
 }
 
@@ -279,8 +276,6 @@ body {
 input,
 textarea {
   -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
   user-select: text;
 }
 
