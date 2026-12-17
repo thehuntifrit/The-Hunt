@@ -19,7 +19,6 @@
   opacity: 1;
   visibility: visible;
   transition: opacity 0.25s var(--ease-snap), transform 0.25s var(--ease-snap), visibility 0.25s;
-  will-change: opacity, transform;
 }
 
 .loading-overlay.hidden {
@@ -42,27 +41,24 @@
   gap: 16px;
   max-width: calc(100vw - 32px);
   padding: 14px 12px;
-  background: var(--ff-win-bg);
-  border-radius: var(--frame-radius-sm);
-  box-shadow: var(--ff-frame-shadow);
 }
 
 .loading-window .loading-text {
   min-width: 0;
-  margin: 0;
-  padding: 0;
   font-family: var(--font-pixel);
   font-size: 16px;
-  font-weight: 400;
   letter-spacing: 0.04em;
   color: var(--c-text-hi);
   text-shadow: var(--ff-text-shadow);
-  white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .loading-window .loading-text.u-pre-wrap {
   white-space: pre-wrap;
+}
+
+.loading-window .loading-text.u-text-error {
+  color: var(--c-error);
 }
 
 .loading-materia-row {
@@ -163,7 +159,6 @@
 
 @media (prefers-reduced-motion: reduce) {
 
-  .loading-gem,
   .loading-materia,
   .loading-step.is-done .loading-step-mark {
     animation: none;

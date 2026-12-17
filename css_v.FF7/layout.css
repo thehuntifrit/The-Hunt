@@ -136,7 +136,8 @@ body {
 .notify-volume-popup,
 .appnav-area-carousel-wrapper,
 .toast-item-base,
-#connection-notice {
+#connection-notice,
+.loading-window {
   background: var(--ff-win-bg);
   border: none;
   border-radius: var(--frame-radius-sm);
@@ -165,17 +166,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   line-height: 1;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-frame-silver);
   background: var(--c-frame-bg);
   border: 1px solid var(--c-frame-silver);
   border-radius: var(--frame-radius-sm);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .appnav-popup-close:hover,
@@ -615,7 +615,7 @@ body {
 /* 報告・認証モーダルの出入り(.hidden を外した瞬間に、1回だけ動く) */
 .report-modal-backdrop,
 .auth-modal-backdrop {
-  animation: win-fade 0.18s ease-out both;
+  animation: win-fade 0.24s ease-out both;
 }
 
 .report-modal-backdrop .modal-content-base,

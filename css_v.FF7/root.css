@@ -17,8 +17,7 @@
 
   /* rank */
   --c-all: #D87991;
-  --c-all-dark: #3D1B28;
-  --c-s: #e2c78b;
+  --c-s: #e0bc6d;
   --c-s-dark: #3D3016;
   --c-a: #46b7e0;
   --c-a-dark: #132E3D;
@@ -35,19 +34,16 @@
   /* borders */
   --c-border: #3E5F8A;
   --c-border-sel: #94B4DB;
-  --c-line-gold: #d8c48a;
   --rgb-line-gold: 216, 196, 138;
-  --c-frame: #9a8a5c;
 
   /* progress */
   --c-ring-blue: #508fee;
   --c-ring-green: #25ad5e;
-  --c-ring-yellow: #c2973a;
+  --c-ring-yellow: #d4a43b;
   --c-ring-orange: #bb5f2a;
-  --c-ring-red: #b1383c;
+  --c-ring-red: #a83034;
 
   /* status */
-  --c-offline-bg: #3b1313;
   --c-offline-text: #f87171;
   --c-error: #ef4444;
   --c-gold: #E2B85C;
@@ -55,7 +51,6 @@
   --c-emerald: #10b981;
 
   /* toast */
-  --c-toast-bg: rgba(11, 20, 36, 0.95);
   --c-toast-success: #a5f3fc;
   --c-toast-error: #fca5a5;
   --c-toast-info: #fde68a;
@@ -64,16 +59,18 @@
   --radius-xs: 2px;
   --radius-sm: 3px;
   --radius-md: 4px;
-  --radius-lg: 8px;
 
   /* layout */
   --header-h: 36px;
   --footer-h: 42px;
   --footer-safe: calc(var(--footer-h) + env(safe-area-inset-bottom, 0px));
   --layout-w: 1024px;
-  --chrome-overhang: 40px;
-  --chrome-w: calc(var(--layout-w) + var(--chrome-overhang) * 2);
   --ctl-h: clamp(32px, 7.5vw, 35px);
+
+  /* list row */
+  --row-h: 40px;
+  --row-stripe: 4px;
+  --row-btn-w: calc(var(--row-h) * 2 / 3);
 
   /* row: cooldown / maintenance */
   --c-row-cool: #131c2d;
@@ -85,22 +82,12 @@
   --c-off-accent: #616161;
   --rgb-off-accent: 97, 97, 97;
 
-  /* list row */
-  --row-h: 40px;
-  --row-stripe: 4px;
-  --row-stripe-sel: 6px;
-  --row-badge: 28px;
-  --row-radius: 6px;
-  --row-btn-w: calc(var(--row-h) * 2 / 3);
-
   /* z-index */
-  --z-sidebar: 50;
   --z-header: 60;
   --z-footer: 60;
   --z-card-mob: 70;
   --z-magnifier: 75;
   --z-modal-bd: 80;
-  --z-modal: 85;
   --z-toast: 90;
   --z-loading: 100;
 
@@ -118,10 +105,8 @@
   /* rgb (for rgba) */
   --rgb-a: 101, 185, 216;
 
-  /* badge / tooltip */
+  /* badge */
   --c-on-cyan: #04202a;
-  --c-tip-bg: #14253d;
-  --c-tip-line: #38849c;
 
   /* group band: green */
   --c-band-ok-from: #236b43;
@@ -150,16 +135,9 @@
   /* card / window */
   --c-win-from: #0D3875;
   --c-win-to: #05142E;
-  --c-inset-bg: rgba(5, 16, 36, 0.65);
   --rgb-glow: 32, 195, 255;
-  --rgb-inset-glow: 56, 189, 248;
-  --shadow-ring: 0 0 0 1px rgba(0, 0, 0, 0.7);
-  --shadow-win-glow: inset 0 0 40px rgba(var(--rgb-inset-glow), 0.05);
 
-  /* rank gradient / glow */
-  --c-a-to: #248aec;
-  --c-s-to: #facf57;
-  --c-f-to: #ce6bf8;
+  /* rank glow */
   --glow-a: rgba(34, 211, 238, 0.4);
   --glow-s: rgba(245, 158, 11, 0.4);
   --glow-f: rgba(168, 85, 247, 0.4);
@@ -173,38 +151,22 @@
   --mobcard-top-gap: 0px;
   --mobcard-map-w: 500px;
 
-  /* rgb (window / border) */
-  --rgb-win-from: 13, 56, 117;
-  --rgb-win-to: 5, 20, 46;
+  /* rgb (border) */
   --rgb-border-sel: 148, 180, 219;
 
-  /* footer / panel */
-  --c-bar-bg: rgba(6, 16, 36, 0.78);
+  /* backdrop */
   --c-backdrop: rgba(3, 7, 14, 0.72);
-  --c-popup-bg: #1e2a38;
-  --c-diamond-hi: #f7ebc3;
 
   /* mask */
   --dash-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 24' preserveAspectRatio='none'%3E%3Crect x='1.5' y='22' width='14' height='2' fill='%233E5F8A'/%3E%3C/svg%3E");
 
-  /* window / accent */
-  --win-bg: linear-gradient(180deg, var(--c-win-from) 0%, var(--c-win-to) 100%);
-  --grad-accent: linear-gradient(90deg, var(--c-cyan), var(--c-f));
-  --grad-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.14));
-  --grad-underline: linear-gradient(90deg, rgba(var(--rgb-line-gold), 0.5), rgba(var(--rgb-line-gold), 0.05));
-
   /* button */
   --c-on-accent: #000;
-  --c-btn-from: #1d2a47;
-  --c-btn-to: #111b30;
-  --c-btn-line: #5c5035;
-  --c-btn-line-hi: #a8965f;
   --rgb-gold: 226, 184, 92;
 
   /* field */
   --c-inset-bg-deep: rgba(4, 12, 28, 0.75);
   --shadow-inset: inset 0 1px 4px rgba(0, 0, 0, 0.55);
-  --shadow-focus: 0 0 8px rgba(var(--rgb-glow), 0.3);
 
   /* manual (markdown) */
   --rgb-md-bg: 14, 31, 56;
@@ -219,16 +181,9 @@
   --c-frame-gray: #6b7890;
   --c-frame-inner: #8e94a8;
   --c-frame-bg: #0b1d3f;
-  --c-frame-rule: var(--c-text-sel);
   --c-row-line: var(--c-surface);
   --frame-radius: 8px;
   --frame-radius-sm: 4px;
-  --frame-border: 2px solid var(--c-frame-silver);
-  --frame-inset:
-    inset 0 0 0 1px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-gray),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--c-border);
 
   /* soft lines */
   --c-time-box-line: color-mix(in srgb, var(--c-frame-silver) 40%, var(--c-surface-ho));
@@ -250,7 +205,6 @@
   --ff-frame-end: inset 0 0 0 5px var(--c-frame-dark);
   --ff-frame-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
   --ff-text-shadow: 1px 1px 0 #000;
-  --ff-box-bg: linear-gradient(180deg, rgba(6, 18, 48, 0.88), rgba(3, 10, 26, 0.94));
   --ff-box-border: 1px solid var(--c-frame-silver);
   --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
   --ff-rule-double: linear-gradient(var(--c-frame-dark) 0 1px,
@@ -314,30 +268,6 @@ textarea {
   margin-top: 4px;
 }
 
-.mt-10 {
-  margin-top: 40px;
-}
-
-.mt-20 {
-  margin-top: 80px;
-}
-
-.text-sm {
-  font-size: 14px;
-}
-
-.u-text-red-400 {
-  color: var(--c-offline-text);
-}
-
-.u-pre-wrap {
-  white-space: pre-wrap !important;
-}
-
-.u-text-error {
-  color: var(--c-error) !important;
-}
-
 .truncate {
   overflow: hidden;
   white-space: nowrap;
@@ -348,7 +278,7 @@ textarea {
   display: none;
 }
 
-/* Tailwind-ish classes used in HTML */
+/* Tailwind-ish classes used in HTML / TS */
 .overflow-y-auto {
   overflow-y: auto;
 }
@@ -376,8 +306,8 @@ textarea {
   height: 100%;
 }
 
-.text-cyan-400 {
-  color: var(--c-cyan);
+.text-gray-500 {
+  color: #6b7280;
 }
 
 .text-center,
@@ -398,6 +328,22 @@ textarea {
   font-size: 13px;
   color: var(--c-text-lo);
   text-align: center;
+}
+
+.u-text-red-400 {
+  color: var(--c-offline-text);
+}
+
+.mt-10 {
+  margin-top: 40px;
+}
+
+.mt-20 {
+  margin-top: 80px;
+}
+
+.text-sm {
+  font-size: 14px;
 }
 
 /* Scrollbar */

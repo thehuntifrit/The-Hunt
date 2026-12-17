@@ -1,25 +1,4 @@
-/* 1. Backdrop */
-.report-modal-backdrop,
-.auth-modal-backdrop {
-  animation: win-fade 0.24s ease-out;
-}
-
-/* 2. Window */
-.modal-content-base {
-  animation: win-pop 0.28s var(--ease-out);
-  will-change: opacity, transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .report-modal-backdrop,
-  .auth-modal-backdrop,
-  .modal-content-base {
-    animation: none;
-  }
-}
-
-/* 3. Header */
+/* 1. Header */
 .modal-mob-name,
 .modal-content-base>h2 {
   margin-bottom: 14px;
@@ -68,9 +47,6 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  width: 26px;
-  height: 26px;
-  font-size: 13px;
   z-index: 2;
 }
 
@@ -82,7 +58,7 @@
   color: var(--c-text-mid);
 }
 
-/* 4. Form */
+/* 2. Form */
 .modal-input-field {
   width: 100%;
   height: 40px;
@@ -91,10 +67,6 @@
   font-family: var(--font-ui);
   font-size: 18px;
   outline: none;
-  -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
-  user-select: text;
 }
 
 .modal-checkbox {
@@ -105,18 +77,16 @@
   cursor: pointer;
 }
 
-.modal-error-display {
+.modal-error-display,
+.auth-modal-status {
   margin-top: 12px;
   padding: 9px 12px;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.55;
   text-align: center;
-  white-space: pre-wrap;
-  color: var(--c-toast-error);
-  background: rgba(127, 29, 29, 0.35);
-  border: 1px solid rgba(248, 113, 113, 0.45);
   max-height: 160px;
   opacity: 1;
   overflow: hidden;
@@ -129,7 +99,25 @@
     border-width 0.2s ease;
 }
 
-.modal-error-display:empty {
+.modal-error-display {
+  white-space: pre-wrap;
+}
+
+.modal-error-display,
+.auth-modal-status.text-error {
+  color: var(--c-toast-error);
+  background: rgba(127, 29, 29, 0.35);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.auth-modal-status.text-success {
+  color: var(--c-toast-success);
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.modal-error-display:empty,
+.auth-modal-status:empty {
   max-height: 0;
   margin-top: 0;
   padding-top: 0;
@@ -139,11 +127,7 @@
   pointer-events: none;
 }
 
-/* 5. Report Modal */
-.report-field-group {
-  margin-bottom: 0;
-}
-
+/* 3. Report Modal */
 .report-field-header {
   display: flex;
   align-items: center;
@@ -212,7 +196,7 @@ label[for="report-force-submit"] {
   }
 }
 
-/* 6. Auth Modal */
+/* 4. Auth Modal */
 .modal-auth-description {
   font-size: 14px;
   color: var(--c-text-mid);
@@ -296,8 +280,6 @@ label[for="report-force-submit"] {
   border: 1px solid var(--c-border);
   border-radius: var(--frame-radius-sm);
   -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
   user-select: text;
 }
 
@@ -361,49 +343,6 @@ label[for="report-force-submit"] {
   opacity: 0.75;
 }
 
-.auth-modal-status {
-  margin-top: 12px;
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.55;
-  text-align: center;
-  max-height: 160px;
-  opacity: 1;
-  overflow: hidden;
-  border: 1px solid transparent;
-  transition:
-    max-height 0.26s var(--ease-snap),
-    opacity 0.22s ease,
-    margin-top 0.26s var(--ease-snap),
-    padding-top 0.26s var(--ease-snap),
-    padding-bottom 0.26s var(--ease-snap),
-    border-width 0.2s ease;
-}
-
-.auth-modal-status:empty {
-  max-height: 0;
-  margin-top: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  border-width: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.auth-modal-status.text-success {
-  color: var(--c-toast-success);
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.45);
-}
-
-.auth-modal-status.text-error {
-  color: var(--c-toast-error);
-  background: rgba(127, 29, 29, 0.35);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-}
-
 .auth-modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -434,7 +373,7 @@ label[for="report-force-submit"] {
   }
 }
 
-/* 7. Buttons */
+/* 5. Buttons */
 .btn-primary-cyan,
 .btn-primary-yellow,
 .btn-secondary,
@@ -449,15 +388,12 @@ label[for="report-force-submit"] {
   cursor: pointer;
   border: none;
   outline: none;
-  -webkit-tap-highlight-color: transparent;
   transition: opacity 0.15s, filter 0.15s, border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 
 .btn-primary-cyan,
 .btn-primary-yellow {
   color: var(--c-on-accent);
-  background-image: none;
-  box-shadow: none;
 }
 
 .btn-primary-cyan {
@@ -470,7 +406,6 @@ label[for="report-force-submit"] {
 
 .btn-primary-cyan:hover,
 .btn-primary-yellow:hover {
-  box-shadow: none;
   filter: brightness(1.1);
 }
 
@@ -478,7 +413,6 @@ label[for="report-force-submit"] {
 .btn-copy {
   background: var(--c-frame-bg);
   border: 1px solid var(--c-border);
-  box-shadow: none;
   color: var(--c-text-mid);
 }
 

@@ -6,7 +6,6 @@
 }
 
 .manual-modal-header {
-  border-bottom: none;
   padding-bottom: 16px;
   background: var(--ff-rule-double);
 }
@@ -24,7 +23,6 @@
   justify-content: center;
   text-align: center;
   line-height: 1.2;
-  margin: 0;
   padding: 0 40px;
   width: 100%;
 }
@@ -42,12 +40,7 @@
   right: 18px;
   top: 50%;
   transform: translateY(-50%);
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  font-size: 13px;
   z-index: 11;
-  pointer-events: auto;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
@@ -60,8 +53,6 @@
   line-height: 1.7;
   color: var(--c-text-hi);
   -webkit-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
   user-select: text;
 }
 
@@ -167,7 +158,7 @@
 /* Divider */
 #readme-container hr {
   height: 2px;
-  background: var(--c-row-line);
+  background: var(--c-section-line);
   border: none;
   margin: 0;
 }

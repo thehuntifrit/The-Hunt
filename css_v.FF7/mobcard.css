@@ -347,9 +347,10 @@
   letter-spacing: 0.14em;
   text-shadow: var(--ff-text-shadow);
   margin-top: 2px;
-  margin-bottom: 7px;
-  padding-bottom: 5px;
-  background: var(--grad-underline) bottom / 100% 1px no-repeat;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  background: none;
+  border-bottom: 1px solid var(--c-section-line);
   display: flex;
   align-items: center;
   justify-content: flex-start;
