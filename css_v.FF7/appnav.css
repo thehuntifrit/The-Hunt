@@ -393,6 +393,11 @@
   margin-bottom: 0;
 }
 
+/* Search の頭文字 S だけ、細く詰まって見えるので補正する */
+#sidebar-panel-search .appnav-section-title::first-letter {
+  letter-spacing: 0.18em;
+}
+
 
 /* 3. パネルの種類 */
 .appnav-panel:is(.is-popup, .is-docked, .is-floating) {
@@ -531,18 +536,14 @@
 .appnav-search-input {
   width: 100%;
   height: var(--ctl-h);
-  padding: 0 36px 0 4px;
+  padding: 0 36px 0 10px;
   font-size: 14px;
   color: var(--c-text-hi);
   text-shadow: var(--ff-text-shadow);
   caret-color: var(--c-text-hi);
-  background-color: transparent;
-  background-image: var(--dash-line);
-  background-position: 0 calc(100% - 5px);
-  background-repeat: round no-repeat;
-  background-size: 17px 24px;
+  background-color: var(--c-inset-bg-deep);
   border: none;
-  border-radius: 0;
+  border-radius: var(--frame-radius-sm);
   outline: none;
   box-shadow: none;
 }

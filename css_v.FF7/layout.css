@@ -519,17 +519,14 @@ body {
 }
 
 .toast-item-base.toast-success {
-  --ff-frame-accent: var(--c-cyan);
   color: var(--c-toast-success);
 }
 
 .toast-item-base.toast-error {
-  --ff-frame-accent: var(--c-error);
   color: var(--c-toast-error);
 }
 
 .toast-item-base.toast-info {
-  --ff-frame-accent: var(--c-gold);
   color: var(--c-toast-info);
 }
 
@@ -571,7 +568,6 @@ body {
 
 /* 接続中の案内(app.ts の startConnectionMonitor が出す) */
 #connection-notice {
-  --ff-frame-accent: var(--c-gold);
   position: fixed;
   top: calc(var(--header-h) + 8px);
   left: 50%;
