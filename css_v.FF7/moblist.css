@@ -1,11 +1,11 @@
 /* 1. グループ帯 */
 .status-group-separator {
-  --band-from: var(--c-band-ok-from);
-  --band-to: var(--c-band-ok-to);
-  --band-hi-from: var(--c-band-ok-hi-from);
-  --band-hi-to: var(--c-band-ok-hi-to);
-  --band-text: var(--c-band-ok-text);
-  --band-sub: var(--c-band-ok-sub);
+  --band-from: var(--c-band-cool-from);
+  --band-to: var(--c-band-cool-to);
+  --band-hi-from: var(--c-band-cool-hi-from);
+  --band-hi-to: var(--c-band-cool-hi-to);
+  --band-text: var(--c-band-cool-text);
+  --band-sub: var(--c-band-cool-sub);
   --mh-silver: 0 0 0 0 transparent;
   --mh-dark: 0 0 0 0 transparent;
   --mh-out: 0 0 0 0 transparent;
@@ -68,7 +68,7 @@
   white-space: nowrap;
   line-height: 1;
   position: relative;
-  top: 0;
+  top: 1px;
 }
 
 .status-group-count {
@@ -119,13 +119,22 @@
   transform: rotate(-90deg);
 }
 
+.status-group-separator[data-group-key="MAX_OVER"] {
+  --band-from: var(--c-band-over-from);
+  --band-to: var(--c-band-over-to);
+  --band-hi-from: var(--c-band-over-hi-from);
+  --band-hi-to: var(--c-band-over-hi-to);
+  --band-text: var(--c-band-over-text);
+  --band-sub: var(--c-band-over-sub);
+}
+
 .status-group-separator[data-group-key="WINDOW"] {
-  --band-from: var(--c-band-hot-from);
-  --band-to: var(--c-band-hot-to);
-  --band-hi-from: var(--c-band-hot-hi-from);
-  --band-hi-to: var(--c-band-hot-hi-to);
-  --band-text: var(--c-band-hot-text);
-  --band-sub: var(--c-band-hot-sub);
+  --band-from: var(--c-band-open-from);
+  --band-to: var(--c-band-open-to);
+  --band-hi-from: var(--c-band-open-hi-from);
+  --band-hi-to: var(--c-band-open-hi-to);
+  --band-text: var(--c-band-open-text);
+  --band-sub: var(--c-band-open-sub);
 }
 
 .status-group-separator[data-group-key="WINDOW"] .status-group-label {
@@ -157,7 +166,7 @@
   -webkit-mask: var(--group-icon) center / contain no-repeat;
   mask: var(--group-icon) center / contain no-repeat;
   position: relative;
-  top: -1px;
+  top: -1.5px;
 }
 
 .status-group-separator[data-group-key="MAX_OVER"] {
@@ -179,7 +188,7 @@
 
 /* 2. 行の土台 */
 .moblist-item {
-  --ml-bg: var(--c-frame-bg);
+  --ml-bg: var(--c-surface);
   --ml-sel: 0 0 0 0 transparent;
   --ml-silver: 0 0 0 0 transparent;
   --ml-dark: 0 0 0 0 transparent;
@@ -441,8 +450,6 @@
 }
 
 .memo-icon {
-  position: relative;
-  top: -1px;
   font-size: 12px;
   line-height: 1;
   display: inline-flex;
@@ -455,12 +462,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   overflow: hidden;
   width: 100%;
   line-height: 1;
   position: relative;
   top: 2px;
+}
+
+/* 時限モブは、エリア名の行の右端(リングの手前)に⏰を出す。メモの📝は、その左隣 */
+.moblist-item[data-timed="1"] .moblist-area-row::after {
+  content: "\23F0";
+  flex: none;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .moblist-area {
@@ -641,12 +656,12 @@
 /* 8. 行の状態 */
 @media (hover: hover) {
   .moblist-item:hover {
-    background-color: var(--c-surface);
+    background-color: var(--c-surface-ho);
   }
 }
 
 .moblist-item:active {
-  background-color: var(--c-surface);
+  background-color: var(--c-surface-ho);
 }
 
 .moblist-item.moblist-highlight-white {
@@ -661,9 +676,9 @@
 /* filter は使わず、色の変数をグレーに差し替える。is-pre-repop より後ろに置くこと */
 .moblist-item.maintenance-gray-out {
   --ml-bg: var(--c-off-bg);
-  --c-surface: var(--c-off-surface);
+  --c-surface-ho: var(--c-off-surface);
   --c-surface-sel: var(--c-off-surface);
-  --c-row-line: var(--c-off-surface);
+  --c-row-line: var(--c-off-line);
   --c-text-hi: var(--c-off-hi);
   --c-text-mid: var(--c-off-mid);
   --c-text-lo: var(--c-off-lo);

@@ -596,6 +596,8 @@ export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj:
     if (labelSpan.className !== newClass) labelSpan.className = newClass;
     const displayText = isTimedLabel ? label : "";
     if (labelSpan.textContent !== displayText) labelSpan.textContent = displayText;
+    const timedValue = isTimedMob ? "1" : "0";
+    if (element.dataset.timed !== timedValue) element.dataset.timed = timedValue;
   }
 
   if (percentEl) {

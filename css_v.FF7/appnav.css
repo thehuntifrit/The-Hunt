@@ -395,7 +395,7 @@
 
 /* Search の頭文字 S だけ、細く詰まって見えるので補正する */
 #sidebar-panel-search .appnav-section-title::first-letter {
-  letter-spacing: 0.18em;
+  letter-spacing: 0.17em;
 }
 
 

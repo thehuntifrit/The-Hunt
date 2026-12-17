@@ -108,21 +108,29 @@
   /* badge */
   --c-on-cyan: #04202a;
 
-  /* group band: green */
-  --c-band-ok-from: #236b43;
-  --c-band-ok-to: #17482e;
-  --c-band-ok-hi-from: #2a7c4f;
-  --c-band-ok-hi-to: #1d5638;
-  --c-band-ok-text: #f0fff5;
-  --c-band-ok-sub: #b7e4c7;
+  /* group band: green (cooldown) */
+  --c-band-cool-from: #236b43;
+  --c-band-cool-to: #17482e;
+  --c-band-cool-hi-from: #2a7c4f;
+  --c-band-cool-hi-to: #1d5638;
+  --c-band-cool-text: #f0fff5;
+  --c-band-cool-sub: #b7e4c7;
 
-  /* group band: red (pop window) */
-  --c-band-hot-from: #8a1f2e;
-  --c-band-hot-to: #5c1420;
-  --c-band-hot-hi-from: #a3263a;
-  --c-band-hot-hi-to: #6d1827;
-  --c-band-hot-text: #ffffff;
-  --c-band-hot-sub: #fecaca;
+  /* group band: orange (over) */
+  --c-band-over-from: color-mix(in srgb, var(--c-ring-orange) 80%, #000);
+  --c-band-over-to: color-mix(in srgb, var(--c-ring-orange) 52%, #000);
+  --c-band-over-hi-from: color-mix(in srgb, var(--c-ring-orange) 90%, #000);
+  --c-band-over-hi-to: color-mix(in srgb, var(--c-ring-orange) 60%, #000);
+  --c-band-over-text: #fff8f0;
+  --c-band-over-sub: #f6d5bb;
+
+  /* group band: blue (open) */
+  --c-band-open-from: color-mix(in srgb, var(--c-ring-blue) 68%, #000);
+  --c-band-open-to: color-mix(in srgb, var(--c-ring-blue) 42%, #000);
+  --c-band-open-hi-from: color-mix(in srgb, var(--c-ring-blue) 76%, #000);
+  --c-band-open-hi-to: color-mix(in srgb, var(--c-ring-blue) 48%, #000);
+  --c-band-open-text: #f2f8ff;
+  --c-band-open-sub: #cfe0fb;
 
   /* group band: gray (maintenance) */
   --c-band-off-from: #4a5058;
