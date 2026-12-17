@@ -645,11 +645,9 @@ export function updateExpandablePanel(card: HTMLElement, mob: Mob): void {
     if (mob.repopInfo.nextConditionSpawnDate) {
       setHtml(elNext, withSmallSec(formatMMDDHHmmss(mob.repopInfo.nextConditionSpawnDate)));
       elNext.classList.add('text-yellow');
-      elNext.classList.remove('text-secondary');
     } else {
       setHtml(elNext, colonHtml(EMPTY_DATETIME_NOSEC_TEXT));
       elNext.classList.remove('text-yellow');
-      elNext.classList.add('text-secondary');
     }
   }
 
