@@ -84,6 +84,29 @@ function clampFloatingPos(x: number, y: number, panelArea: HTMLElement, size?: {
     };
 }
 
+// エリア窓の出る向き(CSS の top: calc(100% + 20px) / bottom: calc(100% + 46px) に合わせる)
+const AREA_WINDOW_GAP_BELOW = 20;
+const AREA_WINDOW_GAP_ABOVE = 46;
+const AREA_WINDOW_EDGE = 8;
+
+function updateAreaWindowSide(): void {
+    const panel = getRankPanelEl();
+    const wrapper = panel?.querySelector<HTMLElement>(".appnav-filter-wrapper");
+    const area = wrapper?.querySelector<HTMLElement>(".appnav-area-carousel-wrapper");
+    if (!panel || !wrapper || !area) return;
+
+    if (!panel.classList.contains("is-floating") || area.classList.contains("hidden")) {
+        area.classList.remove("is-above");
+        return;
+    }
+
+    const h = area.offsetHeight;
+    const rect = wrapper.getBoundingClientRect();
+    const roomBelow = window.innerHeight - AREA_WINDOW_EDGE - rect.bottom - AREA_WINDOW_GAP_BELOW;
+    const roomAbove = rect.top - AREA_WINDOW_EDGE - AREA_WINDOW_GAP_ABOVE;
+    area.classList.toggle("is-above", roomBelow < h && roomAbove > roomBelow);
+}
+
 function applyFloatingPosition(panelArea: HTMLElement, posKey: "rankWindowPos" | "searchWindowPos" = "rankWindowPos"): void {
     if (!panelArea.classList.contains("is-floating")) return;
     const stored = loadSidebarState();
@@ -94,6 +117,7 @@ function applyFloatingPosition(panelArea: HTMLElement, posKey: "rankWindowPos" |
     const clamped = clampFloatingPos(raw.x, raw.y, panelArea);
     panelArea.style.left = `${clamped.x}px`;
     panelArea.style.top = `${clamped.y}px`;
+    if (posKey === "rankWindowPos") updateAreaWindowSide();
 }
 
 // ─── ドックしたパネルに隠れる分、一覧の下に余白を足す(layout.css の #moblist-container が --dock-h を使う) ───
@@ -228,6 +252,7 @@ function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey:
             const last = place();
             panelArea.classList.remove("is-dragging");
             saveState(posKey, { x: last.x, y: last.y });
+            if (posKey === "rankWindowPos") updateAreaWindowSide();
         };
 
         window.addEventListener("pointermove", onMove);
@@ -242,6 +267,7 @@ function bindFloatingWindow(panelArea: HTMLElement, header: HTMLElement, posKey:
         const clamped = clampFloatingPos(def.x, def.y, panelArea);
         panelArea.style.left = `${clamped.x}px`;
         panelArea.style.top = `${clamped.y}px`;
+        if (posKey === "rankWindowPos") updateAreaWindowSide();
     });
 
     let resizeRaf = 0;

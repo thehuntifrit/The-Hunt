@@ -598,6 +598,20 @@ export function updateProgressText(element: HTMLElement, mob: Mob, timeLabelObj:
     if (labelSpan.textContent !== displayText) labelSpan.textContent = displayText;
     const timedValue = isTimedMob ? "1" : "0";
     if (element.dataset.timed !== timedValue) element.dataset.timed = timedValue;
+    const timeCol = getEl(element, '.moblist-time-col', 'timeCol');
+    const repop = mob.repopInfo;
+    const tipText = (isTimedMob && repop?.nextConditionSpawnDate && repop.conditionWindowEnd)
+      ? `In ${formatMMDDHHmmss(repop.nextConditionSpawnDate)}\nOut ${formatMMDDHHmmss(repop.conditionWindowEnd)}`
+      : "";
+    if (timeCol) {
+      if (tipText) {
+        if (timeCol.dataset.tip !== tipText) timeCol.dataset.tip = tipText;
+        if (!timeCol.hasAttribute('data-tip-tap')) timeCol.setAttribute('data-tip-tap', '');
+      } else if (timeCol.dataset.tip !== undefined) {
+        delete timeCol.dataset.tip;
+        timeCol.removeAttribute('data-tip-tap');
+      }
+    }
   }
 
   if (percentEl) {

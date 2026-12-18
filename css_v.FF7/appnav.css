@@ -854,7 +854,8 @@
   font-size: 13px;
 }
 
-.appnav-panel.is-docked .appnav-area-carousel-wrapper {
+.appnav-panel.is-docked .appnav-area-carousel-wrapper,
+.appnav-area-carousel-wrapper.is-above {
   top: auto;
   bottom: calc(100% + 46px);
 }

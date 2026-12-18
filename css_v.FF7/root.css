@@ -70,12 +70,13 @@
   /* list row */
   --row-h: 40px;
   --row-stripe: 4px;
-  --row-btn-w: calc(var(--row-h) * 2 / 3);
+  --row-btn-w: 28px;
 
   /* row: cooldown / maintenance */
-  --c-row-cool: #131c2d;
-  --c-off-bg: #111111;
-  --c-off-surface: #1a1a1a;
+  --c-row-cool: #1c2c45;
+  --c-off-bg: #191919;
+  --c-off-surface: #1f1f1f;
+  --c-off-line: color-mix(in srgb, var(--c-off-hi) 35%, var(--c-off-bg));
   --c-off-hi: #919191;
   --c-off-mid: #787878;
   --c-off-lo: #606060;
@@ -108,13 +109,13 @@
   /* badge */
   --c-on-cyan: #04202a;
 
-  /* group band: green (cooldown) */
-  --c-band-cool-from: #236b43;
-  --c-band-cool-to: #17482e;
-  --c-band-cool-hi-from: #2a7c4f;
-  --c-band-cool-hi-to: #1d5638;
-  --c-band-cool-text: #f0fff5;
-  --c-band-cool-sub: #b7e4c7;
+  /* group band: blue (cooldown) */
+  --c-band-cool-from: color-mix(in srgb, var(--c-ring-blue) 68%, #000);
+  --c-band-cool-to: color-mix(in srgb, var(--c-ring-blue) 42%, #000);
+  --c-band-cool-hi-from: color-mix(in srgb, var(--c-ring-blue) 76%, #000);
+  --c-band-cool-hi-to: color-mix(in srgb, var(--c-ring-blue) 48%, #000);
+  --c-band-cool-text: #f2f8ff;
+  --c-band-cool-sub: #cfe0fb;
 
   /* group band: orange (over) */
   --c-band-over-from: color-mix(in srgb, var(--c-ring-orange) 80%, #000);
@@ -124,13 +125,13 @@
   --c-band-over-text: #fff8f0;
   --c-band-over-sub: #f6d5bb;
 
-  /* group band: blue (open) */
-  --c-band-open-from: color-mix(in srgb, var(--c-ring-blue) 68%, #000);
-  --c-band-open-to: color-mix(in srgb, var(--c-ring-blue) 42%, #000);
-  --c-band-open-hi-from: color-mix(in srgb, var(--c-ring-blue) 76%, #000);
-  --c-band-open-hi-to: color-mix(in srgb, var(--c-ring-blue) 48%, #000);
-  --c-band-open-text: #f2f8ff;
-  --c-band-open-sub: #cfe0fb;
+  /* group band: green (open) */
+  --c-band-open-from: #236b43;
+  --c-band-open-to: #17482e;
+  --c-band-open-hi-from: #2a7c4f;
+  --c-band-open-hi-to: #1d5638;
+  --c-band-open-text: #f0fff5;
+  --c-band-open-sub: #b7e4c7;
 
   /* group band: gray (maintenance) */
   --c-band-off-from: #4a5058;
@@ -186,7 +187,7 @@
   --c-frame-gray: #6b7890;
   --c-frame-inner: #8e94a8;
   --c-frame-bg: #0b1d3f;
-  --c-row-line: var(--c-surface);
+  --c-row-line: color-mix(in srgb, var(--c-frame-silver) 30%, var(--c-surface));
   --frame-radius: 8px;
   --frame-radius-sm: 4px;
 

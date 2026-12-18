@@ -503,13 +503,15 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
       const searchAnchor = baseSec - lookbackSec;
       const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
 
+      const previous = mob._spawnCache;
       const result = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
 
       if (result) {
+        const sameWindow = !!previous && result.start <= previous.end && result.end >= previous.start;
         mob._spawnCache = {
           appliedFactor,
           minRepop,
-          start: result.start,
+          start: sameWindow ? Math.min(previous!.start, result.start) : result.start,
           end: result.end
         };
       } else {
