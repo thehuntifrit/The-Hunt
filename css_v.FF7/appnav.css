@@ -101,7 +101,7 @@
   font-family: var(--font-ui);
   font-size: 10px;
   font-weight: 500;
-  color: var(--c-text-off);
+  color: var(--c-text-mid);
   text-shadow: var(--ff-text-shadow);
   transition: color 0.15s;
   line-height: 1;

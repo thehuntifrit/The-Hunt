@@ -640,8 +640,8 @@ body {
   max-width: min(240px, calc(100vw - 16px));
   padding: 8px 12px;
   font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 400;
   line-height: 1.4;
   color: var(--c-text-hi);
   text-shadow: var(--ff-text-shadow);
@@ -665,4 +665,32 @@ body {
   visibility: visible;
   opacity: 1;
   animation: win-fade 0.12s ease-out;
+}
+
+/* ツールチップ内の In / Out 行(左揃え | 中央揃え | 右揃え の3列) */
+.tip-rows {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tip-row-label {
+  justify-self: start;
+}
+
+.tip-row-sep {
+  justify-self: center;
+}
+
+.tip-row-time {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 秒(:00)だけ小さく */
+.tip-row-sec {
+  font-size: 12px;
 }

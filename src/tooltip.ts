@@ -15,6 +15,39 @@ const CURSOR_OFFSETS: Record<string, { x: number; y: number }> = {
 let curX = 14;
 let curY = 0;
 
+// "In 12/18 10:00:00" 形式の行(In / Out)だけ、3つの要素に分けて描画する
+const TIME_ROW = /^(In|Out) (\d{2}\/\d{2} \d{2}:\d{2}):(\d{2})$/;
+
+function renderTipContent(tip: HTMLElement, text: string): void {
+  const rows = text.split("\n").map((line) => line.match(TIME_ROW));
+  if (rows.length === 0 || !rows.every(Boolean)) {
+    tip.textContent = text;
+    return;
+  }
+  const grid = document.createElement("div");
+  grid.className = "tip-rows";
+  rows.forEach((m) => {
+    const label = document.createElement("span");
+    label.className = "tip-row-label";
+    label.textContent = m![1];
+
+    const sep = document.createElement("span");
+    sep.className = "tip-row-sep";
+    sep.textContent = ":";
+
+    const time = document.createElement("span");
+    time.className = "tip-row-time";
+    time.append(m![2]);
+    const sec = document.createElement("span");
+    sec.className = "tip-row-sec";
+    sec.textContent = `:${m![3]}`;
+    time.appendChild(sec);
+
+    grid.append(label, sep, time);
+  });
+  tip.replaceChildren(grid);
+}
+
 const isTouchLike = (e: Event): boolean =>
   (e as PointerEvent).pointerType === "touch" || window.matchMedia("(hover: none)").matches;
 
@@ -58,7 +91,7 @@ function showTip(el: HTMLElement): void {
   const tip = getTip();
   const off = follow ? (CURSOR_OFFSETS[getComputedStyle(el).cursor] ?? CURSOR_OFFSETS.default) : CURSOR_OFFSETS.default;
   curX = off.x; curY = off.y;
-  tip.textContent = text;
+  renderTipContent(tip, text);
   tip.classList.add("is-open");
   place();
   owner = el;
