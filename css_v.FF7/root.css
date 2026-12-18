@@ -94,9 +94,9 @@
 
   /* typography */
   --font-ui: 'Inter', sans-serif;
-  --font-mono: 'Barlow Semi Condensed', 'Roboto Condensed', sans-serif;
+  --font-mono: 'Barlow Semi Condensed', sans-serif;
   --font-display: "Cinzel", var(--font-ui);
-  --font-pixel: 'Silkscreen', 'DotGothic16', var(--font-ui);
+  --font-pixel: 'Silkscreen', var(--font-ui);
 
   /* motion */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

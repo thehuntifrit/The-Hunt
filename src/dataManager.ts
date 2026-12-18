@@ -204,7 +204,7 @@ const state: AppState = {
     })(),
     openMobCardNo: null,
     notificationEnabled: localStorage.getItem("huntNotificationEnabled") === "true",
-    notificationVolume: parseInt(localStorage.getItem("huntNotificationVolume") ?? "80", 10),
+    notificationVolume: parseInt(localStorage.getItem("huntNotificationVolume") ?? "40", 10),
     pendingStatusMap: null,
     pendingMaintenanceData: null,
     pendingLocationsMap: null,

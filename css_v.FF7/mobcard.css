@@ -390,14 +390,21 @@
   display: flex;
   align-items: center;
   height: 24px;
-  padding: 0 12px 0 0;
+  padding: 0 10px 0 0;
   flex-shrink: 0;
   line-height: 1;
 }
 
-.mobcard-memo-separator {
-  display: none;
+/* memo と本文の間の薄い罫線 */
+.mobcard-memo-prefix-area::after {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin-left: 10px;
+  background: var(--c-row-line);
 }
+
 
 .mobcard-memo-prefix-text {
   font-size: 14px;
@@ -410,6 +417,8 @@
 }
 
 .mobcard-memo-input {
+  position: relative;
+  top: 1px;
   flex: 1 1 auto;
   background-color: transparent;
   border: none;
