@@ -463,20 +463,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: -1px;
+  gap: 0px;
   overflow: hidden;
   width: 100%;
   line-height: 1;
   position: relative;
   top: 2px;
-}
-
-/* 時限モブは、エリア名の行の右端(リングの手前)に⏰を出す。メモの📝は、その左隣 */
-.moblist-item[data-timed="1"] .moblist-area-row::after {
-  content: "\23F0";
-  flex: none;
-  font-size: 12px;
-  line-height: 1;
 }
 
 .moblist-area {
