@@ -736,7 +736,6 @@ export function updateMobCount(card: HTMLElement, mob: Mob): void {
   const el = cloneTemplate('spawn-count-template');
   if (el) {
     el.classList.add(countInfo.type === 'single' ? 'is-single' : 'is-multiple');
-    el.title = countInfo.type === 'single' ? `${countInfo.value}番` : `残り${countInfo.value}か所`;
 
     const numEl = el.querySelector('.count-num') as HTMLElement | null;
     if (numEl) numEl.textContent = String(countInfo.value);
