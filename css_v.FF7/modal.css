@@ -192,6 +192,7 @@
   box-shadow: none;
   -moz-appearance: textfield;
   appearance: textfield;
+  ime-mode: disabled;
 }
 
 .report-pc-time .report-pc-num.is-year {

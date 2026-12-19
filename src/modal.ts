@@ -45,14 +45,46 @@ function initPcTimeFields(): void {
     if (fields.length !== 5) return;
     const maxLen = [4, 2, 2, 2, 2];
 
+    // 半角の数字以外をすべて消し、桁数を切り詰める(最後の保険)
+    const sanitize = (el: HTMLInputElement, i: number): boolean => {
+        const clean = el.value.replace(/[^0-9]/g, "").slice(0, maxLen[i]);
+        if (el.value === clean) return false;
+        el.value = clean;
+        return true;
+    };
+
     fields.forEach((el, i) => {
         el.addEventListener("focus", () => el.select());
-        el.addEventListener("input", () => {
+
+        el.addEventListener("keydown", (e: KeyboardEvent) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.isComposing || e.key === "Process") {
+                e.preventDefault();
+                return;
+            }
+            if (e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        el.addEventListener("beforeinput", (e: InputEvent) => {
+            if (e.inputType.startsWith("insert") && e.data && /[^0-9]/.test(e.data)) {
+                e.preventDefault();
+            }
+        });
+
+        const onChange = () => {
+            sanitize(el, i);
             syncPcFields();
             if (el.value.length >= maxLen[i] && i < fields.length - 1) {
                 fields[i + 1].focus();
             }
+        };
+        el.addEventListener("input", (e) => {
+            if ((e as InputEvent).isComposing) return;
+            onChange();
         });
+        el.addEventListener("compositionend", onChange);
     });
 
     // PCの数字欄が空や不正なら、ここで止める(隠れた欄の必須チェックでは、何も表示されないため)

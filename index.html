@@ -209,20 +209,20 @@
                             class="modal-input-field report-datetime-input" lang="en" inputmode="numeric"
                             autocomplete="off">
                         <div id="report-pc-time" class="report-pc-time hidden">
-                            <input type="number" id="report-pc-year" class="modal-input-field report-pc-num is-year"
-                                min="2000" max="2099" inputmode="numeric" autocomplete="off" aria-label="年">
+                            <input type="text" id="report-pc-year" class="modal-input-field report-pc-num is-year"
+                                maxlength="4" pattern="[0-9]*" inputmode="numeric" autocomplete="off" aria-label="年">
                             <span class="report-pc-sep">/</span>
-                            <input type="number" id="report-pc-month" class="modal-input-field report-pc-num" min="1"
-                                max="12" inputmode="numeric" autocomplete="off" aria-label="月">
+                            <input type="text" id="report-pc-month" class="modal-input-field report-pc-num"
+                                maxlength="2" pattern="[0-9]*" inputmode="numeric" autocomplete="off" aria-label="月">
                             <span class="report-pc-sep">/</span>
-                            <input type="number" id="report-pc-day" class="modal-input-field report-pc-num" min="1"
-                                max="31" inputmode="numeric" autocomplete="off" aria-label="日">
+                            <input type="text" id="report-pc-day" class="modal-input-field report-pc-num" maxlength="2"
+                                pattern="[0-9]*" inputmode="numeric" autocomplete="off" aria-label="日">
                             <span class="report-pc-gap"></span>
-                            <input type="number" id="report-pc-hour" class="modal-input-field report-pc-num" min="0"
-                                max="23" inputmode="numeric" autocomplete="off" aria-label="時">
+                            <input type="text" id="report-pc-hour" class="modal-input-field report-pc-num" maxlength="2"
+                                pattern="[0-9]*" inputmode="numeric" autocomplete="off" aria-label="時">
                             <span class="report-pc-sep">:</span>
-                            <input type="number" id="report-pc-minute" class="modal-input-field report-pc-num" min="0"
-                                max="59" inputmode="numeric" autocomplete="off" aria-label="分">
+                            <input type="text" id="report-pc-minute" class="modal-input-field report-pc-num"
+                                maxlength="2" pattern="[0-9]*" inputmode="numeric" autocomplete="off" aria-label="分">
                         </div>
                     </div>
 
