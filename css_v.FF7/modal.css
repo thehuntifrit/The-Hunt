@@ -148,27 +148,66 @@
   background: var(--c-inset-bg-deep);
 }
 
-/* PC用の時刻入力(年/月/日 時:分) */
+/* PC用の時刻入力(年/月/日 | 時:分)。1つの枠にまとめる */
 .report-pc-time {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
+  height: 42px;
+  padding: 0 8px;
+  background: var(--c-inset-bg-deep);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--shadow-inset);
+  transition: border-color 0.2s;
 }
 
-.report-pc-time .report-pc-num {
-  width: 44px;
-  height: 42px;
-  padding: 0 4px;
+.report-pc-time:focus-within {
+  border-color: var(--c-cyan);
+}
+
+/* 数字の欄: 枠と背景をなくして、枠の中の文字にする */
+.report-pc-time .report-pc-num,
+.report-pc-time .report-pc-num:focus {
+  width: 34px;
+  height: 32px;
+  padding: 0;
   text-align: center;
   font-family: var(--font-mono);
   font-size: 17px;
-  background: var(--c-inset-bg-deep);
+  font-weight: 500;
+  color: var(--c-text-mid);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: none;
   -moz-appearance: textfield;
   appearance: textfield;
 }
 
 .report-pc-time .report-pc-num.is-year {
-  width: 60px;
+  width: 50px;
+}
+
+/* 時刻(時・分)は、大きく金色で */
+#report-pc-hour,
+#report-pc-minute {
+  width: 40px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--c-gold);
+  text-shadow: var(--ff-text-shadow);
+}
+
+/* 選んでいる欄 */
+.report-pc-time .report-pc-num:focus {
+  background: rgba(var(--rgb-glow), 0.2);
+}
+
+.report-pc-num::selection {
+  color: #fff;
+  background: rgba(var(--rgb-glow), 0.55);
 }
 
 .report-pc-num::-webkit-outer-spin-button,
@@ -179,10 +218,23 @@
 
 .report-pc-sep {
   color: var(--c-text-lo);
+  font-family: var(--font-mono);
+  font-size: 17px;
 }
 
+/* 時刻の「:」は、時刻と同じ金色で、少し暗く */
+#report-pc-hour+.report-pc-sep {
+  color: var(--c-gold);
+  opacity: 0.7;
+  font-size: 22px;
+}
+
+/* 日付と時刻の間の縦線 */
 .report-pc-gap {
-  width: 10px;
+  width: 1px;
+  height: 22px;
+  margin: 0 10px;
+  background: var(--c-border);
 }
 
 .report-force-row {
