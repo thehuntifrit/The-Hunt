@@ -4,6 +4,66 @@ import { now as serverNow } from "./servertime";
 import { renderNameWithInstance } from "./mobCard";
 import { appNotifyChannel } from "./signals";
 
+// ─── PC用の時刻入力(年/月/日 時:分 の数字欄。スマホは今までのカレンダー) ───
+const PC_INPUT = window.matchMedia("(hover: hover) and (pointer: fine)");
+const PC_FIELD_IDS = ["report-pc-year", "report-pc-month", "report-pc-day", "report-pc-hour", "report-pc-minute"];
+
+function getPcFields(): HTMLInputElement[] {
+    return PC_FIELD_IDS
+        .map(id => document.getElementById(id) as HTMLInputElement | null)
+        .filter((el): el is HTMLInputElement => !!el);
+}
+
+function isPcFieldsShown(): boolean {
+    const group = document.getElementById("report-pc-time");
+    return !!group && !group.classList.contains("hidden");
+}
+
+function fillPcFields(iso: string): void {
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+    const fields = getPcFields();
+    if (!m || fields.length !== 5) return;
+    fields.forEach((el, i) => { el.value = m[i + 1]; });
+}
+
+// 5つの数字欄の中身を、送信用の datetime-local に書き込む(正しくなければ空にする)
+function syncPcFields(): void {
+    const input = DOM.modalTimeInput;
+    const fields = getPcFields();
+    if (!input || fields.length !== 5) return;
+    const [y, mo, d, h, mi] = fields.map(el => parseInt(el.value, 10));
+    const date = new Date(y, mo - 1, d, h, mi);
+    const valid = [y, mo, d, h, mi].every(n => Number.isInteger(n))
+        && y >= 2000 && mo >= 1 && mo <= 12 && h >= 0 && h <= 23 && mi >= 0 && mi <= 59
+        && date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d;
+    const p = (n: number, w = 2) => String(n).padStart(w, "0");
+    input.value = valid ? `${p(y, 4)}-${p(mo)}-${p(d)}T${p(h)}:${p(mi)}` : "";
+}
+
+function initPcTimeFields(): void {
+    const fields = getPcFields();
+    if (fields.length !== 5) return;
+    const maxLen = [4, 2, 2, 2, 2];
+
+    fields.forEach((el, i) => {
+        el.addEventListener("focus", () => el.select());
+        el.addEventListener("input", () => {
+            syncPcFields();
+            if (el.value.length >= maxLen[i] && i < fields.length - 1) {
+                fields[i + 1].focus();
+            }
+        });
+    });
+
+    // PCの数字欄が空や不正なら、ここで止める(隠れた欄の必須チェックでは、何も表示されないため)
+    DOM.reportForm?.addEventListener("submit", (e) => {
+        if (!isPcFieldsShown() || DOM.modalTimeInput?.value) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (DOM.modalStatus) DOM.modalStatus.textContent = "日時を正しく入力してください。";
+    });
+}
+
 export function openReportModal(mobNo: number): void {
     const mob = getState().mobsMap.get(String(mobNo));
     if (!mob) return;
@@ -13,6 +73,8 @@ export function openReportModal(mobNo: number): void {
         .toISOString()
         .slice(0, 16);
 
+    const pc = PC_INPUT.matches && !!document.getElementById("report-pc-time");
+
     if (DOM.reportForm) {
         DOM.reportForm.dataset.mobNo = String(mobNo);
     }
@@ -21,12 +83,18 @@ export function openReportModal(mobNo: number): void {
     }
     if (DOM.modalTimeInput) {
         DOM.modalTimeInput.value = localIso;
+        DOM.modalTimeInput.required = !pc;
+        DOM.modalTimeInput.classList.toggle("hidden", pc);
     }
+    document.getElementById("report-pc-time")?.classList.toggle("hidden", !pc);
+    if (pc) fillPcFields(localIso);
 
     DOM.reportModal?.classList.remove("hidden");
 
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        DOM.modalTimeInput?.focus({ preventScroll: true });
+    if (pc) {
+        requestAnimationFrame(() => {
+            (document.getElementById("report-pc-hour") as HTMLInputElement | null)?.focus({ preventScroll: true });
+        });
     }
 }
 
@@ -35,6 +103,7 @@ export function closeReportModal(): void {
     if (DOM.modalTimeInput) {
         DOM.modalTimeInput.value = "";
     }
+    getPcFields().forEach(el => { el.value = ""; });
     if (DOM.modalStatus) {
         DOM.modalStatus.textContent = "";
     }
@@ -80,6 +149,8 @@ function closeAuthModal(): void {
 // ─── モーダル初期化 ───
 
 export function initModal(): void {
+    initPcTimeFields();
+
     document.querySelectorAll<HTMLElement>(".modal-content-base").forEach(win => {
         if (win.querySelector(".ff-corner")) return;
         ["tl", "tr", "bl", "br"].forEach(pos => {

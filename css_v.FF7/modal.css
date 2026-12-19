@@ -148,6 +148,43 @@
   background: var(--c-inset-bg-deep);
 }
 
+/* PC用の時刻入力(年/月/日 時:分) */
+.report-pc-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.report-pc-time .report-pc-num {
+  width: 44px;
+  height: 42px;
+  padding: 0 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  background: var(--c-inset-bg-deep);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.report-pc-time .report-pc-num.is-year {
+  width: 60px;
+}
+
+.report-pc-num::-webkit-outer-spin-button,
+.report-pc-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.report-pc-sep {
+  color: var(--c-text-lo);
+}
+
+.report-pc-gap {
+  width: 10px;
+}
+
 .report-force-row {
   display: flex;
   align-items: center;
