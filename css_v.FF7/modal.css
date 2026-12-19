@@ -237,7 +237,7 @@
 /* 時刻の「:」は、数字の真ん中に見えるよう、少し上げる */
 #report-pc-hour+.report-pc-sep {
   position: relative;
-  top: -2px;
+  top: -4px;
 }
 
 /* 日付と時刻の間の縦線 */
