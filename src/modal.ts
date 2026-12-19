@@ -24,6 +24,10 @@ export function openReportModal(mobNo: number): void {
     }
 
     DOM.reportModal?.classList.remove("hidden");
+
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        DOM.modalTimeInput?.focus({ preventScroll: true });
+    }
 }
 
 export function closeReportModal(): void {
