@@ -21,5 +21,11 @@ __pycache__/
 # Server
 server/
 
+# Build output
+dist/
+
 # Archived unused files
 OLD/
+
+# Local agent rules
+AGENTS.md
