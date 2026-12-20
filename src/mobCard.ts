@@ -150,6 +150,7 @@ export function initGlobalMagnifier(): void {
     activeMapImg = null;
     activeMapContainer = null;
     activeMapContainerRect = null;
+    magnifierRect = null;
     wrapper.innerHTML = '';
     window.removeEventListener('mousemove', onMagnifierMouseMove);
   };
@@ -246,7 +247,7 @@ function shouldDisplayMemo(mob: Mob): boolean {
   return !!(hasMemo && (isMemoNewer || !mob.last_kill_time));
 }
 
-export interface TimeLabelResult {
+interface TimeLabelResult {
   label: string;
   labelStatus?: string;
   isTimedMob: boolean;
@@ -357,14 +358,14 @@ function updateTimerRichHTML(el: HTMLElement, dhm: DHMParts | null) {
 }
 
 // ─── スポーンポイント ───────────────────────────────────
-export interface SpawnCountInfoResult {
+interface SpawnCountInfoResult {
   countInfo: { type: string; value: number; unit: string } | null;
   remainingCount: number;
   spawnCullStatus: Record<string, CullStatus>;
   validSpawnPoints: SpawnPoint[];
 }
 
-function getSpawnCountInfo(mob: Mob): SpawnCountInfoResult {
+export function getSpawnCountInfo(mob: Mob): SpawnCountInfoResult {
   const stateVal = getState();
   const instance = mob.No % 10;
   const key = `${mob.area}_${instance}`;
@@ -718,11 +719,11 @@ export function updateMemoIcon(card: HTMLElement, mob: Mob): void {
   }
 }
 
-export function updateMobCount(card: HTMLElement, mob: Mob): void {
+export function updateMobCount(card: HTMLElement, mob: Mob, precomputed?: SpawnCountInfoResult): void {
   const countContainer = getEl(card, '.moblist-count', 'mobCount');
   if (!countContainer) return;
 
-  const { countInfo } = getSpawnCountInfo(mob);
+  const { countInfo } = precomputed || getSpawnCountInfo(mob);
   if (!countInfo || mob.rank === 'F') {
     if (countContainer.firstChild) countContainer.innerHTML = "";
     (countContainer as any)._lastCacheKey = "";
@@ -768,7 +769,7 @@ export function adjustMemoHeight(el: HTMLElement | null): void {
   else textArea.style.removeProperty('--memo-h');
 }
 
-export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
+export function updateMapOverlay(card: HTMLElement, mob: Mob, precomputed?: SpawnCountInfoResult): void {
   const isDetail = card.classList.contains('mobcard-card');
   const mapContainer = getEl(card, '.map-container', 'mapContainer');
   if (!mapContainer) return;
@@ -832,7 +833,7 @@ export function updateMapOverlay(card: HTMLElement, mob: Mob): void {
   if (mapContainer.classList.contains('hidden')) return;
 
   if (mob.mapImage && mob.locations) {
-    const { spawnCullStatus, validSpawnPoints } = getSpawnCountInfo(mob);
+    const { spawnCullStatus, validSpawnPoints } = precomputed || getSpawnCountInfo(mob);
     const isOneLeft = (validSpawnPoints?.length || 0) === 1;
 
     const timeEl = getEl(card, '.map-update-time', 'mapUpdateTime');

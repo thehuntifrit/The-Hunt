@@ -1,5 +1,5 @@
 /** モブ番号: 5桁数値 (E AA S I = 拡張1桁 + エリア2桁 + 枠1桁 + インスタンス1桁) */
-export type MobNo = number;
+type MobNo = number;
 
 /**
  * モブ番号からランクを判定 (5桁: E AA S I の 4桁目 S を参照)
@@ -12,9 +12,9 @@ export function getRankFromNo(no: number): "S" | "A" | "F" {
   return "F";
 }
 
-export type MobRank = "S" | "A" | "F" | "B1" | "B2";
+type MobRank = "S" | "A" | "F" | "B1" | "B2";
 
-export type RepopStatus =
+type RepopStatus =
   | "Maintenance"
   | "MaxOver"
   | "ConditionActive"
@@ -41,20 +41,20 @@ export interface TimeRange {
   end: number;
 }
 
-export interface ConditionNight {
+interface ConditionNight {
   timeRange: TimeRange;
 }
 
-export interface MobConditions {
+interface MobConditions {
   firstNight?: ConditionNight;
   otherNights?: ConditionNight;
 }
 
-export interface WeatherDuration {
+interface WeatherDuration {
   minutes: number;
 }
 
-export interface SpawnCache {
+interface SpawnCache {
   appliedFactor: number;
   minRepop: number;
   start: number;

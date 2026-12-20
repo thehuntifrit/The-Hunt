@@ -1,6 +1,6 @@
 import { getState, loadBaseMobData, startRealtime, setOpenMobCardNo, setUserId, setLodestoneId, setCharacterName, setVerified, setAuthChecked, CONFIG, DOM, handleAppError, recalcIfStale, ensureAllMobsCalculated } from "./dataManager";
 import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorzeaTime, getEorzeaMoonInfo, EORZEA_MINUTE_MS, getRemainingSec } from "./cal";
-import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel } from "./mobCard";
+import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel, getSpawnCountInfo } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
@@ -18,7 +18,8 @@ import {
   mobUpdatedChannel,
   mobsBatchUpdatedChannel,
   mobsTickChannel,
-  appNotifyChannel
+  appNotifyChannel,
+  realtimeStatusChannel
 } from "./signals";
 import { openUserManual } from "./readme";
 
@@ -45,7 +46,6 @@ let needsCatchUp = false;
 // ─── 起動時の接続(認証・基礎データ)とローディング表示 ─────────────
 const CONNECTION_NOTICE_TEXT = "情報の取得に時間がかかっています。再接続しています";
 let connectionMonitorTimer: number | null = null;
-let syncStatusTimer: number | null = null;
 let connectionNoticeEl: HTMLElement | null = null;
 
 function waitOrOnline(ms: number): Promise<void> {
@@ -238,7 +238,7 @@ function startConnectionMonitor(): void {
   window.addEventListener("offline", updateSyncStatus);
 
   // Firestoreの購読状態が更新されたときに同期表示を更新
-  window.addEventListener("thehunt:realtime-status-change", updateSyncStatus);
+  realtimeStatusChannel.on(updateSyncStatus);
 
   // 別タブから戻ったときにも現在の状態を確認
   document.addEventListener("visibilitychange", () => {
@@ -868,20 +868,11 @@ function updateCardFull(card: HTMLElement, mob: Mob): void {
 
   const info = mob.repopInfo || {} as RepopInfo;
 
-  let cullHash = "";
-  if (mob.spawn_cull_status) {
-    for (const key in mob.spawn_cull_status) {
-      const s = mob.spawn_cull_status[key];
-      const c = (s.culled_at as any)?.seconds || 0;
-      const u = (s.uncull_at as any)?.seconds || 0;
-      const r = (s as any).reporter_id || "";
-      cullHash += `${key}:${c},${u},${r};`;
-    }
-  }
-
   const memoHash = `${mob.memo_updated_at || 0}:${mob.memo_text || ""}`;
   const pctInt = Math.floor(info.elapsedPercent || 0);
-  const stateHash = `${info.status}|${info.timeRemaining}|${pctInt}|${info.isInConditionWindow}|${cullHash}|${memoHash}|${getState().lodestoneId || ""}`;
+  const s = getState();
+  const baseKill = s.sMobMap.get(`${mob.area}_${mob.No % 10}`)?.last_kill_time ?? mob.last_kill_time ?? 0;
+  const stateHash = `${info.status}|${info.timeRemaining}|${pctInt}|${info.isInConditionWindow}|${locationsSignal.get()}|${baseKill}|${memoHash}|${s.lodestoneId || ""}`;
 
   if ((card as any)._lastStateHash === stateHash) return;
   (card as any)._lastStateHash = stateHash;
@@ -891,10 +882,11 @@ function updateCardFull(card: HTMLElement, mob: Mob): void {
 
   if (isDetail) {
     const timeLabelObj = computeTimeLabel(mob);
+    const spawnInfo = getSpawnCountInfo(mob);
     updateProgressText(card, mob, timeLabelObj);
     updateProgressBar(card, mob, timeLabelObj);
-    updateMobCount(card, mob);
-    updateMapOverlay(card, mob);
+    updateMobCount(card, mob, spawnInfo);
+    updateMapOverlay(card, mob, spawnInfo);
     updateExpandablePanel(card, mob);
     updateMemoIcon(card, mob);
   } else if (isListItem) {
@@ -1019,7 +1011,7 @@ function isDomOrderCurrent(list: HTMLElement, groups: Record<string, Mob[]>): bo
   return i === children.length;
 }
 
-export const syncDomOrder = function (): void {
+const syncDomOrder = function (): void {
   if (!DOM.pcLeftList) return;
   const list = DOM.pcLeftList;
 
@@ -1437,6 +1429,20 @@ const updateProgressBarsOptimized = function (force = false): void {
 
     checkAndNotify(mob);
   });
+
+  if (state.notificationEnabled) {
+    const filteredSet = new Set(filtered);
+    state.mobs.forEach(mob => {
+      if (filteredSet.has(mob)) return;
+      const info = mob.repopInfo;
+      if (!info || info.status === "Maintenance") return;
+      if (!info.nextConditionSpawnDate || !info.conditionWindowEnd) return;
+      if (isTierB || (info.nextBoundarySec && info.nextBoundarySec - nowSec <= URGENT_WINDOW_SEC)) {
+        updateMobState(mob, nowSec, state);
+      }
+      checkAndNotify(mob);
+    });
+  }
 
   lastTierCTime = now;
   if (isTierB) lastTierBTime = now;

@@ -1,13 +1,13 @@
 import { Mob } from "./types/mob";
 
-export interface Signal<T> {
+interface Signal<T> {
   get(): T;
   set(next: T): void;
   notify(): void;
   subscribe(fn: (value: T) => void): () => void;
 }
 
-export interface Channel<T = void> {
+interface Channel<T = void> {
   emit(payload: T): void;
   on(fn: (payload: T) => void): () => void;
 }
@@ -68,3 +68,4 @@ export const appNotifyChannel = createChannel<{
   message: string;
   type?: "error" | "success" | "info";
 }>();
+export const realtimeStatusChannel = createChannel<void>();

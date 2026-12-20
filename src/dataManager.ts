@@ -14,7 +14,8 @@ import {
     mobUpdatedChannel,
     mobsBatchUpdatedChannel,
     mobsTickChannel,
-    appNotifyChannel
+    appNotifyChannel,
+    realtimeStatusChannel
 } from "./signals";
 
 // ─── 定数・設定 ─────────────────────────────────────────
@@ -672,6 +673,7 @@ function applyPendingRealtimeData(): void {
             m.spawn_cull_status = dyn || {};
         });
         state.pendingLocationsMap = null;
+        locationsSignal.set(locationsSignal.get() + 1);
     }
 
     if (state.pendingMemoData) {
@@ -720,7 +722,7 @@ function locationSignature(dyn: any): string {
 }
 
 function notifyRealtimeStatusChange(): void {
-    window.dispatchEvent(new Event("thehunt:realtime-status-change"));
+    realtimeStatusChannel.emit();
 }
 
 // ─── リアルタイム ───────────────────────────────────────

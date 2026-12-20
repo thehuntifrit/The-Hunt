@@ -582,7 +582,6 @@
   color: var(--c-gold) !important;
 }
 
-.condition-section .condition-text,
 .condition-text {
   font-size: 13px;
   color: var(--c-text-sel);

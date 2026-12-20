@@ -209,9 +209,7 @@
     inset 0 0 0 2px var(--c-frame-silver),
     inset 0 0 0 3px var(--c-frame-inner);
   --ff-frame-end: inset 0 0 0 5px var(--c-frame-dark);
-  --ff-frame-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
   --ff-text-shadow: 1px 1px 0 #000;
-  --ff-box-border: 1px solid var(--c-frame-silver);
   --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
   --ff-rule-double: linear-gradient(var(--c-frame-dark) 0 1px,
       var(--c-frame-silver) 1px 2px,
@@ -338,10 +336,6 @@ textarea {
 
 .u-text-red-400 {
   color: var(--c-offline-text);
-}
-
-.mt-10 {
-  margin-top: 40px;
 }
 
 .mt-20 {

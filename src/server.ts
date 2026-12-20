@@ -223,7 +223,7 @@ function ensureAuth(): { lodestoneId: string; userId: string; mobs: Mob[] } | nu
     return { lodestoneId, userId, mobs };
 }
 
-export interface ReportResult {
+interface ReportResult {
     success: boolean;
     error?: string;
     code?: string;
@@ -369,8 +369,6 @@ export const toggleCrushStatus = async (mobNo: number, area: string, locationId:
         return { success: false };
     }
 };
-
-const VERIFICATION_PROXY_URL = WORKER_BASE_URL;
 
 async function workerFetch(path: string, init: RequestInit = {}): Promise<Response> {
     let user = auth.currentUser;

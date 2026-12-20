@@ -28,39 +28,43 @@ The-Hunt/
 ├── package.json                 # 依存関係・npm scripts (dev / build / preview / check)
 ├── tsconfig.json                # TypeScript コンパイラ設定
 ├── vite.config.js               # Vite 設定 (root: './', outDir: 'dist', port: 3000)
+├── start-dev.bat                # ローカル開発サーバー起動用バッチ (Windows)
+├── .hintrc                      # Webhint CSS 互換警告の除外設定
 ├── SPECIFICATION.md             # 本仕様書
 ├── README.md                    # リポジトリ概要
 ├── docs/
 │   └── USER_GUIDE.md            # アプリ内「説明 (USER GUIDE)」モーダル用マニュアル
-├── css/
-│   ├── root.css                 # カラー・レイアウト・z-index 等の CSS 変数、汎用ユーティリティ
+├── css_v.FF7/                   # 現行スタイルシート（FF7風 UI テーマ）
+│   ├── root.css                 # カラー・FF7枠・アイコン参照等の CSS 変数、汎用ユーティリティ
+│   ├── silkscreen.css           # Silkscreen フォント (@font-face / Base64 woff2 埋め込み)
 │   ├── layout.css               # 全体レイアウト・モバイルトップバー・リスト/詳細ペイン配置
-│   ├── loading.css              # ローディングオーバーレイ・接続通知バナー
-│   ├── appnav.css               # 下部ナビゲーションバー・フローティング/ドックパネル・音量ポップアップ
+│   ├── loading.css              # マテリア表示ローディングウィンドウ・接続通知バナー
+│   ├── appnav.css               # 下部ナビゲーションバー・メニュードロワー・フローティング/ドックパネル・音量ポップアップ
 │   ├── moblist.css              # モブ一覧・グループ帯・進捗リング・FLiP/残像アニメーション
 │   ├── mobcard.css              # モブ詳細カード・マップ・スポーンポイント・拡大鏡・メモ欄
 │   ├── manual.css               # ユーザーガイドモーダル・Markdown スタイル
-│   └── modal.css                # 討伐報告モーダル・Lodestone 認証モーダル
+│   └── modal.css                # 討伐報告モーダル（PC 数字欄含む）・Lodestone 認証モーダル
 ├── src/
 │   ├── app.ts                   # アプリ初期化、UIイベント委譲、描画ループ、スクロール/最適化制御
 │   ├── cal.ts                   # リポップ計算、メンテ補正、ET/月齢/天候シード計算
 │   ├── dataManager.ts           # アプリ状態管理、JSON読込、Firestore購読統合、タイマー管理、座標消去判定
 │   ├── mobCard.ts               # モブリスト行・詳細カードDOM生成/差分更新、拡大鏡、マッププリロード
 │   ├── mobSorter.ts             # グループ分類、ソート比較関数、フィルタ/ソートキャッシュ、変更検知
-│   ├── modal.ts                 # 討伐報告モーダル・Lodestone認証モーダルの制御と入力サニタイズ
+│   ├── modal.ts                 # 討伐報告モーダル（PC 数字入力制御含む）・Lodestone認証モーダルの制御
 │   ├── readme.ts                # USER GUIDE モーダル制御
 │   ├── server.ts                # Firebase初期化、Auth/AppCheck、Firestore購読・書き込み、Worker通信
 │   ├── servertime.ts            # Cloudflare Worker `/time` を用いたサーバー時刻同期 (RTT補正)
-│   ├── sidebar.ts               # ナビパネル制御、ランク/エリア/検索フィルタ、通知音/システム通知、エラーログ
+│   ├── sidebar.ts               # ナビパネル・ドック余白・エリア窓上下切替・検索/フィルタ・通知・エラーログ
 │   ├── signals.ts               # 外部依存ゼロの軽量 Signal / Channel リアクティブ通知基盤
+│   ├── tooltip.ts               # 統一ツールチップ制御（ホバー追従 / タップ切替 / In-Out 時刻整形）
 │   └── types/
 │       ├── mob.ts               # Mob / RepopInfo / SpawnPoint / CullStatus 等の型定義とランク判定
 │       ├── state.ts             # AppState / FilterState 型定義
 │       └── vite-env.d.ts        # `*?raw` モジュール型宣言
 ├── public/
 │   ├── sw.js                    # Service Worker
-│   ├── icon/The_Hunt.png        # アプリアイコン・通知アイコン
-│   ├── sound/                   # リンクシェル通知音 MP3
+│   ├── icon/                    # The_Hunt.png、FF7風 SVG (ff7_cursor / ff7_materia_*.svg)
+│   ├── sound/                   # リンクシェル通知音 MP3 (01 FFXIV_Linkshell_Transmission.mp3)
 │   ├── js/lib/                  # marked.min.js, purify.min.js
 │   ├── maps/                    # エリアマップ画像 (.webp)
 │   └── json/                    # 静的マスタJSON群
@@ -70,12 +74,14 @@ The-Hunt/
 ├── scripts/
 │   ├── fetch-faloop.js          # Playwright による Faloop API レスポンス取得
 │   ├── extract-ifrit.js         # Gaia レスポンスから Ifrit S/F ランク討伐データ抽出
-│   ├── sync-firestore.js        # ifrit-kills.json と Firestore (s_latest / f_latest) の差分同期
-│   └── faloop.py                # Faloop Socket.IO WebSocket リスナー（補助スクリプト）
-└── .github/workflows/
-    ├── deploy.yml               # GitHub Pages ビルド＆デプロイ
-    └── fal-fetch.yml            # 定期 Faloop 取得＆Firestore 同期ワークフロー
+│   └── sync-firestore.js        # ifrit-kills.json と Firestore (s_latest / f_latest) の差分同期
+├── .github/workflows/
+│   ├── deploy.yml               # GitHub Pages ビルド＆デプロイ
+│   └── fal-fetch.yml            # 定期 Faloop 取得＆Firestore 同期ワークフロー
+└── OLD/                         # 未使用・旧版の退避先（旧 css/、scratch_list_mobs.py、faloop.py 等）
 ```
+
+> **備考**: 旧 CSS フォルダ (`css/`)、一度きり使用のスクリプト (`scratch_list_mobs.py`, `scripts/faloop.py`)、未参照音声 (`public/sound/13 FFXIV_Change_Hotbar.mp3`)、未編集テンプレート (`SECURITY.md`)、未追跡ミラーリポジトリ (`test.git/`) は `OLD/` 配下へ退避済みです（`.gitignore` 対象）。未使用の依存関係だった `@bruceblay/materia-ui` も削除済みです。
 
 ---
 
@@ -101,12 +107,12 @@ The-Hunt/
 | ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mob_data.json`           | 全モブのマスタ定義                   | `{ "mobs": { "<mobNo>": { r, n, a, min, max, cond?, moonPhase?, timeRange?, timeRanges?, weatherSeedRange?, weatherSeedRanges?, weatherDuration?, conditions? } } }` |
 | `mob_locations.json`      | エリア別マップ画像と出現座標         | `{ "<エリア名>": { "mapImage": "<ファイル名>.webp", "locations": [{ "id", "x", "y", "mob_ranks": string[] }] } }`                                                    |
-| `mob_aliases.json`        | モブ名検索用の略称・別名辞書         | `{ "<モブ名>": ["略称1", ... ] }` (`_` 始まりキーはコメント扱いとして除外)                                                                                           |
+| `mob_aliases.json`        | モブ名検索用の略称・別名辞書         | `{ "<モブ名>": ["略称1", ... ] }` (`_` 始まりキーはコメント扱いとして除外。誤字・かな揺れ略称も含む)                                                               |
 | `maintenance.json`        | メンテ情報フォールバック             | `{ "maintenance": { "start", "end", "serverUp", "message"? } }`                                                                                                      |
 | `faloop-mob-map.json`     | Faloop ID → The Hunt 管理番号変換    | `{ "<faloopMobId>": { "mobNo", "name", "rank", "area" } }`                                                                                                           |
 | `faloop-reverse-map.json` | The Hunt 管理番号 → Faloop ID 逆引き | `{ "<mobNo>": "<faloopMobId>" }`                                                                                                                                     |
 
-`dataManager.ts` の `processMobData()` にて、`mob_data.json` の短縮キーは `Mob` 型フィールド（`rank`, `name`, `area`, `repopSeconds`, `maxRepopSeconds`, `condition`, `Expansion`, `ExpansionId`, `mapImage`, `locations`）に正規化されます。
+`dataManager.ts` の `processMobData()` にて、`mob_data.json` の短縮キーは `Mob` 型フィールド（`rank`, `name`, `area`, `repopSeconds`, `maxRepopSeconds`, `condition`, `Expansion`, `ExpansionId`, `mapImage`, `locations`）に正規化されます（`Mob` 型から旧 JSON 短縮キー定義は削除済み）。
 
 ### 2.3 アプリケーション状態 (`AppState`) と永続化 (`localStorage`)
 
@@ -118,12 +124,13 @@ The-Hunt/
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `huntFilterState`                                                                    | 選択中のランクタブ (`rank`)、拡張展開状態 (`clickStep`)、ランク別エリア集合 (`areaSets`)、Favo用ランク集合 (`allRankSet`) |
 | `huntNotificationEnabled`                                                            | 通知 ON/OFF (`"true"` / `"false"`)                                                                                        |
-| `huntNotificationVolume`                                                             | 通知音量 (`0`〜`100`、初期値 `80`)                                                                                        |
-| `huntLastSeenTelopMessage`                                                           | 既読済みの告知メッセージ文字列                                                                                            |
-| `sidebarState`                                                                       | PC フローティング窓の位置 (`rankWindowPos`, `searchWindowPos`)、開閉状態 (`rankOpen`, `searchOpen`, `panel`)              |
-| `mapRatioCache_v1`                                                                   | マップ画像ごとのアスペクト比 (`"${w} / ${h}"`) キャッシュ                                                                 |
-| `has_visited`                                                                        | 初回訪問フラグ（未設定時は初期ロード完了後に USER GUIDE を自動表示）                                                      |
-| `huntWarmMs`, `huntWheelEase`, `huntWheelFirst`, `huntWheelRelease`, `huntListWheel` | 試験・調整用のスクロール／ウォームアップ設定オーバーライド                                                                |
+| `huntNotificationVolume`    | 通知音量 (`0`〜`100`、初期値 `40`)                                                                                        |
+| `huntLastSeenTelopMessage`  | 既読済みの告知メッセージ文字列                                                                                            |
+| `sidebarState`              | PC フローティング窓の位置 (`rankWindowPos`, `searchWindowPos`)、開閉状態 (`rankOpen`, `searchOpen`, `panel`)              |
+| `mapRatioCache_v1`          | マップ画像ごとのアスペクト比 (`"${w} / ${h}"`) キャッシュ                                                                 |
+| `has_visited`               | 初回訪問フラグ（未設定時は初期ロード完了後に USER GUIDE を自動表示）                                                      |
+
+> スクロール・GPU ウォームアップ設定の `localStorage` オーバーライドキー（旧 `huntWarmMs`, `huntWheelEase`, `huntWheelFirst`, `huntWheelRelease`, `huntListWheel`）は削除され、コード内定数に固定されています。
 
 ### 2.4 リアクティブ状態連携 (`src/signals.ts`)
 
@@ -151,7 +158,7 @@ The-Hunt/
 | 項目           | 計算仕様                                                                                                                                                                                                                                                                   |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **ET 時間**    | ET 1 時間 = `175` 秒、ET 1 日 = `4200` 秒 (`175 * 24`)、ET 1 分 = `175000 / 60` ms (`EORZEA_MINUTE_MS = 2917`)                                                                                                                                                             |
-| **月齢**       | 1 周期 = 32 ET 日 (`134400` 秒)、`EORZEA_SPEED_RATIO = 20.57142857142857`。`phase` (`1.0 <= phase < 33.0`) を算出し、4 ET 日ごとに 8 相（新月: `>=32.5                                                                                                                     |  | <4.5`, 満月: `16.5 <= phase < 20.5` 等）を判定 |
+| **月齢**       | 1 周期 = 32 ET 日 (`134400` 秒)、`EORZEA_SPEED_RATIO = 20.57142857142857`。`phase` (`1.0 <= phase < 33.0`) を算出し、4 ET 日ごとに 8 相（新月: `>=32.5` または `<4.5`, 満月: `16.5 <= phase < 20.5` 等）を判定。`getEorzeaMoonInfo()` は `{ icon, fullName }` を返却（内部計算では `getMoonPhaseAt()` を直接利用） |
 | **天候シード** | `WEATHER_CYCLE_SEC = 1400` 秒（ET 8 時間）ごとに更新。`seed = eorzeanDays * 100 + timeChunk` に対し `step1 = (seed << 11) ^ seed`, `step2 = ((step1 >>> 8) ^ step1) >>> 0` を行い `step2 % 100` (`0`〜`99`) を算出。`weatherSeedCache` に最大 `10000` サイクル分キャッシュ |
 
 ### 3.3 メンテナンス補正 (`getMaintenanceRepop`)
@@ -171,7 +178,7 @@ The-Hunt/
      - **ET 区間の O(1) 生成**: `timeRange` / `timeRanges` は 175 秒刻みで走査せず、ET 1 日（`4200` 秒）周期の算術計算で直接区間を生成します（複合月齢条件 `conditions` のみ従来走査）。
      - **探索開始余白 (`searchAnchor`)**: `baseSec - Math.max(ET_DAY_SEC, requiredWeatherSec + WEATHER_CYCLE_SEC)` とし、過剰な遡及を防止します。
    - ループ安全上限は `MAX_SEARCH_ITERATIONS = 5000` 回です。
-   - 結果は `mob._spawnCache` に保持され、`appliedFactor`・`minRepop` が変わらず、かつ `now < _spawnCache.end` の間は `forceRecalc` 指定時も含めて再利用されます。
+   - 結果は `mob._spawnCache` に保持され、`appliedFactor`・`minRepop` が変わらず、かつ `now < _spawnCache.end` の間は `forceRecalc` 指定時も含めて再利用されます。再計算時の結果が直前キャッシュと区間重複（`sameWindow`）する場合は、`start` に `Math.min(previous.start, result.start)` を引き継ぎ、ウィンドウ進行中に開始時刻がずれることを防ぎます。
 2. **ステータス判定 (`RepopStatus`)**:
    - `now >= maxRepop` → `"MaxOver"` (`elapsedPercent = 100`)
    - `now < minRepop` → `"Next"` (`elapsedPercent = 0`)
@@ -200,7 +207,9 @@ The-Hunt/
 
 - **リトライ制御 (`listenWithRetry`)**: 各 `onSnapshot` はエラー時に指数バックオフ（通常ベース `1000ms`、`resource-exhausted` 時は `60000ms`、上限 `300000ms`、ランダムジッター `0.5〜1.5` 倍）で最大 8 回再接続を試みます。
 - **キャッシュ除外**: `snap.metadata.fromCache === false` のデータを受信して初めて `realtimeOk` の各フラグが `true` となり、ヘッダー／エラーパネルの同期表示が「サーバー同期済み」になります。
-- **初期ロードタイムアウト**: `FIRESTORE_LOAD_TIMEOUT = 8000ms` 経過しても `status` と `maintenance` が揃わない場合は強制完了させ、`maintenance` 未取得時は `./json/maintenance.json` へフォールバックします。
+- **初期ロード完了条件と接続通知**: `initialLoadState` は `status` と `maintenance` の 2 項目のみを待機条件とします（`location` / `memo` の到着は初期表示をブロックしません）。`FIRESTORE_LOAD_TIMEOUT = 8000ms` 経過しても揃わない場合は強制完了させ、`maintenance` 未取得時は `./json/maintenance.json` へフォールバックします。また接続遅延バナーは `CONFIG.CONNECTION_NOTICE_MS = 5000ms` で表示し、主要リアルタイム接続の完了後は `LOADING_CHECK_HOLD_MS = 240ms` 待機してからローディングオーバーレイを閉じます。
+- **リアルタイム状態変化通知**: `notifyRealtimeStatusChange()` により `signals.ts` の `realtimeStatusChannel` を発火し、同期インジケータを更新します。
+- **Worker ベース URL**: `src/servertime.ts` の `WORKER_BASE_URL` を `src/server.ts`（認証コード取得・検証リクエスト）でも共用します（旧 `VERIFICATION_PROXY_URL` を統合）。
 - **バックグラウンド省電力**: 通知が OFF の状態でタブが非表示になってから `5分` (`BACKGROUND_SUSPEND_MS`) 経過すると Firestore 購読を停止し、再表示時に再開します。また `10分` (`RESUME_REFRESH_THRESHOLD_MS`) 以上非表示だった場合も復帰時に再購読します。
 
 ### 4.2 Lodestone キャラクター認証 (`server/cloudflare-worker.js`, `src/modal.ts`)
@@ -234,6 +243,8 @@ The-Hunt/
   - `900px` (`desktopMq`): モバイルレイアウト（下部ナビ＋全画面/オーバーレイ詳細）と PC 2 カラムレイアウトの切り替え。ランク／検索パネルのドック表示 vs フローティング窓表示もこの基準で切り替わります。
   - `1024px` (`CONFIG.BREAKPOINT_PC`): 詳細ペインの `body-lock` 制御、通知方法の分岐（PC: システム通知 / モバイル: Web Audio 音声再生）に使用。
 - **スクロールバー幅補正**: 起動時およびリサイズ時に `--sbw` CSS 変数を計測し、レイアウトズレを防止します。
+- **UI テーマ (`css_v.FF7/`)**: FF7 風ウィンドウデザインを採用し、`.modal-content-base` 等には 4 隅の角装飾 (`.ff-corner`: `tl`, `tr`, `bl`, `br`) を付与。ローディング画面はスピナー/ジェム形式から 3 色マテリアアイコン (`.loading-materia.is-green / is-yellow / is-red`) を備えた `.loading-window` に刷新されています。数値・見出し表示用に `silkscreen.css`（Base64 WOFF2 埋め込み）を使用します。
+- **アラームUIの整理**: 以前の目覚まし（アラーム）関連スタイルは削除されています。
 
 ### 5.2 グループ分け・ソート・リストアニメーション (`src/mobSorter.ts`, `src/app.ts`)
 
@@ -244,11 +255,12 @@ The-Hunt/
    - `NEXT` (`Cooldown`): その他（`Next`, `Unknown` 等）
    - 各グループのヘッダーをクリック／Enter・Space キーで折りたたみ可能（`collapsedGroups`）。`MAINTENANCE` は該当モブが 0 体のときは非表示。
 2. **ソート順 (`allTabComparator`)**:
-   - メンテ停止中を最下位、`"MaxOver"` を最上位に配置。
+   - メンテ停止中を最下位に配置し、グループ順（`GROUP_ORDER`: `MAX_OVER` → `WINDOW` → `NEXT` → `MAINTENANCE`）で整列。
    - `"MaxOver"` 同士（A ランク以外）は条件区間中を優先し、`maxRepop` 昇順 → ランク優先度（`S > F > A`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
    - 条件区間中（`isInConditionWindow`）のモブを優先。
    - `NEXT` / `MAINTENANCE` 内は `minRepop` 昇順。
-   - `WINDOW` 内およびその他は `elapsedPercent`（整数切り捨て）降順 → ランク優先度（`S > A > F`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
+   - `WINDOW` 内は `elapsedPercent`（整数切り捨て）降順 → `maxRepop` 昇順 → ランク優先度（`S > A > F`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
+   - その他は `elapsedPercent`（整数切り捨て）降順 → ランク優先度（`S > A > F`）→ `ExpansionId` 降順 → インスタンス番号昇順 → モブ番号昇順。
 3. **描画・アニメーション**:
    - `syncDomOrder()` は既存 DOM ノードを再利用し、FLIP 法で位置変化をスライドアニメーションさせます。
    - 削除・折りたたみされる行は `ghostLayer` (`#moblist-ghosts`) に残像を生成してフェードアウト／スライドアウトさせます。
@@ -257,12 +269,12 @@ The-Hunt/
 ### 5.3 パフォーマンス最適化 (`src/app.ts`, `src/mobCard.ts`, `src/dataManager.ts`)
 
 - **初期・メンテ更新時の優先計算 (`calculateMobsPrioritized`)**: 現在のフィルタ条件に一致するモブを優先して同期計算し、非一致モブは `requestIdleCallback`（フォールバック `setTimeout`）でバックグラウンド計算します。フィルタ切替時は `ensureAllMobsCalculated()` で未計算分を即時補完します。
-- **可視範囲監視**: `IntersectionObserver` (`rootMargin: '800px 0px'`) により、画面付近のモブ行だけを `visibleCards` として更新対象にします。
-- **差分ハッシュ**: `updateCardFull()` は `status`, `timeRemaining`, `Math.floor(elapsedPercent)`（整数％）, `isInConditionWindow`, `spawn_cull_status`, `memo`, `lodestoneId` から `stateHash` を生成し、変化がない場合は DOM 更新をスキップします。
+- **可視範囲監視とフレーム予算制御**: `IntersectionObserver` (`rootMargin: '800px 0px'`) により画面付近のモブ行だけを `visibleCards` として更新対象にし、新規可視化カードの更新は `pendingVisibleUpdates` キューと `flushVisibleUpdates()` によって 1 フレームあたり `VISIBLE_UPDATE_BUDGET_MS = 4ms` の予算で段階的に処理します。
+- **差分ハッシュ**: `updateCardFull()` は `status`, `timeRemaining`, `Math.floor(elapsedPercent)`（整数％）, `isInConditionWindow`, `locationsSignal` のバージョン番号, `last_kill_time`, `memo`, `lodestoneId` から `stateHash` を生成し、変化がない場合は DOM 更新をスキップします（詳細カード更新時は `getSpawnCountInfo()` を 1 回だけ計算し、`updateMobCount` / `updateMapOverlay` へ共有）。
 - **2 段階更新タイマーと折りたたみスキップ**: `EORZEA_MINUTE_MS` (約 2.917 秒) ごとのループ内で、全件更新する **Tier B (`60000ms`)** と、次の境界まで `125` 秒 (`URGENT_WINDOW_SEC`) 以内のモブのみ更新する **Tier C (`EORZEA_MINUTE_MS`)** を使い分けます。通知 OFF かつ折りたたみグループ内（詳細ペイン未表示）のモブは更新をスキップし、グループ展開時に `recalcIfStale()` で最新化します。
 - **バックグラウンド描画抑制**: `document.visibilityState === 'hidden'` の間は DOM 更新を見送り、`needsCatchUp = true` を立てて復帰時に一括反映します。
-- **カスタムホイールスクロール**: PC 環境でリスト上・余白上のホイール操作を線形補間し、操作中は透明シールド (`#moblist-shield`) を被せて不要なホバー再計算を防ぎます（`localStorage.huntListWheel === "native"` で標準スクロールへ切替可）。
-- **GPU ウォームアップ**: マウス移動後 2 秒間、`#warm-dot` を 1px 振動させて GPU スリープによるフレーム落ちを抑制します（`prefers-reduced-motion: reduce` 時は無効）。
+- **カスタムホイールスクロール**: PC 環境でリスト上・余白上のホイール操作を線形補間（`EASE = 0.18`, `FIRST_STEP = 0.3`, `RELEASE_PX = 12`, `RELEASE_DELAY_MS = 30`）し、操作中は透明シールド (`#moblist-shield`) を被せて不要なホバー再計算を防ぎます。ただしタッチパッド等の細かな入力（`deltaMode === 0 && Math.abs(e.deltaY) < 40`）では平滑化を停止し、ネイティブスクロールに委ねます。
+- **GPU ウォームアップ**: マウス移動後 `2000ms` (`WARM_MS`) 間、`#warm-dot` を 1px 振動させて GPU スリープによるフレーム落ちを抑制します（`prefers-reduced-motion: reduce` 時は無効）。
 
 ### 5.4 モブカード・座標埋め・拡大鏡 (`src/mobCard.ts`, `src/dataManager.ts`, `src/app.ts`)
 
@@ -275,22 +287,32 @@ The-Hunt/
 - **マップ拡大鏡 (`#global-magnifier`)**: `.map-container` 上で右クリック長押し（`button === 2`）すると、2.0 倍 (`MAP_ZOOM_SCALE`) に拡大したクローンをカーソル追従表示します。
 - **画像プリロードと比率キャッシュ**: 初期データ読込後に `requestIdleCallback` で F ランク以外のマップ画像を順次デコードし、縦横比を `mapRatioCache_v1` に保存してレイアウトシフトを防止します。
 
-### 5.5 ナビゲーション・検索・通知・報告モーダル (`src/sidebar.ts`, `src/modal.ts`, `src/readme.ts`)
+### 5.5 ナビゲーション・検索・通知・ツールチップ・報告モーダル (`src/sidebar.ts`, `src/tooltip.ts`, `src/modal.ts`, `src/readme.ts`)
 
-- **RANK フィルター**: `ALL` (UI表記 `Favo`), `S rank`, `A rank`, `FATE` の 4 タブ。同じタブを再クリックすると `clickStep` が `1 ↔ 2` で切り替わり、拡張／ランク別サブフィルタ（カルーセル）を開閉します。PC ではドラッグ移動・ダブルクリック位置リセット可能なフローティング窓になります。
+- **ナビゲーションとメニュードロワー**: 告知 (`telop`)、メンテ (`maintenance`)、エラー (`error`)、説明 (`manual`) はメニュードロワー (`#appnav-menu-btn` / `#appnav-drawer`) 内に集約されています。
+- **ドック余白の自動調整 (`--dock-h`)**: `ResizeObserver` で `#appnav-search-panel`・`#appnav-rank-panel` の高さを監視し、モバイルドック表示中に一覧下部が隠れないよう `--dock-h` を更新します。
+- **フローティング窓の共通化とエリア窓の上下切替**: `rank`・`search` パネルの PC フローティング / モバイルドック切替は `applyFloatablePanelMode()` に共通化。フローティング時のエリアカルーセル窓は `updateAreaWindowSide()` で上下の空き領域（`AREA_WINDOW_GAP_BELOW = 20`, `AREA_WINDOW_GAP_ABOVE = 46`, `AREA_WINDOW_EDGE = 8`）を判定し、下側に入りきらず上側が広い場合は `is-above` を付与して上向きに表示します。
+- **RANK フィルター**: `ALL` (UI表記 `Favo`), `S rank`, `A rank`, `FATE` の 4 タブ。同じタブを再クリックすると `clickStep` が `1 ↔ 2` で切り替わり、拡張／ランク別サブフィルタ（カルーセル）を開閉します。他タブへの切替時は展開済み (`clickStep === 2`) を維持し、ランクパネルを新規に開いた際は `clickStep: 1` に戻します。PC ではドラッグ移動・ダブルクリック位置リセット可能なフローティング窓になります。
 - **検索**: ひらがな・カタカナ・大文字小文字を正規化し、`mob_aliases.json` の略称も含めて部分一致検索します（120ms デバウンス）。モブカードを開くと `dismissSearch()` によりクエリがクリアされ、モバイルでは検索パネルも閉じます。
 - **告知・メンテ・エラー**:
   - メンテナンス情報は開始 7 日前 (`MAINTENANCE_SHOW_BEFORE_MS`) 〜 終了 4 日後 (`MAINTENANCE_SHOW_AFTER_MS`) の間に表示・アラートバッジ点灯。
   - 告知メッセージは未読時にバッジ点灯し、パネルを開くと `setTelopRead()` で既読化。キャラクター名（未認証時は「名無しさん」）を表示します。
   - エラーパネルは `console.error`, `window.error`, `unhandledrejection` をフックして最新 50 件 (`MAX_ERROR_LOG`) を保持し、同期状態（`サーバー接続中…` / `サーバー同期済み` / `オフライン`）を表示します。
 - **通知機能 (`checkAndNotify`)**:
-  - 条件付き出現モブ（`nextConditionSpawnDate` と `conditionWindowEnd` を持つモブ）を対象に、開始 **2 分前 (`120000ms`)** と **開始直後** に通知します。通知時刻の 10 分以内に入ると精密な `setTimeout` (`scheduleRecheck`) を仕掛けます。
-  - Web Audio API (`AudioContext` + `GainNode`) で `./sound/01 FFXIV_Linkshell_Transmission.mp3` を再生（モバイル）または `Notification` / Service Worker `showNotification`（PC `>= 1024px`）を発火します。
-  - ベルボタン長押し（500ms）で音量スライダーポップアップを開閉できます。
-- **討伐報告 (`submitReport`)**:
+  - 通知 ON 時は現在のフィルタ外にある時限モブも含め、条件付き出現モブ（`nextConditionSpawnDate` と `conditionWindowEnd` を持つモブ）を対象に、開始 **2 分前 (`120000ms`)** と **開始直後** に通知します。通知時刻の 10 分以内に入ると精密な `setTimeout` (`scheduleRecheck`) を仕掛けます。
+  - Web Audio API (`AudioContext` + `GainNode`) で `./sound/01 FFXIV_Linkshell_Transmission.mp3` を再生（モバイル）または `Notification` / Service Worker `showNotification`（PC `>= 1024px`）を発火します。初期音量は `40`。
+  - ベルボタン長押し（500ms）で音量スライダーポップアップを開閉でき、`positionVolumePopup()` により表示位置を動的に調整します。
+- **統一ツールチップ (`src/tooltip.ts`)**:
+  - 旧月齢専用ツールチップ（`initMoonTooltip`）および `data-tooltip` / `data-tip-x` / `data-tip-y` を統合し、`[data-tip]` と `[title]`（自動で `data-tip` へ移し、空テキスト要素には `aria-label` も補完）を一括処理します。
+  - マウス操作では `SHOW_DELAY_MS = 120ms` 後にカーソル種別に応じたオフセット（`pointer` / `crosshair` / `default`）で追従表示します。
+  - タッチ操作（`hover: none` または `pointerType === "touch"`）では `[data-tip-tap]` および `.spawn-point` のタップで表示／非表示を切り替えます。
+  - 時限モブの時間欄 (`.moblist-time-col`) に設定された `"In MM/DD HH:MM:SS\nOut MM/DD HH:MM:SS"` 形式のテキストは、`TIME_ROW` 正規表現で 3 列グリッド (`.tip-rows`) に整形描画します。
+  - 共有メモアイコン (`.memo-icon-container`)、月齢アイコン (`.js-moon-clock`)、スポーンポイント (`.spawn-point`) もこの仕組みを利用します。
+- **討伐報告 (`submitReport`, `src/modal.ts`)**:
   - A ランクはボタン押下で現在サーバー時刻を即時送信（`instant`）。S・F ランクは日時入力モーダル（`modal`）を開きます。
+  - **PC 数字入力欄**: `(hover: hover) and (pointer: fine)` 環境ではネイティブの `datetime-local` 入力欄を非表示（`required` 無効化）にし、年・月・日・時・分の 5 欄 (`#report-pc-year` / `#report-pc-month` / `#report-pc-day` / `#report-pc-hour` / `#report-pc-minute`) を表示して、有効な値を隠し `#report-datetime` へ同期します。タッチ端末では引き続きネイティブの `datetime-local` を使用します。
+  - PC 数字欄はモーダル表示時に「時」欄へ自動フォーカスし、半角数字以外の入力と IME 変換中入力を制限します。1 桁目で 2 桁目が確定する値（`firstDigitLimit: [10, 2, 4, 3, 6]`）は自動でゼロ埋めされ、有効な桁が揃うと次欄へフォーカス移動します。範囲チェック（年 `2000〜2099`, 月 `1〜12`, 日 `1〜31`, 時 `0〜23`, 分 `0〜59`）と実在日付チェックに失敗した欄は `.is-invalid` となり送信を抑止します。
   - 検証ルール: 現在時刻より 10 分 (`600000ms`) 以上未来の時刻は常に拒否。前回討伐がある場合の最短 POP 時刻より 5 分 (`300000ms`) 以上早い時刻は通常拒否されますが、「修正する (`#report-force-submit`)」チェックでバイパス可能です。
-  - モーダルの日時入力欄は `keydown` / `beforeinput` / `paste` で全角文字や不正入力をサニタイズします。
 
 ---
 
@@ -320,4 +342,15 @@ The-Hunt/
   1. `scripts/fetch-faloop.js`: Playwright (Chromium) で `https://faloop.app/` を開き、JP / `ifrit` ワールドを選択して `/api/` の JSON レスポンスを `faloop-output/` に保存、`/data-center/gaia` レスポンスを `gaia-response.json` に保存。
   2. `scripts/extract-ifrit.js`: `gaia-response.json` から `worldId2 === "ifrit"` かつ `S` / `F` ランクのみを抽出（SS モブ `ker`, `forgiven_rebellion`, `arch_aethereater` は除外）し、`faloop-mob-map.json` / `faloop-reverse-map.json` と照合して `ifrit-kills.json` を出力。
   3. `scripts/sync-firestore.js`: `FIREBASE_SERVICE_ACCOUNT_JSON` を用いて Firestore の `mob_status/s_latest` と `mob_status/f_latest` を取得し、`ifrit-kills.json` の `last_kill_time` が既存より新しい場合（または新規）のみ `last_kill_time` と `prev_kill_time` を更新（A ランクおよび `reporter_id` は更新しない）。`--dry-run` オプション対応。
-- **補助スクリプト (`scripts/faloop.py`)**: `wss://faloop.app/comms/socket.io/?EIO=4&transport=websocket` へ接続し、Ifrit のリアルタイム討伐イベントを Firestore へ書き込む Python スクリプト。
+
+> 旧リアルタイム WebSocket 補助スクリプト `scripts/faloop.py` は未使用のため `OLD/scripts/faloop.py` へ退避済みです。
+
+---
+
+## 8. 更新履歴
+
+- **2026-12-20**: プロジェクト整理（未使用ファイルを `OLD/` へ退避）および `61b1bd1..294de63` の変更内容を反映。
+  - `css/` → `css_v.FF7/` 移行、FF7風ウィンドウ・マテリアローディング・`silkscreen.css`・メニュードロワー・エリア窓上下自動切替・`--dock-h` 余白制御を反映。
+  - 統一ツールチップ (`src/tooltip.ts`) および討伐報告モーダルの PC 専用 5 欄数字入力 (`src/modal.ts`) を追記。
+  - 接続通知遅延 (`3000` → `5000ms`)、初期ロード完了待機条件の簡素化、通知音量初期値 (`80` → `40`)、可視更新フレーム予算 (`4ms`)、スクロール/ウォームアップ定数固定化、ウィンドウ重複時の `_spawnCache.start` 維持、`WINDOW` グループ内の `maxRepop` 昇順タイブレーク、`WORKER_BASE_URL` 統合、`mob.ts` / `cal.ts` の未使用項目削除、未使用定義整理・`realtimeStatusChannel` 統一・フィルタ外時限モブの通知対応・拡大鏡キャッシュ初期化・詳細カードの `getSpawnCountInfo` 共有を反映。
+  - 目覚まし（アラーム）UI 削除と `mob_aliases.json` 拡充を追記。
