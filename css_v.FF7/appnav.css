@@ -603,26 +603,6 @@
   color: var(--c-text-lo);
 }
 
-.sidebar-welcome-area {
-  margin-bottom: 0;
-  min-width: 0;
-}
-
-.sidebar-welcome-msg {
-  font-size: 13px;
-  line-height: 16px;
-  color: var(--c-text-lo);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 180px;
-}
-
-.sidebar-welcome-name {
-  font-weight: 500;
-  color: var(--c-gold);
-}
-
 .appnav-error-item {
   display: flex;
   gap: 6px;

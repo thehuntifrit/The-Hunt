@@ -29,6 +29,8 @@ export const openUserManual = (): void => {
             } else {
                 container.textContent = readmeContent;
             }
+            const welcome = document.querySelector<HTMLElement>('.manual-welcome');
+            if (welcome) container.prepend(welcome);
             isLoaded = true;
         } catch (error) {
             console.error(error);

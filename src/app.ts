@@ -426,21 +426,11 @@ export function renderMaintenanceStatus(): void {
 
   const telopMsg = (maintenance && maintenance.message && maintenance.message.trim() !== "") ? maintenance.message : "";
 
-  const nameToDisplay = (state.isVerified && state.characterName) ? state.characterName : "名無しさん";
+  const nameToDisplay = (state.isVerified && state.characterName) ? state.characterName : "ユーザー";
 
-  const welcomeArea = document.getElementById("sidebar-welcome-area");
-  if (welcomeArea) {
-    welcomeArea.textContent = "";
-    const welcome = document.createElement("div");
-    welcome.className = "sidebar-welcome-msg";
-
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "sidebar-welcome-name";
-    nameSpan.textContent = nameToDisplay;
-    welcome.appendChild(nameSpan);
-
-    welcomeArea.appendChild(welcome);
-  }
+  document.querySelectorAll<HTMLElement>(".js-manual-welcome-name").forEach(el => {
+    if (el.textContent !== nameToDisplay) el.textContent = nameToDisplay;
+  });
 
   telopPanels.forEach(p => {
     p.textContent = "";

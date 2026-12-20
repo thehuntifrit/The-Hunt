@@ -354,6 +354,22 @@ body {
   padding: 14px 18px;
 }
 
+.manual-welcome {
+  margin-bottom: 14px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--c-text-hi);
+  text-shadow: var(--ff-text-shadow);
+  word-break: break-all;
+}
+
+.manual-welcome-name {
+  font-weight: 500;
+  color: var(--c-gold);
+}
+
 #readme-container {
   flex: 1;
   min-height: 0;
