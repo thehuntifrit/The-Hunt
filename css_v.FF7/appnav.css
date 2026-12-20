@@ -1027,48 +1027,10 @@
   }
 }
 
-/* 同期の状態(app.ts の updateSyncStatus が data-sync を付ける) */
-.sync-status {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--c-text-lo);
-  white-space: nowrap;
-}
-
-.sync-status[data-sync="synced"] {
-  color: var(--c-emerald);
-}
-
-.sync-status[data-sync="offline"] {
-  color: var(--c-offline-text);
-}
-
-.appnav-btn[data-nav-id="error"][data-sync="connecting"] .appnav-icon {
-  animation: sync-blink 1.3s ease-in-out infinite;
-}
-
-.appnav-btn[data-nav-id="error"][data-sync="offline"] .appnav-icon {
-  opacity: 0.4;
-}
-
-@keyframes sync-blink {
-
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-
-  50% {
-    opacity: 0.35;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
 
   .appnav-btn.appnav-active::after,
-  .appnav-btn.is-ring .appnav-icon,
-  .appnav-btn[data-nav-id="error"][data-sync="connecting"] .appnav-icon {
+  .appnav-btn.is-ring .appnav-icon {
     animation: none;
   }
 }

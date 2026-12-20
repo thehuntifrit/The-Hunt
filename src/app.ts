@@ -215,18 +215,44 @@ function hideLoadingOverlay(): void {
   window.setTimeout(() => overlay.classList.add("hidden"), LOADING_CHECK_HOLD_MS);
 }
 
-type SyncState = "connecting" | "synced" | "offline";
-const SYNC_LABELS: Record<SyncState, string> = { connecting: "サーバー接続中…", synced: "サーバー同期済み", offline: "オフライン" };
+type SyncState = "connecting" | "slow" | "synced" | "offline";
+const SYNC_LABELS: Record<SyncState, string> = {
+  connecting: "サーバー同期: 接続中…",
+  slow: "サーバー同期: 接続が遅れています",
+  synced: "サーバー同期: 接続済み",
+  offline: "サーバー同期: オフライン"
+};
+const SYNC_SLOW_MS = 5000;
 let lastSyncState: SyncState | null = null;
+let connectingSince = 0;
+let slowTimer: number | null = null;
 
 function updateSyncStatus(): void {
-  const s: SyncState = !navigator.onLine ? "offline" : (isRealtimeConnected() ? "synced" : "connecting");
+  const base: Exclude<SyncState, "slow"> = !navigator.onLine ? "offline" : (isRealtimeConnected() ? "synced" : "connecting");
+
+  if (base === "connecting") {
+    if (!connectingSince) connectingSince = performance.now();
+    if (slowTimer === null) {
+      slowTimer = window.setTimeout(() => {
+        slowTimer = null;
+        updateSyncStatus();
+      }, SYNC_SLOW_MS);
+    }
+  } else {
+    connectingSince = 0;
+    if (slowTimer !== null) {
+      window.clearTimeout(slowTimer);
+      slowTimer = null;
+    }
+  }
+
+  const s: SyncState = (base === "connecting" && performance.now() - connectingSince >= SYNC_SLOW_MS - 50) ? "slow" : base;
   if (s === lastSyncState) return;
   lastSyncState = s;
-  document.querySelectorAll<HTMLElement>('.appnav-btn[data-nav-id="error"]').forEach(btn => { btn.dataset.sync = s; });
-  document.querySelectorAll<HTMLElement>(".js-sync-status").forEach(el => {
-    el.textContent = SYNC_LABELS[s];
+  document.querySelectorAll<HTMLElement>(".js-sync-signal").forEach(el => {
     el.dataset.sync = s;
+    el.dataset.tip = SYNC_LABELS[s];
+    el.setAttribute("aria-label", SYNC_LABELS[s]);
   });
 }
 

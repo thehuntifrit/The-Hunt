@@ -106,7 +106,6 @@
             <div id="sidebar-panel-error" class="js-appnav-panel-item hidden">
                 <div class="appnav-section-header">
                     <div class="appnav-section-title">Error</div>
-                    <span class="sync-status js-sync-status" data-sync="connecting">同期接続中</span>
                 </div>
                 <div id="sidebar-error-content" class="appnav-alert js-error-content"></div>
             </div>
@@ -155,6 +154,16 @@
             <span class="text-yellow u-font-bold">Hunt</span>
         </div>
         <div class="mobile-top-clocks">
+            <span class="header-signal js-sync-signal" data-sync="connecting" data-tip="サーバー同期: 接続中…" data-tip-tap
+                role="img" aria-label="サーバー同期: 接続中…">
+                <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+                    <rect class="sig-bar" x="0" y="10" width="3.2" height="4" rx="0.6" fill="currentColor" />
+                    <rect class="sig-bar" x="4.9" y="7" width="3.2" height="7" rx="0.6" fill="currentColor" />
+                    <rect class="sig-bar" x="9.8" y="4" width="3.2" height="10" rx="0.6" fill="currentColor" />
+                    <rect class="sig-bar" x="14.7" y="0" width="3.2" height="14" rx="0.6" fill="currentColor" />
+                    <path class="sig-x" d="M1 1l5 5M6 1l-5 5" fill="none" display="none" />
+                </svg>
+            </span>
             <span class="mobile-clock-label">ET</span>
             <span class="mobile-clock-val js-et-clock">--:--</span>
             <span class="mobile-clock-label">LT</span>

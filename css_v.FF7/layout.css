@@ -487,6 +487,88 @@ body {
   outline: none;
 }
 
+/* 同期の状態(アンテナ。app.ts の updateSyncStatus が data-sync を付ける) */
+.header-signal {
+  --sig-off: rgba(200, 206, 221, 0.22);
+  --sig-on: var(--c-frame-silver);
+  position: relative;
+  top: 1px;
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  line-height: 1;
+}
+
+.header-signal svg {
+  display: block;
+  width: 18px;
+  height: 14px;
+  overflow: visible;
+}
+
+.sig-bar {
+  fill: var(--sig-off);
+}
+
+.sig-x {
+  fill: none;
+  stroke: var(--c-offline-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  display: none;
+}
+
+.header-signal[data-sync="synced"] .sig-bar {
+  fill: var(--sig-on);
+}
+
+.header-signal[data-sync="slow"] .sig-bar:nth-of-type(-n+2) {
+  fill: var(--c-ring-yellow);
+}
+
+.header-signal[data-sync="offline"] .sig-x {
+  display: inline;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar {
+  animation: sig-step 1.2s ease-in-out infinite;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(2) {
+  animation-delay: 0.15s;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(3) {
+  animation-delay: 0.3s;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes sig-step {
+
+  0%,
+  100% {
+    fill: var(--sig-off);
+  }
+
+  30%,
+  60% {
+    fill: var(--sig-on);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-signal[data-sync="connecting"] .sig-bar {
+    animation: none;
+  }
+
+  .header-signal[data-sync="connecting"] .sig-bar:nth-of-type(-n+2) {
+    fill: var(--sig-on);
+  }
+}
+
 
 /* Toast Notifications */
 .toast-container-wrapper {
