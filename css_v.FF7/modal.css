@@ -249,6 +249,14 @@
   background: var(--c-border);
 }
 
+/* 間違った入力の欄 */
+.report-pc-time .report-pc-num.is-invalid,
+.report-pc-time #report-pc-hour.is-invalid,
+.report-pc-time #report-pc-minute.is-invalid {
+  color: var(--c-toast-error);
+  background: rgba(127, 29, 29, 0.35);
+}
+
 .report-force-row {
   display: flex;
   align-items: center;
