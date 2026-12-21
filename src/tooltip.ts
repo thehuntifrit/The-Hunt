@@ -18,10 +18,45 @@ let curY = 0;
 // "In 12/18 10:00:00" 形式の行(In / Out)だけ、3つの要素に分けて描画する
 const TIME_ROW = /^(In|Out) (\d{2}\/\d{2} \d{2}:\d{2}):(\d{2})$/;
 
+function buildTimeCell(hm: string, ss: string): HTMLElement {
+  const time = document.createElement("span");
+  time.className = "tip-row-time";
+  time.append(hm);
+  const sec = document.createElement("span");
+  sec.className = "tip-row-sec";
+  sec.textContent = `:${ss}`;
+  time.appendChild(sec);
+  return time;
+}
+
+// In / Out が1組そろっているときは、「日付 開始時刻」の下に「～ 終了時刻」を並べる(終了の日付は出さない)
+function renderRangeRows(tip: HTMLElement, inRow: RegExpMatchArray, outRow: RegExpMatchArray): void {
+  const [inDate, inHm] = inRow[2].split(" ");
+  const outHm = outRow[2].split(" ")[1];
+
+  const grid = document.createElement("div");
+  grid.className = "tip-range";
+
+  const startDate = document.createElement("span");
+  startDate.className = "tip-range-date";
+  startDate.textContent = inDate;
+
+  const endMark = document.createElement("span");
+  endMark.className = "tip-range-mark";
+  endMark.textContent = "～";
+
+  grid.append(startDate, buildTimeCell(inHm, inRow[3]), endMark, buildTimeCell(outHm, outRow[3]));
+  tip.replaceChildren(grid);
+}
+
 function renderTipContent(tip: HTMLElement, text: string): void {
   const rows = text.split("\n").map((line) => line.match(TIME_ROW));
   if (rows.length === 0 || !rows.every(Boolean)) {
     tip.textContent = text;
+    return;
+  }
+  if (rows.length === 2 && rows[0]![1] === "In" && rows[1]![1] === "Out") {
+    renderRangeRows(tip, rows[0]!, rows[1]!);
     return;
   }
   const grid = document.createElement("div");
