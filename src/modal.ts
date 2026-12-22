@@ -102,6 +102,11 @@ function initPcTimeFields(): void {
                 e.preventDefault();
                 return;
             }
+            if (e.key === "Enter") {
+                e.preventDefault();
+                fields[(i + 1) % fields.length].focus();
+                return;
+            }
             if (e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
                 e.preventDefault();
             }

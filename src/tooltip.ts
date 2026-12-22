@@ -29,7 +29,6 @@ function buildTimeCell(hm: string, ss: string): HTMLElement {
   return time;
 }
 
-// In / Out が1組そろっているときは、「日付 開始時刻」の下に「～ 終了時刻」を並べる(終了の日付は出さない)
 function renderRangeRows(tip: HTMLElement, inRow: RegExpMatchArray, outRow: RegExpMatchArray): void {
   const [inDate, inHm] = inRow[2].split(" ");
   const outHm = outRow[2].split(" ")[1];
