@@ -55,7 +55,9 @@ if (new URLSearchParams(location.search).has("perf")) {
     ["mob_data.json", "mob_data.json"],
     ["recaptcha", "reCAPTCHA"],
     ["exchangeRecaptchaEnterpriseToken", "App Check交換"],
-    ["securetoken.googleapis.com", "IDトークン更新"]
+    ["securetoken.googleapis.com", "IDトークン更新"],
+    ["accounts:lookup", "ログイン確認"],
+    ["/documents/", "直接読み取り"]
   ];
 
   const startedAt = performance.now();
