@@ -5,6 +5,7 @@ import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, inva
 import { closeReportModal, openAuthModal, openReportModal, initModal } from "./modal";
 import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
 import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
+import "./perfProbe";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
 import { initTooltip } from "./tooltip";
 import { Mob, RepopInfo } from "./types/mob";

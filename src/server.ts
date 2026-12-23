@@ -28,7 +28,7 @@ if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
     (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 }
 
-const appCheck = initializeAppCheck(app, {
+export const appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider('6LeFtbYsAAAAAJETFxeUWd2IOe92slrZcYcZFHeT'),
     isTokenAutoRefreshEnabled: true
 });
