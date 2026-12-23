@@ -5,7 +5,8 @@ import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
 import { now as serverNow } from "./servertime";
 import { Mob } from "./types/mob";
-import { filterSignal, notificationEnabledSignal, appNotifyChannel } from "./signals";
+import { isPrimaryRealtimeConnected } from "./server";
+import { filterSignal, notificationEnabledSignal, appNotifyChannel, realtimeStatusChannel } from "./signals";
 
 // ─── 定数・DOM ──────────────────────────────────────────
 const SOUND_FILE = "./sound/01 FFXIV_Linkshell_Transmission.mp3";
@@ -700,6 +701,7 @@ function fireNotification(mob: Mob, kind: "before" | "at"): void {
 export function checkAndNotify(mob: Mob): void {
     const state = getState();
     if (!state.notificationEnabled) return;
+    if (!isPrimaryRealtimeConnected()) return;
 
     const info = mob.repopInfo;
     if (!info || !info.nextConditionSpawnDate || !info.conditionWindowEnd) return;
@@ -731,6 +733,16 @@ export function checkAndNotify(mob: Mob): void {
     if (now < beforeTime) scheduleRecheck(mob.No, beforeKey, beforeTime - now);
     if (now < spawnTime) scheduleRecheck(mob.No, atKey, spawnTime - now);
 }
+
+let wasServerReady = false;
+realtimeStatusChannel.on(() => {
+    // データの反映が終わってから判定する
+    setTimeout(() => {
+        const ready = isPrimaryRealtimeConnected();
+        if (ready && !wasServerReady) getState().mobs.forEach(m => checkAndNotify(m));
+        wasServerReady = ready;
+    }, 0);
+});
 
 // ─── フィルタ ───────────────────────────────────────────
 function normalizeRank(rank: string): string {

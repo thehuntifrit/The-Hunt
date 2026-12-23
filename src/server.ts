@@ -134,6 +134,13 @@ export function isRealtimeConnected(): boolean {
     return realtimeOk.status && realtimeOk.memo && realtimeOk.maintenance && realtimeOk.locations;
 }
 
+export function resetRealtimeStatus(): void {
+    realtimeOk.status = false;
+    realtimeOk.memo = false;
+    realtimeOk.maintenance = false;
+    realtimeOk.locations = false;
+}
+
 export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolean) => void): () => void {
     const docIds = ["s_latest", "a_latest", "f_latest"];
     const mobStatusDataMap: Record<string, any> = {};

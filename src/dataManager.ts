@@ -1,7 +1,7 @@
 import { Mob, RepopInfo, CullStatus } from "./types/mob";
 import { AppState, FilterState } from "./types/state";
 import { calculateRepop } from "./cal";
-import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance } from "./server";
+import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance, resetRealtimeStatus } from "./server";
 import { now as serverNow } from "./servertime";
 import {
     maintenanceSignal,
@@ -731,6 +731,7 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
 
     unsubscribes.forEach(fn => fn && fn());
     unsubscribes = [];
+    resetRealtimeStatus();
 
     if (!resume) {
         repopTimers.forEach(timer => clearTimeout(timer));
