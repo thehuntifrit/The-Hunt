@@ -141,76 +141,25 @@ export function resetRealtimeStatus(): void {
     realtimeOk.locations = false;
 }
 
-const REST_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
-
-function fromRestValue(v: any): any {
-    if ("mapValue" in v) return fromRestFields(v.mapValue.fields);
-    if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromRestValue);
-    if ("timestampValue" in v) {
-        const ms = Date.parse(v.timestampValue);
-        return { seconds: Math.floor(ms / 1000), toMillis: () => ms };
-    }
-    if ("integerValue" in v) return Number(v.integerValue);
-    if ("nullValue" in v) return null;
-    return Object.values(v)[0];
-}
-
-function fromRestFields(fields: any = {}): Record<string, any> {
-    return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, fromRestValue(v)]));
-}
-
-async function readDocDirect(path: string): Promise<Record<string, any> | null> {
-    try {
-        const token = await getAppCheckToken(appCheck, false).catch(() => null);
-        const res = await fetch(`${REST_BASE}/${path}?key=${FIREBASE_CONFIG.apiKey}`, {
-            cache: "no-store",
-            headers: token ? { "X-Firebase-AppCheck": token.token } : undefined
-        });
-        if (!res.ok) return null;
-        return fromRestFields((await res.json()).fields);
-    } catch {
-        return null;
-    }
-}
-
 export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolean) => void): () => void {
     const docIds = ["s_latest", "a_latest", "f_latest"];
     const mobStatusDataMap: Record<string, any> = {};
     const receivedIds = new Set<string>();
     const serverIds = new Set<string>();
-    const liveIds = new Set<string>();
-    let stopped = false;
-
-    const apply = (id: string, data: any, fromServer: boolean) => {
-        receivedIds.add(id);
-        if (fromServer) serverIds.add(id);
-        if (serverIds.size === docIds.length) realtimeOk.status = true;
-        if (data) mobStatusDataMap[id] = data;
-        onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
-    };
-
-    docIds.forEach(id => {
-        void readDocDirect(`mob_status/${id}`).then(data => {
-            if (data && !stopped && !liveIds.has(id)) apply(id, data, true);
-        });
-    });
-
     const unsubs = docIds.map(id =>
         listenWithRetry((onOk, onError) =>
             onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
-                const fromCache = !!snap.metadata?.fromCache;
-                // 直接読んだ最新値を、後から届く古いキャッシュで上書きしない
-                if (fromCache && !snap.metadata?.hasPendingWrites && serverIds.has(id) && !liveIds.has(id)) return;
-                if (!fromCache) liveIds.add(id);
-                apply(id, snap.data(), !fromCache);
+                receivedIds.add(id);
+                if (!snap.metadata?.fromCache) serverIds.add(id);
+                if (serverIds.size === docIds.length) realtimeOk.status = true;
+                const data = snap.data();
+                if (data) mobStatusDataMap[id] = data;
+                onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
             }, onError)
         )
     );
-    return () => {
-        stopped = true;
-        unsubs.forEach(u => u());
-    };
+    return () => unsubs.forEach(u => u());
 }
 
 export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
@@ -226,36 +175,16 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
 
 export function subscribeMaintenance(onUpdate: (data: any) => void): () => void {
     const maintenanceDocRef = doc(db, "shared_data", "maintenance");
-    let stopped = false;
-    let direct = false;
-    let live = false;
-
-    void readDocDirect("shared_data/maintenance").then(data => {
-        if (!data || stopped || live) return;
-        direct = true;
-        realtimeOk.maintenance = true;
-        onUpdate(data);
-    });
-
-    const unsub = listenWithRetry((onOk, onError) =>
+    return listenWithRetry((onOk, onError) =>
         onSnapshot(maintenanceDocRef, { includeMetadataChanges: true }, (snap: any) => {
             onOk();
-            const fromCache = !!snap.metadata?.fromCache;
-            if (fromCache && direct && !live) return;
-            if (!fromCache) {
-                live = true;
-                realtimeOk.maintenance = true;
-            }
+            if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
         }, (err: any) => {
             onUpdate(null);
             onError(err);
         })
     );
-    return () => {
-        stopped = true;
-        unsub();
-    };
 }
 
 export function subscribeMobLocations(onUpdate: (data: any) => void): () => void {
