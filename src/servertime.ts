@@ -1,4 +1,4 @@
-export const WORKER_BASE_URL = "https://hunt-auth-rs.the-hunt-ifrit.workers.dev/";
+export const WORKER_BASE_URL = "https://icy-resonance-2526.the-hunt-ifrit.workers.dev/";
 
 const TIME_SYNC_FIRST_SAMPLES = 3;
 const TIME_SYNC_REGULAR_SAMPLES = 2;
