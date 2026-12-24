@@ -31,4 +31,4 @@ OLD/
 AGENTS.md
 
 # Rust BUILD
-hunt-core\target
+hunt-core/target/
