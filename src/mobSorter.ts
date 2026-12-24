@@ -188,7 +188,7 @@ function allTabComparator(a: Mob, b: Mob): number {
     const aActive = aInfo.isInConditionWindow;
     const bActive = bInfo.isInConditionWindow;
 
-    if (a.rank !== RANKS.A && b.rank !== RANKS.A) {
+    if ((a.rank === RANKS.S || a.rank === RANKS.F) && (b.rank === RANKS.S || b.rank === RANKS.F)) {
       if (aActive && !bActive) return -1;
       if (!aActive && bActive) return 1;
 

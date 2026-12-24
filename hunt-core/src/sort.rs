@@ -32,7 +32,7 @@ fn compare(a: &Row, b: &Row) -> Ordering {
     let (a_over, b_over) = (a.status == 1, b.status == 1);
     if a_over != b_over { return b_over.cmp(&a_over); }
     if a_over {
-        if a.rank != 1 && b.rank != 1 {
+        if (a.rank == 0 || a.rank == 2) && (b.rank == 0 || b.rank == 2) {
             let o = b.in_window.cmp(&a.in_window).then(num(a.max, b.max));
             if o != Ordering::Equal { return o; }
         }

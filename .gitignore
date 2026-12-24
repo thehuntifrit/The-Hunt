@@ -29,3 +29,6 @@ OLD/
 
 # Local agent rules
 AGENTS.md
+
+# Rust BUILD
+hunt-core\target
