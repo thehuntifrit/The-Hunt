@@ -1,6 +1,23 @@
 /* @ts-self-types="./hunt_core.d.ts" */
 
 /**
+ * @param {any} mob
+ * @param {number} last_kill
+ * @param {number} maint_start
+ * @param {number} server_up
+ * @param {number} now
+ * @param {any} cache
+ * @returns {any}
+ */
+export function calculate_state(mob, last_kill, maint_start, server_up, now, cache) {
+    const ret = wasm.calculate_state(mob, last_kill, maint_start, server_up, now, cache);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+
+/**
  * 見つかれば [開始, 終了]、なければ空の配列
  * @param {any} mob
  * @param {number} point
@@ -134,6 +151,10 @@ function __wbg_get_imports() {
             const ret = new Uint8Array(arg0);
             return ret;
         },
+        __wbg_new_cd4348290afae586: function() {
+            const ret = new Object();
+            return ret;
+        },
         __wbg_next_178c1651c11432b3: function(arg0) {
             const ret = arg0.next;
             return ret;
@@ -145,11 +166,19 @@ function __wbg_get_imports() {
         __wbg_prototypesetcall_13162965d1fe7aa3: function(arg0, arg1, arg2) {
             Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), arg2);
         },
+        __wbg_set_e4b9a833d288759a: function(arg0, arg1, arg2) {
+            arg0[arg1] = arg2;
+        },
         __wbg_value_e0f328965e184931: function(arg0) {
             const ret = arg0.value;
             return ret;
         },
-        __wbindgen_generic_0000000000000001: function(arg0, arg1) {
+        __wbindgen_generic_0000000000000001: function(arg0) {
+            // Cast intrinsic for `F64 -> Externref`.
+            const ret = arg0;
+            return ret;
+        },
+        __wbindgen_generic_0000000000000002: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return ret;

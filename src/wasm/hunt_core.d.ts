@@ -1,6 +1,8 @@
 /* tslint:disable */
 /* eslint-disable */
 
+export function calculate_state(mob: any, last_kill: number, maint_start: number, server_up: number, now: number, cache: any): any;
+
 /**
  * 見つかれば [開始, 終了]、なければ空の配列
  */
@@ -10,6 +12,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly calculate_state: (a: any, b: number, c: number, d: number, e: number, f: any) => [number, number, number];
     readonly find_next_spawn: (a: any, b: number, c: number, d: number) => [number, number, number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;

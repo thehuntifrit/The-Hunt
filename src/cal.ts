@@ -1,6 +1,6 @@
 import { Mob, RepopInfo, TimeRange } from "./types/mob";
 import { now as serverNow } from "./servertime";
-import { findNextSpawnWasm } from "./spawnWasm";
+import { findNextSpawnWasm, calcStateWasm } from "./spawnWasm";
 
 const ET_HOUR_SEC = 175;
 const WEATHER_CYCLE_SEC = 1400;
@@ -480,6 +480,9 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
     }));
     return cached;
   }
+
+  const wasmState = calcStateWasm(mob, lastKill, maintenanceStart, serverUp, now);
+  if (wasmState) return wasmState;
 
   // ---- 条件区間の計算 ----
   if (hasCondition) {
