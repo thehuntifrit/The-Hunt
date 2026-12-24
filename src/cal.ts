@@ -1,5 +1,6 @@
 import { Mob, RepopInfo, TimeRange } from "./types/mob";
 import { now as serverNow } from "./servertime";
+import { findNextSpawnWasm } from "./spawnWasm";
 
 const ET_HOUR_SEC = 175;
 const WEATHER_CYCLE_SEC = 1400;
@@ -504,7 +505,12 @@ export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecal
       const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
 
       const previous = mob._spawnCache;
-      const result = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+      const wasm = findNextSpawnWasm(mob, searchAnchor, searchLimit, baseSec);
+      const result = wasm !== undefined ? wasm : findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+      if (wasm !== undefined && location.search.includes("wasmcheck")) {
+        const ts = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+        if (ts?.start !== wasm?.start || ts?.end !== wasm?.end) console.warn("計算の不一致", mob.No, ts, wasm);
+      }
 
       if (result) {
         const sameWindow = !!previous && result.start <= previous.end && result.end >= previous.start;
