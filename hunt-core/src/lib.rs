@@ -1,4 +1,5 @@
 mod core;
+mod sort;
 mod state;
 
 use serde::{Deserialize, Serialize};
@@ -98,3 +99,6 @@ pub fn calculate_state(mob: JsValue, last_kill: f64, maint_start: f64, server_up
         cache: s.cache.map(|c| CacheIo { applied_factor: c.applied_factor, min_repop: c.min_repop, start: c.start, end: c.end }),
     })?)
 }
+
+#[wasm_bindgen]
+pub fn sort_mobs(data: &[f64]) -> Vec<u32> { sort::order(data) }

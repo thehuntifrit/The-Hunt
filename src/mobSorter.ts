@@ -1,6 +1,7 @@
 import { Mob, RepopInfo } from "./types/mob";
 import { getState, RANKS } from "./dataManager";
 import { filterMobsByRankAndArea } from "./sidebar";
+import { sortMobsWasm } from "./spawnWasm";
 
 const EMPTY_INFO = {
   isMaintenanceStop: false,
@@ -103,7 +104,8 @@ export function getSortedFilteredMobs(): Mob[] {
   if (sortCacheValid && cachedSortedMobs) {
     return cachedSortedMobs;
   }
-  cachedSortedMobs = getFilteredMobs().slice().sort(allTabComparator);
+  const filtered = getFilteredMobs();
+  cachedSortedMobs = sortMobsWasm(filtered) ?? filtered.slice().sort(allTabComparator);
   sortCacheValid = true;
   return cachedSortedMobs;
 }

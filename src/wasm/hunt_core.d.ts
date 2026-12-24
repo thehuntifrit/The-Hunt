@@ -8,12 +8,15 @@ export function calculate_state(mob: any, last_kill: number, maint_start: number
  */
 export function find_next_spawn(mob: any, point: number, limit: number, now: number): Float64Array;
 
+export function sort_mobs(data: Float64Array | number[]): Uint32Array;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly calculate_state: (a: any, b: number, c: number, d: number, e: number, f: any) => [number, number, number];
     readonly find_next_spawn: (a: any, b: number, c: number, d: number) => [number, number, number, number];
+    readonly sort_mobs: (a: number, b: number) => [number, number];
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

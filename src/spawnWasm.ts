@@ -1,4 +1,4 @@
-import init, { find_next_spawn, calculate_state } from "./wasm/hunt_core";
+import init, { find_next_spawn, calculate_state, sort_mobs } from "./wasm/hunt_core";
 import type { Mob, RepopInfo } from "./types/mob";
 import { formatDurationColon } from "./cal";
 
@@ -43,6 +43,36 @@ export function calcStateWasm(mob: Mob, lastKill: number, maintStart: number, se
     };
   } catch (e) {
     console.warn("Rust版の判定に失敗", mob.No, e);
+    return undefined;
+  }
+}
+
+const RANK_CODE: Record<string, number> = { S: 0, A: 1, F: 2 };
+const SORT_FIELDS = 9;
+
+// undefined = 呼び出し側でTypeScript版を使う
+export function sortMobsWasm(mobs: Mob[]): Mob[] | undefined {
+  if (!ready || !useStateWasm) return undefined;
+  try {
+    const data = new Float64Array(mobs.length * SORT_FIELDS);
+    mobs.forEach((mob, i) => {
+      const info = mob.repopInfo;
+      const status = info?.status;
+      data.set([
+        info?.isMaintenanceStop || info?.isBlockedByMaintenance ? 1 : 0,
+        status === "MaxOver" ? 1 : status === "PopWindow" || status === "ConditionActive" || status === "NextCondition" ? 2 : 0,
+        info?.isInConditionWindow ? 1 : 0,
+        info?.maxRepop || 0,
+        info?.minRepop || 0,
+        info?.elapsedPercent || 0,
+        RANK_CODE[mob.rank] ?? 99,
+        mob.ExpansionId ?? NaN,
+        mob.No
+      ], i * SORT_FIELDS);
+    });
+    return Array.from(sort_mobs(data), i => mobs[i]);
+  } catch (e) {
+    console.warn("Rust版の並べ替えに失敗", e);
     return undefined;
   }
 }
