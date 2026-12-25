@@ -1,18 +1,10 @@
 # Node.js
 node_modules/
 
-# Playwright browser profile
-faloop-browser-data/
-
 # Credentials
 service-account.json
 .env
 .env.*
-
-# Generated data
-faloop-output/
-gaia-response.json
-ifrit-kills.json
 
 # Python
 __pycache__/
