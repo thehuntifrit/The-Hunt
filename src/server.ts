@@ -8,36 +8,37 @@ import { closeReportModal } from "./modal";
 import { getMaintenanceRepop } from "./cal";
 import { now, WORKER_BASE_URL } from "./servertime";
 import { Mob, getRankFromNo } from "./types/mob";
+import { bootRequest, configReady, BootConfig } from "./boot";
 
-const FIREBASE_CONFIG = {
-    apiKey: "AIzaSyBikwjGsjL_PVFhx3Vj-OeJCocKA_hQOgU",
-    authDomain: "the-hunt-ifrit.firebaseapp.com",
-    projectId: "the-hunt-ifrit",
-    storageBucket: "the-hunt-ifrit.firebasestorage.app",
-    messagingSenderId: "285578581189",
-    appId: "1:285578581189:web:4d9826ee3f988a7519ccac"
-};
+let db: ReturnType<typeof initializeFirestore>;
+let auth: ReturnType<typeof initFirebaseAuth>;
+export let appCheck: ReturnType<typeof initializeAppCheck>;
 
-const app = initializeApp(FIREBASE_CONFIG);
-const db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
-});
-const auth = initFirebaseAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+function initFirebase(config: BootConfig): void {
+    const app = initializeApp(config.firebase);
+    db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+    auth = initFirebaseAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
-if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-    (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+        (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+
+    appCheck = initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(config.recaptchaSiteKey),
+        isTokenAutoRefreshEnabled: true
+    });
 }
 
-export const appCheck = initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider('6LeFtbYsAAAAAJETFxeUWd2IOe92slrZcYcZFHeT'),
-    isTokenAutoRefreshEnabled: true
-});
+export const firebaseReady: Promise<void> = configReady.then(initFirebase);
 
 let anonymousSignInPromise: Promise<string | null> | null = null;
 export let lastAuthFatalError: string | null = null;
 
 export async function initializeAuth(): Promise<string | null> {
     lastAuthFatalError = null;
+    await firebaseReady;
     return new Promise((resolve) => {
         let settled = false;
         let timer: ReturnType<typeof setTimeout> | null = null;
@@ -115,7 +116,7 @@ function listenWithRetry(
             }
         );
     };
-    start();
+    firebaseReady.then(start).catch(err => handleAppError(err, "Firebaseの初期化失敗", false));
 
     return () => {
         stopped = true;
@@ -126,8 +127,26 @@ function listenWithRetry(
 
 const realtimeOk = { status: false, memo: false, maintenance: false, locations: false };
 
+// /boot で最新データを受け取れた項目
+const bootOk = { status: false, maintenance: false };
+let subscribeGeneration = 0;
+
 export function isPrimaryRealtimeConnected(): boolean {
-    return realtimeOk.status && realtimeOk.maintenance;
+    return (realtimeOk.status || bootOk.status) && (realtimeOk.maintenance || bootOk.maintenance);
+}
+
+// /boot の結果は、起動直後の購読にだけ使う
+function applyBoot(apply: (docs: Record<string, any>) => void): () => void {
+    let cancelled = false;
+    if (subscribeGeneration === 1) {
+        void bootRequest.then(data => { if (data && !cancelled) apply(data.docs); });
+    }
+    return () => { cancelled = true; };
+}
+
+// サーバーの値が届く前の端末キャッシュは使わない(オフライン時と、自分の書き込みは除く)
+function isStaleCache(snap: any, serverSeen: boolean, booted: boolean): boolean {
+    return !serverSeen && !!snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites && (booted || navigator.onLine);
 }
 
 export function isRealtimeConnected(): boolean {
@@ -139,6 +158,9 @@ export function resetRealtimeStatus(): void {
     realtimeOk.memo = false;
     realtimeOk.maintenance = false;
     realtimeOk.locations = false;
+    bootOk.status = false;
+    bootOk.maintenance = false;
+    subscribeGeneration++;
 }
 
 export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolean) => void): () => void {
@@ -146,10 +168,22 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
     const mobStatusDataMap: Record<string, any> = {};
     const receivedIds = new Set<string>();
     const serverIds = new Set<string>();
+    let booted = false;
+    const cancelBoot = applyBoot(docs => {
+        booted = true;
+        docIds.forEach(id => {
+            if (serverIds.has(id)) return;
+            receivedIds.add(id);
+            if (docs[id]) mobStatusDataMap[id] = docs[id];
+        });
+        bootOk.status = true;
+        onUpdate(mobStatusDataMap, receivedIds.size === docIds.length);
+    });
     const unsubs = docIds.map(id =>
         listenWithRetry((onOk, onError) =>
             onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
+                if (isStaleCache(snap, serverIds.has(id), booted)) return;
                 receivedIds.add(id);
                 if (!snap.metadata?.fromCache) serverIds.add(id);
                 if (serverIds.size === docIds.length) realtimeOk.status = true;
@@ -159,25 +193,45 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
             }, onError)
         )
     );
-    return () => unsubs.forEach(u => u());
+    return () => {
+        cancelBoot();
+        unsubs.forEach(u => u());
+    };
 }
 
 export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
-    const memoDocRef = doc(db, "shared_data", "memo");
-    return listenWithRetry((onOk, onError) =>
-        onSnapshot(memoDocRef, { includeMetadataChanges: true }, (snap: any) => {
+    let booted = false;
+    const cancelBoot = applyBoot(docs => {
+        if (realtimeOk.memo) return;
+        booted = true;
+        onUpdate(docs.memo || {});
+    });
+    const unsubscribe = listenWithRetry((onOk, onError) =>
+        onSnapshot(doc(db, "shared_data", "memo"), { includeMetadataChanges: true }, (snap: any) => {
             onOk();
+            if (isStaleCache(snap, realtimeOk.memo, booted)) return;
             if (!snap.metadata?.fromCache) realtimeOk.memo = true;
             onUpdate(snap.data() || {});
         }, onError)
     );
+    return () => {
+        cancelBoot();
+        unsubscribe();
+    };
 }
 
 export function subscribeMaintenance(onUpdate: (data: any) => void): () => void {
-    const maintenanceDocRef = doc(db, "shared_data", "maintenance");
-    return listenWithRetry((onOk, onError) =>
-        onSnapshot(maintenanceDocRef, { includeMetadataChanges: true }, (snap: any) => {
+    let booted = false;
+    const cancelBoot = applyBoot(docs => {
+        if (realtimeOk.maintenance || !docs.maintenance) return;
+        booted = true;
+        bootOk.maintenance = true;
+        onUpdate(docs.maintenance);
+    });
+    const unsubscribe = listenWithRetry((onOk, onError) =>
+        onSnapshot(doc(db, "shared_data", "maintenance"), { includeMetadataChanges: true }, (snap: any) => {
             onOk();
+            if (isStaleCache(snap, realtimeOk.maintenance, booted)) return;
             if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
             onUpdate(snap.data() || null);
         }, (err: any) => {
@@ -185,6 +239,10 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
             onError(err);
         })
     );
+    return () => {
+        cancelBoot();
+        unsubscribe();
+    };
 }
 
 export function subscribeMobLocations(onUpdate: (data: any) => void): () => void {
@@ -378,6 +436,7 @@ export const toggleCrushStatus = async (mobNo: number, area: string, locationId:
 };
 
 async function workerFetch(path: string, init: RequestInit = {}): Promise<Response> {
+    await firebaseReady;
     let user = auth.currentUser;
     if (!user) {
         await initializeAuth();

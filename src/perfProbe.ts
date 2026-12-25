@@ -3,7 +3,7 @@
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { getToken } from "firebase/app-check";
 import { getFirestore, collection, doc, onSnapshot } from "firebase/firestore";
-import { appCheck, isPrimaryRealtimeConnected } from "./server";
+import { appCheck, firebaseReady, isPrimaryRealtimeConnected } from "./server";
 import { getState } from "./dataManager";
 
 if (new URLSearchParams(location.search).has("perf")) {
@@ -15,36 +15,38 @@ if (new URLSearchParams(location.search).has("perf")) {
 
   mark("プログラム開始");
 
-  getToken(appCheck, false)
-    .then(() => mark("App Check 完了"))
-    .catch(() => mark("App Check 失敗"));
+  void firebaseReady.then(() => {
+    getToken(appCheck, false)
+      .then(() => mark("App Check 完了"))
+      .catch(() => mark("App Check 失敗"));
 
-  const unsubscribe = onAuthStateChanged(getAuth(), user => {
-    if (!user) return;
-    unsubscribe();
-    mark("ログイン復元");
-    user.getIdToken()
-      .then(() => mark("IDトークン完了"))
-      .catch(() => mark("IDトークン失敗"));
-  });
-
-  const db = getFirestore();
-  const watch = (label: string, ref: any) => {
-    const stop = onSnapshot(ref, { includeMetadataChanges: true }, (snap: any) => {
-      if (snap.metadata.fromCache) {
-        mark(`${label} キャッシュ`);
-        return;
-      }
-      mark(`${label} サーバー`);
-      stop();
+    const unsubscribe = onAuthStateChanged(getAuth(), user => {
+      if (!user) return;
+      unsubscribe();
+      mark("ログイン復元");
+      user.getIdToken()
+        .then(() => mark("IDトークン完了"))
+        .catch(() => mark("IDトークン失敗"));
     });
-  };
-  watch("status S", doc(db, "mob_status", "s_latest"));
-  watch("status A", doc(db, "mob_status", "a_latest"));
-  watch("status F", doc(db, "mob_status", "f_latest"));
-  watch("maintenance", doc(db, "shared_data", "maintenance"));
-  watch("memo", doc(db, "shared_data", "memo"));
-  watch("locations", collection(db, "mob_locations"));
+
+    const db = getFirestore();
+    const watch = (label: string, ref: any) => {
+      const stop = onSnapshot(ref, { includeMetadataChanges: true }, (snap: any) => {
+        if (snap.metadata.fromCache) {
+          mark(`${label} キャッシュ`);
+          return;
+        }
+        mark(`${label} サーバー`);
+        stop();
+      });
+    };
+    watch("status S", doc(db, "mob_status", "s_latest"));
+    watch("status A", doc(db, "mob_status", "a_latest"));
+    watch("status F", doc(db, "mob_status", "f_latest"));
+    watch("maintenance", doc(db, "shared_data", "maintenance"));
+    watch("memo", doc(db, "shared_data", "memo"));
+    watch("locations", collection(db, "mob_locations"));
+  });
 
   const panel = document.createElement("pre");
   panel.style.cssText = "position:fixed;left:8px;top:8px;z-index:2147483647;margin:0;padding:8px;background:#000;color:#fff;font:12px/1.5 monospace;white-space:pre-wrap;max-width:calc(100vw - 16px);";

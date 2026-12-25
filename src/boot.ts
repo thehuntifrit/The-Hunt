@@ -1,0 +1,57 @@
+// 起動データ(Firebaseの設定と最新データ)を Worker から受け取る
+import { WORKER_BASE_URL } from "./servertime";
+
+export interface BootConfig {
+    firebase: Record<string, string>;
+    recaptchaSiteKey: string;
+}
+
+export interface BootData {
+    config: BootConfig;
+    docs: Record<string, any>;
+}
+
+const CONFIG_KEY = "huntBootConfig";
+const FIRST_TIMEOUT_MS = 3000;
+const ATTEMPTS_WITH_STORED_CONFIG = 2;
+
+function readStoredConfig(): BootConfig | null {
+    try {
+        const value = JSON.parse(localStorage.getItem(CONFIG_KEY) || "null");
+        return value?.firebase?.apiKey && value?.recaptchaSiteKey ? value : null;
+    } catch {
+        return null;
+    }
+}
+
+const storedConfig = readStoredConfig();
+
+async function requestBoot(): Promise<BootData | null> {
+    let delay = 1000;
+    // 保存済みの設定がなければ、受け取れるまで繰り返す
+    for (let attempt = 1; !storedConfig || attempt <= ATTEMPTS_WITH_STORED_CONFIG; attempt++) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), Math.min(FIRST_TIMEOUT_MS * attempt, 15000));
+        try {
+            const res = await fetch(`${WORKER_BASE_URL}boot`, { cache: "no-store", signal: ctrl.signal });
+            const data = res.ok ? await res.json() : null;
+            if (data?.success) {
+                try { localStorage.setItem(CONFIG_KEY, JSON.stringify(data.config)); } catch { /* 保存できなくても続行 */ }
+                return data as BootData;
+            }
+        } catch (e) {
+            console.warn("起動データの取得に失敗:", e);
+        } finally {
+            clearTimeout(timer);
+        }
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay = Math.min(delay * 2, 15000);
+    }
+    return null;
+}
+
+export const bootRequest: Promise<BootData | null> = requestBoot();
+
+export const configReady: Promise<BootConfig> = storedConfig
+    ? Promise.resolve(storedConfig)
+    : bootRequest.then(data => data!.config);
