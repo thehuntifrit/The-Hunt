@@ -1923,25 +1923,6 @@ function initAppEventListeners(): void {
     }
   });
 
-  mobUpdatedChannel.on(({ mobNo, mob }) => {
-    const mobMap = getMobMap();
-
-    if (!mobMap) return;
-
-    const cards = cardCache.get(String(mobNo));
-
-    if (cards) {
-      cards.forEach(card => updateCardFull(card, mob));
-    }
-
-    updateVisibleDetailCard(mobMap);
-
-    if (hasMobSortKeyChanged(mob)) {
-      invalidateSortCache();
-      sortAndRedistribute();
-    }
-  });
-
   filterSignal.subscribe(() => {
     ensureAllMobsCalculated();
     invalidateFilterCache();

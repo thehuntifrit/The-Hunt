@@ -467,6 +467,29 @@ export function recalcIfStale(mob: Mob, nowSec: number): void {
     recalcMob(mob, state.maintenance, { forceRecalc: true });
 }
 
+// 送信した討伐報告を、サーバーの反映を待たずに表示する。戻り値は取り消し用
+export function applyLocalReport(mobNo: number, killSec: number): () => void {
+    const mob = state.mobsMap.get(String(mobNo));
+    if (!mob) return () => { };
+    const before = { last: mob.last_kill_time, prev: mob.prev_kill_time };
+
+    const apply = (last: number | undefined, prev: number | undefined) => {
+        mob.last_kill_time = last;
+        mob.prev_kill_time = prev;
+        if (!state.initialLoadComplete) return;
+        mob.repopInfo = calculateRepop(mob, state.maintenance, { forceRecalc: true });
+        scheduleRepopTimer(mob.No, mob.repopInfo);
+        mobsBatchUpdatedChannel.emit({ mobNos: [mob.No], updateType: 'status' });
+        mobsTickChannel.emit();
+    };
+    apply(killSec, before.last);
+
+    return () => {
+        // サーバーから新しい値が届いていたら、そのままにする
+        if (mob.last_kill_time === killSec) apply(before.last, before.prev);
+    };
+}
+
 // ─── データ加工・読込 ────────────────────────────────────
 function processMobData(rawMobData: any, locationsData?: any): Mob[] {
     return Object.entries(rawMobData.mobs).map(([no, mobVal]: [string, any]) => {

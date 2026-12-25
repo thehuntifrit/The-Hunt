@@ -1,13 +1,13 @@
 import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc, setDoc, Timestamp } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc } from "firebase/firestore";
 import { initializeAuth as initFirebaseAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInAnonymously } from "firebase/auth";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken } from "firebase/app-check";
 
-import { getState, DOM, CONFIG, handleAppError } from "./dataManager";
+import { getState, DOM, CONFIG, handleAppError, applyLocalReport } from "./dataManager";
 import { closeReportModal } from "./modal";
 import { getMaintenanceRepop } from "./cal";
 import { now, WORKER_BASE_URL } from "./servertime";
-import { Mob, getRankFromNo } from "./types/mob";
+import { Mob } from "./types/mob";
 import { bootRequest, configReady, BootConfig } from "./boot";
 
 let db: ReturnType<typeof initializeFirestore>;
@@ -294,11 +294,44 @@ interface ReportResult {
     code?: string;
 }
 
+const WRITE_TIMEOUT_MS = 10000;
+
+const WRITE_ERROR_MESSAGES: Record<string, string> = {
+    invalid_mob: "Mobデータが正しくありません。",
+    invalid_time: "討伐日時が正しくありません。",
+    future_time: "現在時刻より10分以上未来の時刻は報告できません。",
+    memo_too_long: "メモは30文字以内で入力してください",
+    invalid_location: "スポーン位置が正しくありません。",
+    not_verified: "認証が必要です。",
+    unauthorized: "認証エラーが発生しました。ページを再読み込みして試してください。",
+    appcheck: "アプリの正当性を確認できませんでした。ページを再読み込みして試してください。",
+    region: "日本国外からは書き込みできません。"
+};
+
+async function postWrite(path: string, payload: Record<string, unknown>): Promise<ReportResult> {
+    const response = await workerFetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(WRITE_TIMEOUT_MS)
+    });
+    let data: any = null;
+    try { data = await response.json(); } catch { /* JSON以外のレスポンス */ }
+    if (response.ok && data?.success) return { success: true };
+
+    const reason = data?.reason;
+    return {
+        success: false,
+        error: WRITE_ERROR_MESSAGES[reason] || `送信に失敗しました。(${response.status})`,
+        code: reason === "not_verified" || reason === "unauthorized" ? "permission-denied" : reason
+    };
+}
+
 export const submitReport = async (mobNo: number, timeISO: string): Promise<ReportResult> => {
     const authData = ensureAuth();
     if (!authData) return { success: false, error: "認証エラー" };
 
-    const { lodestoneId, mobs } = authData;
+    const { mobs } = authData;
     const mob = mobs.find(m => m.No === mobNo);
     if (!mob) return { success: false, error: "Mobデータが見つかりません" };
 
@@ -334,37 +367,16 @@ export const submitReport = async (mobNo: number, timeISO: string): Promise<Repo
 
     closeReportModal();
 
+    const undo = applyLocalReport(mobNo, Math.floor(killTimeDate.getTime() / 1000));
     try {
-        const rank = getRankFromNo(mob.No);
-        let collectionSuffix = "s_latest";
-        if (rank === "A") collectionSuffix = "a_latest";
-        else if (rank === "F") collectionSuffix = "f_latest";
-
-        const docRef = doc(db, "mob_status", collectionSuffix);
-
-        const prevTimeSeconds = mob.last_kill_time || 0;
-        const prevTimestamp = prevTimeSeconds > 0
-            ? Timestamp.fromMillis(prevTimeSeconds * 1000)
-            : null;
-
-        const newData = {
-            [mobNo]: {
-                last_kill_time: Timestamp.fromDate(killTimeDate),
-                prev_kill_time: prevTimestamp,
-                reporter_id: lodestoneId
-            }
-        };
-
-        await setDoc(docRef, newData, { merge: true });
-        return { success: true };
+        const result = await postWrite('report', { mobNo, killTime: killTimeDate.getTime() });
+        if (!result.success) undo();
+        return result;
 
     } catch (error: any) {
+        undo();
         handleAppError(error, "報告送信失敗");
-        return {
-            success: false,
-            error: error.message || "通信失敗",
-            code: error.code || (error.message.includes("permission") ? "permission-denied" : "unknown")
-        };
+        return { success: false, error: error.message || "通信失敗" };
     }
 };
 
@@ -372,7 +384,7 @@ export const submitMemo = async (mobNo: number, memoText: string): Promise<Repor
     const authData = ensureAuth();
     if (!authData) return { success: false, error: "認証エラー" };
 
-    const { lodestoneId, mobs } = authData;
+    const { mobs } = authData;
     const mob = mobs.find(m => m.No === mobNo);
     if (!mob) return { success: false, error: "Mobデータエラー" };
 
@@ -382,26 +394,9 @@ export const submitMemo = async (mobNo: number, memoText: string): Promise<Repor
     }
 
     try {
-        const docRef = doc(db, "shared_data", "memo");
-
-        if (!cleanMemo) {
-            await setDoc(docRef, {
-                [mobNo]: []
-            }, { merge: true });
-            return { success: true };
-        }
-
-        const memoData = {
-            memo_text: cleanMemo,
-            created_at: Timestamp.fromMillis(now()),
-            reporter_id: lodestoneId
-        };
-
-        await setDoc(docRef, {
-            [mobNo]: [memoData]
-        }, { merge: true });
-
-        return { success: true };
+        const result = await postWrite('memo', { mobNo, text: cleanMemo });
+        if (!result.success) handleAppError(new Error(result.error), "メモ保存失敗");
+        return result;
 
     } catch (error: any) {
         handleAppError(error, "メモ保存失敗");
@@ -413,22 +408,12 @@ export const toggleCrushStatus = async (mobNo: number, area: string, locationId:
     const authData = ensureAuth();
     if (!authData) return { success: false };
 
-    const { lodestoneId } = authData;
     if (!area) return { success: false };
 
     try {
-        const instance = mobNo % 10;
-        const docRef = doc(db, "mob_locations", `${area}_${instance}`);
-        const fieldName = nextCulled ? "culled_at" : "uncull_at";
-        const updateKey = `points.${locationId}.${fieldName}`;
-
-        const updatePayload = {
-            [updateKey]: Timestamp.fromMillis(now()),
-            [`points.${locationId}.reporter_id`]: lodestoneId
-        };
-
-        await setDoc(docRef, updatePayload, { merge: true });
-        return { success: true };
+        const result = await postWrite('cull', { mobNo, locationId, culled: nextCulled });
+        if (!result.success) console.warn("スポーン状態更新失敗:", result.error);
+        return { success: result.success };
     } catch (error) {
         handleAppError(error, "スポーン状態更新失敗", false);
         return { success: false };
