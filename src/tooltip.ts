@@ -29,6 +29,13 @@ function buildTimeCell(hm: string, ss: string): HTMLElement {
   return time;
 }
 
+function createSep(): HTMLElement {
+  const sep = document.createElement("div");
+  sep.className = "tip-sep";
+  sep.setAttribute("aria-hidden", "true");
+  return sep;
+}
+
 function renderRangeRows(tip: HTMLElement, inRow: RegExpMatchArray, outRow: RegExpMatchArray): void {
   const [inDate, inHm] = inRow[2].split(" ");
   const outHm = outRow[2].split(" ")[1];
@@ -44,14 +51,28 @@ function renderRangeRows(tip: HTMLElement, inRow: RegExpMatchArray, outRow: RegE
   endMark.className = "tip-range-mark";
   endMark.textContent = "～";
 
-  grid.append(startDate, buildTimeCell(inHm, inRow[3]), endMark, buildTimeCell(outHm, outRow[3]));
+  grid.append(startDate, buildTimeCell(inHm, inRow[3]), createSep(), endMark, buildTimeCell(outHm, outRow[3]));
   tip.replaceChildren(grid);
 }
 
 function renderTipContent(tip: HTMLElement, text: string): void {
-  const rows = text.split("\n").map((line) => line.match(TIME_ROW));
+  const rawLines = text.split("\n");
+  const rows = rawLines.map((line) => line.match(TIME_ROW));
   if (rows.length === 0 || !rows.every(Boolean)) {
-    tip.textContent = text;
+    if (rawLines.length <= 1) {
+      tip.textContent = text;
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "tip-lines";
+    rawLines.forEach((line, i) => {
+      if (i > 0) wrap.append(createSep());
+      const lineEl = document.createElement("div");
+      lineEl.className = "tip-line";
+      lineEl.textContent = line;
+      wrap.append(lineEl);
+    });
+    tip.replaceChildren(wrap);
     return;
   }
   if (rows.length === 2 && rows[0]![1] === "In" && rows[1]![1] === "Out") {
@@ -60,7 +81,8 @@ function renderTipContent(tip: HTMLElement, text: string): void {
   }
   const grid = document.createElement("div");
   grid.className = "tip-rows";
-  rows.forEach((m) => {
+  rows.forEach((m, i) => {
+    if (i > 0) grid.append(createSep());
     const label = document.createElement("span");
     label.className = "tip-row-label";
     label.textContent = m![1];
@@ -116,9 +138,13 @@ function hideTip(): void {
   owner = null;
 }
 
+function isTruncatedTipHidden(el: HTMLElement): boolean {
+  return el.hasAttribute("data-tip-truncate") && el.scrollWidth <= el.clientWidth;
+}
+
 function showTip(el: HTMLElement): void {
   const text = el.dataset.tip?.trim();
-  if (!text || !el.isConnected || document.body.classList.contains("magnifier-active")) {
+  if (!text || !el.isConnected || isTruncatedTipHidden(el) || document.body.classList.contains("magnifier-active")) {
     hideTip();
     return;
   }
@@ -132,17 +158,24 @@ function showTip(el: HTMLElement): void {
 }
 
 function findTipTarget(t: EventTarget | null): HTMLElement | null {
-  if (!(t instanceof Element)) return null;
-  const el = t.closest<HTMLElement>("[data-tip],[title]");
-  if (!el) return null;
+  let cur: Element | null = t instanceof Element ? t : null;
+  while (cur) {
+    const el = cur.closest<HTMLElement>("[data-tip],[title]");
+    if (!el) return null;
 
-  const title = el.getAttribute("title");
-  if (title) {
-    if (!el.dataset.tip) el.dataset.tip = title;
-    if (!el.hasAttribute("aria-label") && !el.textContent?.trim()) el.setAttribute("aria-label", title);
-    el.removeAttribute("title");
+    const title = el.getAttribute("title");
+    if (title) {
+      if (!el.dataset.tip) el.dataset.tip = title;
+      if (!el.hasAttribute("aria-label") && !el.textContent?.trim()) el.setAttribute("aria-label", title);
+      el.removeAttribute("title");
+    }
+    if (isTruncatedTipHidden(el)) {
+      cur = el.parentElement;
+      continue;
+    }
+    return el.dataset.tip ? el : null;
   }
-  return el.dataset.tip ? el : null;
+  return null;
 }
 
 export function initTooltip(): void {
@@ -183,7 +216,7 @@ export function initTooltip(): void {
 
   document.addEventListener("click", (e) => {
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-tip-tap], .spawn-point") : null;
-    if (!el || !isTouchLike(e)) return;
+    if (!el || !isTouchLike(e) || isTruncatedTipHidden(el)) return;
     if (!el.dataset.tip && el.dataset.tooltip) el.dataset.tip = el.dataset.tooltip;
     if (!el.dataset.tip) return;
     if (!el.classList.contains("spawn-point") && el.dataset.tipTap !== "pass") e.stopPropagation();

@@ -306,7 +306,9 @@ The-Hunt/
   - 旧月齢専用ツールチップ（`initMoonTooltip`）および `data-tooltip` / `data-tip-x` / `data-tip-y` を統合し、`[data-tip]` と `[title]`（自動で `data-tip` へ移し、空テキスト要素には `aria-label` も補完）を一括処理します。
   - マウス操作では `SHOW_DELAY_MS = 120ms` 後にカーソル種別に応じたオフセット（`pointer` / `crosshair` / `default`）で追従表示します。
   - タッチ操作（`hover: none` または `pointerType === "touch"`）では `[data-tip-tap]` および `.spawn-point` のタップで表示／非表示を切り替えます。
-  - 時限モブの時間欄 (`.moblist-time-col`) に設定された `"In MM/DD HH:MM:SS\nOut MM/DD HH:MM:SS"` 形式のテキストは、`TIME_ROW` 正規表現で 3 列グリッド (`.tip-rows`) に整形描画します。
+  - 時限モブの時間欄 (`.moblist-time-col`) に設定された `"In MM/DD HH:MM:SS\nOut MM/DD HH:MM:SS"` 形式のテキストは、`TIME_ROW` 正規表現で 2 行のレンジ表示 (`.tip-range`) または 3 列グリッド (`.tip-rows`) に整形描画します。
+  - `[data-tip-truncate]` 属性を持つ要素（リスト `.moblist-name`・詳細カード `.mobcard-name`・討伐報告モーダル `.modal-mob-name` の `.name-text`）は、テキストが省略表示されている場合（`scrollWidth > clientWidth`）のみツールチップを表示します。
+  - 複数行になるツールチップ（改行を含むテキスト、`.tip-range`、`.tip-rows`）では、各行の間に幅 80% の薄い区切り線 (`.tip-sep`, `--c-row-line`) を挿入します。
   - 共有メモアイコン (`.memo-icon-container`)、月齢アイコン (`.js-moon-clock`)、スポーンポイント (`.spawn-point`) もこの仕組みを利用します。
 - **討伐報告 (`submitReport`, `src/modal.ts`)**:
   - A ランクはボタン押下で現在サーバー時刻を即時送信（`instant`）。S・F ランクは日時入力モーダル（`modal`）を開きます。

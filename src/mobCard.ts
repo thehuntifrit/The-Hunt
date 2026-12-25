@@ -60,16 +60,18 @@ export function renderNameWithInstance(container: HTMLElement, name: string): vo
   const textEl = document.createElement("span");
   textEl.className = "name-text";
 
+  const displayName = match ? match[2] : name;
   if (match) {
-    const instance = match[1];
-    const realName = match[2];
     const badge = document.createElement("span");
     badge.className = "instance-badge";
-    badge.textContent = instance;
+    badge.textContent = match[1];
     container.appendChild(badge);
-    textEl.textContent = realName;
-  } else {
-    textEl.textContent = name;
+  }
+  textEl.textContent = displayName;
+  textEl.dataset.tip = displayName;
+  textEl.setAttribute("data-tip-truncate", "");
+  if (!container.classList.contains("moblist-name")) {
+    textEl.setAttribute("data-tip-tap", "");
   }
   container.appendChild(textEl);
 }

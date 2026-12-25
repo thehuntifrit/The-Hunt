@@ -805,3 +805,23 @@ body {
 .tip-range-mark {
   justify-self: center;
 }
+
+/* 複数行ツールチップの行間区切り線 */
+.tip-sep {
+  grid-column: 1 / -1;
+  justify-self: center;
+  align-self: center;
+  width: 80%;
+  height: 1px;
+  margin: 3px auto;
+  background: var(--c-row-line);
+}
+
+.tip-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.tip-line {
+  min-height: 1.4em;
+}
