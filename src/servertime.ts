@@ -67,13 +67,29 @@ async function syncTime(): Promise<void> {
     }
 }
 
+let initialOffset: Promise<number | null> | null = null;
+
+export function useInitialTime(source: Promise<number | null>): void {
+    initialOffset = source;
+}
+
+// 起動時は /boot の結果を使い、使えなければ /time で合わせる
+async function syncFirst(): Promise<void> {
+    const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 3000));
+    const value = initialOffset ? await Promise.race([initialOffset, timeout]) : null;
+    if (value === null) return syncTime();
+    offset = value;
+    hasSynced = true;
+    syncListeners.forEach(cb => { try { cb(); } catch { /* 通知側の失敗は無視 */ } });
+}
+
 let started = false;
 
 export function startTimeSync(): void {
     if (started) return;
     started = true;
 
-    void syncTime();
+    void syncFirst();
     setInterval(() => void syncTime(), TIME_SYNC_INTERVAL_MS);
 
     window.addEventListener("online", () => { if (!hasSynced) void syncTime(); });

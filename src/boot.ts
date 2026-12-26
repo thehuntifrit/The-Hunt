@@ -1,5 +1,5 @@
 // 起動データ(Firebaseの設定と最新データ)を Worker から受け取る
-import { WORKER_BASE_URL } from "./servertime";
+import { WORKER_BASE_URL, useInitialTime } from "./servertime";
 
 export interface BootConfig {
     firebase: Record<string, string>;
@@ -9,6 +9,7 @@ export interface BootConfig {
 export interface BootData {
     config: BootConfig;
     docs: Record<string, any>;
+    time?: { received: number; sent: number };
 }
 
 const CONFIG_KEY = "huntBootConfig";
@@ -53,6 +54,20 @@ async function requestBoot(): Promise<BootData | null> {
 }
 
 export const bootRequest: Promise<BootData | null> = requestBoot();
+
+// /boot の時刻情報と通信記録から、端末の時計のずれを求める(求められなければ null)
+function bootOffset(time: BootData["time"]): number | null {
+    const entry = performance.getEntriesByName(`${WORKER_BASE_URL}boot`).pop() as PerformanceResourceTiming | undefined;
+    if (!time || !entry?.requestStart || !entry.responseStart) return null;
+    if (entry.responseStart - entry.requestStart - (time.sent - time.received) > 1000) return null;
+    const base = Date.now() - performance.now();
+    return ((time.received - (base + entry.requestStart)) + (time.sent - (base + entry.responseStart))) / 2;
+}
+
+useInitialTime(bootRequest.then(async data => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return data ? bootOffset(data.time) : null;
+}));
 
 export const configReady: Promise<BootConfig> = storedConfig
     ? Promise.resolve(storedConfig)
