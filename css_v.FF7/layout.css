@@ -765,12 +765,16 @@ body {
   animation: win-fade 0.12s ease-out;
 }
 
+.app-tooltip.is-nowrap {
+  max-width: calc(100vw - 16px);
+}
+
 /* ツールチップ内の In / Out 行(左揃え | 中央揃え | 右揃え の3列) */
 .tip-rows {
   display: grid;
   grid-template-columns: auto auto auto;
   column-gap: 6px;
-  row-gap: 2px;
+  row-gap: 0;
   align-items: baseline;
   white-space: nowrap;
 }
@@ -797,7 +801,7 @@ body {
   display: grid;
   grid-template-columns: auto auto;
   column-gap: 5px;
-  row-gap: 2px;
+  row-gap: 0;
   align-items: baseline;
   white-space: nowrap;
 }
@@ -811,9 +815,9 @@ body {
   grid-column: 1 / -1;
   justify-self: center;
   align-self: center;
-  width: 80%;
+  width: min(calc(80% + 19px), calc(100% + 10px));
   height: 1px;
-  margin: 3px auto;
+  margin: 1.5px auto;
   background: var(--c-row-line);
 }
 

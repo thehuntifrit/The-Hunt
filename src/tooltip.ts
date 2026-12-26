@@ -151,6 +151,7 @@ function showTip(el: HTMLElement): void {
   const tip = getTip();
   const off = follow ? (CURSOR_OFFSETS[getComputedStyle(el).cursor] ?? CURSOR_OFFSETS.default) : CURSOR_OFFSETS.default;
   curX = off.x; curY = off.y;
+  tip.classList.toggle("is-nowrap", el.hasAttribute("data-tip-truncate"));
   renderTipContent(tip, text);
   tip.classList.add("is-open");
   place();
