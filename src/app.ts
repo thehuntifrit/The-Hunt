@@ -23,6 +23,7 @@ import {
   realtimeStatusChannel
 } from "./signals";
 import { openUserManual } from "./readme";
+import { renderInfoWithRust } from "./uiRust";
 
 // ─── 定数 ───────────────────────────────────────────────
 const cardCache = new Map<string, Set<HTMLElement>>();
@@ -413,17 +414,9 @@ export function renderMaintenanceStatus(): void {
 
   const hasMaintenance = maintenance.is_active || maintenance.scheduled || !!maintenance.ended;
 
-  maintPanels.forEach(p => {
-    p.classList.toggle("is-maint-time", hasMaintenance);
-    p.classList.toggle("is-maint-empty", !hasMaintenance);
-    if (!hasMaintenance) {
-      p.textContent = "現在予定されているメンテナンスはありません";
-      return;
-    }
-    const start = formatMMDDHHmm(maintenance.start_time);
-    const end = maintenance.end_time ? formatMMDDHHmm(maintenance.end_time) : "";
-    p.textContent = end ? `${start} ～ ${end}` : `${start} ～`;
-  });
+  const maintText = !hasMaintenance
+    ? "現在予定されているメンテナンスはありません"
+    : `${formatMMDDHHmm(maintenance.start_time)} ～ ${maintenance.end_time ? formatMMDDHHmm(maintenance.end_time) : ""}`.trim();
 
   const telopMsg = (maintenance && maintenance.message && maintenance.message.trim() !== "") ? maintenance.message : "";
 
@@ -433,22 +426,36 @@ export function renderMaintenanceStatus(): void {
     if (el.textContent !== nameToDisplay) el.textContent = nameToDisplay;
   });
 
-  telopPanels.forEach(p => {
-    p.textContent = "";
-    const msgSpan = document.createElement("span");
-    if (telopMsg) {
-      const parts = telopMsg.split(/\/\/|<br>/i);
-      parts.forEach((part, i) => {
-        msgSpan.appendChild(document.createTextNode(part));
-        if (i < parts.length - 1) {
-          msgSpan.appendChild(document.createElement('br'));
-        }
-      });
-    } else {
-      msgSpan.textContent = "メッセージはありません。";
-    }
-    p.appendChild(msgSpan);
-  });
+  if (!renderInfoWithRust([maintText, hasMaintenance, telopMsg], renderMaintenanceStatus)) {
+    maintPanels.forEach(p => {
+      p.classList.toggle("is-maint-time", hasMaintenance);
+      p.classList.toggle("is-maint-empty", !hasMaintenance);
+      if (!hasMaintenance) {
+        p.textContent = "現在予定されているメンテナンスはありません";
+        return;
+      }
+      const start = formatMMDDHHmm(maintenance.start_time);
+      const end = maintenance.end_time ? formatMMDDHHmm(maintenance.end_time) : "";
+      p.textContent = end ? `${start} ～ ${end}` : `${start} ～`;
+    });
+
+    telopPanels.forEach(p => {
+      p.textContent = "";
+      const msgSpan = document.createElement("span");
+      if (telopMsg) {
+        const parts = telopMsg.split(/\/\/|<br>/i);
+        parts.forEach((part, i) => {
+          msgSpan.appendChild(document.createTextNode(part));
+          if (i < parts.length - 1) {
+            msgSpan.appendChild(document.createElement('br'));
+          }
+        });
+      } else {
+        msgSpan.textContent = "メッセージはありません。";
+      }
+      p.appendChild(msgSpan);
+    });
+  }
 
   document.querySelectorAll(`.appnav-btn[data-nav-id="maintenance"]`)
     .forEach(btn => btn.classList.toggle("has-alert", hasMaintenance));

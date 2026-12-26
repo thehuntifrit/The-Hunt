@@ -24,6 +24,7 @@ AGENTS.md
 
 # Rust BUILD
 hunt-core/target/
+hunt-ui/target/
 
 # Rust worker
 hunt-auth-rs/
