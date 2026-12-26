@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <script>
+        window.__huntBoot = fetch("https://hunt-auth-rs.the-hunt-ifrit.workers.dev/boot", { cache: "no-store", signal: AbortSignal.timeout(3000) }).catch(() => null);
+    </script>
     <title>The Hunt</title>
     <link rel="icon" type="image/png" href="./icon/The_Hunt.png">
     <link rel="preconnect" href="https://www.gstatic.com" crossorigin>

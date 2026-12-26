@@ -33,7 +33,9 @@ async function requestBoot(): Promise<BootData | null> {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), Math.min(FIRST_TIMEOUT_MS * attempt, 15000));
         try {
-            const res = await fetch(`${WORKER_BASE_URL}boot`, { cache: "no-store", signal: ctrl.signal });
+            // index.html の先頭で始めた要求があれば使う(失敗していたら取り直す)
+            const early: Response | null | undefined = attempt === 1 ? await (window as any).__huntBoot : null;
+            const res = early || await fetch(`${WORKER_BASE_URL}boot`, { cache: "no-store", signal: ctrl.signal });
             const data = res.ok ? await res.json() : null;
             if (data?.success) {
                 try { localStorage.setItem(CONFIG_KEY, JSON.stringify(data.config)); } catch { /* 保存できなくても続行 */ }
