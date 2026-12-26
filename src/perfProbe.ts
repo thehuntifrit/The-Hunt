@@ -1,9 +1,6 @@
 // 一時的な計測用。原因が分かったら、このファイルと app.ts の import を削除する
 // URL の末尾に ?perf を付けて開いたときだけ動く
-import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { getToken } from "firebase/app-check";
-import { getFirestore, collection, doc, onSnapshot } from "firebase/firestore";
-import { appCheck, firebaseReady, isPrimaryRealtimeConnected } from "./server";
+import { appCheck, firebaseReady, isPrimaryRealtimeConnected, sdk } from "./server";
 import { getState } from "./dataManager";
 
 if (new URLSearchParams(location.search).has("perf")) {
@@ -16,6 +13,8 @@ if (new URLSearchParams(location.search).has("perf")) {
   mark("プログラム開始");
 
   void firebaseReady.then(() => {
+    const { getAuth, onAuthStateChanged, getToken, getFirestore, collection, doc, onSnapshot } = sdk;
+
     getToken(appCheck, false)
       .then(() => mark("App Check 完了"))
       .catch(() => mark("App Check 失敗"));

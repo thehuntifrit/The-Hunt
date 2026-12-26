@@ -1,8 +1,3 @@
-import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, onSnapshot, doc } from "firebase/firestore";
-import { initializeAuth as initFirebaseAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInAnonymously } from "firebase/auth";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken } from "firebase/app-check";
-
 import { getState, DOM, CONFIG, handleAppError, applyLocalReport } from "./dataManager";
 import { closeReportModal } from "./modal";
 import { getMaintenanceRepop } from "./cal";
@@ -10,11 +5,18 @@ import { now, WORKER_BASE_URL } from "./servertime";
 import { Mob } from "./types/mob";
 import { bootRequest, configReady, BootConfig } from "./boot";
 
-let db: ReturnType<typeof initializeFirestore>;
-let auth: ReturnType<typeof initFirebaseAuth>;
-export let appCheck: ReturnType<typeof initializeAppCheck>;
+type Sdk = typeof import("./firebaseSdk");
+
+export let sdk: Sdk;
+let db: ReturnType<Sdk["initializeFirestore"]>;
+let auth: ReturnType<Sdk["initializeAuth"]>;
+export let appCheck: ReturnType<Sdk["initializeAppCheck"]>;
+
+// 設定を待たずに、読み込みだけ先に始める
+const sdkRequest = import("./firebaseSdk");
 
 function initFirebase(config: BootConfig): void {
+    const { initializeApp, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, initializeAuth: initFirebaseAuth, indexedDBLocalPersistence, browserLocalPersistence, initializeAppCheck, ReCaptchaEnterpriseProvider } = sdk;
     const app = initializeApp(config.firebase);
     db = initializeFirestore(app, {
         localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
@@ -31,7 +33,10 @@ function initFirebase(config: BootConfig): void {
     });
 }
 
-export const firebaseReady: Promise<void> = configReady.then(initFirebase);
+export const firebaseReady: Promise<void> = Promise.all([sdkRequest, configReady]).then(([module, config]) => {
+    sdk = module;
+    initFirebase(config);
+});
 
 let anonymousSignInPromise: Promise<string | null> | null = null;
 export let lastAuthFatalError: string | null = null;
@@ -49,12 +54,12 @@ export async function initializeAuth(): Promise<string | null> {
             unsubscribe();
             resolve(uid);
         };
-        const unsubscribe = onAuthStateChanged(auth, (user: any) => {
+        const unsubscribe = sdk.onAuthStateChanged(auth, (user: any) => {
             if (user) {
                 finish(user.uid);
             } else {
                 if (!anonymousSignInPromise) {
-                    anonymousSignInPromise = signInAnonymously(auth)
+                    anonymousSignInPromise = sdk.signInAnonymously(auth)
                         .then((cred) => cred.user?.uid ?? null)
                         .catch((error: any) => {
                             const code = String(error?.code || "");
@@ -181,7 +186,7 @@ export function subscribeMobStatusDocs(onUpdate: (data: any, isAllLoaded: boolea
     });
     const unsubs = docIds.map(id =>
         listenWithRetry((onOk, onError) =>
-            onSnapshot(doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
+            sdk.onSnapshot(sdk.doc(db, "mob_status", id), { includeMetadataChanges: true }, (snap: any) => {
                 onOk();
                 if (isStaleCache(snap, serverIds.has(id), booted)) return;
                 receivedIds.add(id);
@@ -207,7 +212,7 @@ export function subscribeMobMemos(onUpdate: (data: any) => void): () => void {
         onUpdate(docs.memo || {});
     });
     const unsubscribe = listenWithRetry((onOk, onError) =>
-        onSnapshot(doc(db, "shared_data", "memo"), { includeMetadataChanges: true }, (snap: any) => {
+        sdk.onSnapshot(sdk.doc(db, "shared_data", "memo"), { includeMetadataChanges: true }, (snap: any) => {
             onOk();
             if (isStaleCache(snap, realtimeOk.memo, booted)) return;
             if (!snap.metadata?.fromCache) realtimeOk.memo = true;
@@ -229,7 +234,7 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
         onUpdate(docs.maintenance);
     });
     const unsubscribe = listenWithRetry((onOk, onError) =>
-        onSnapshot(doc(db, "shared_data", "maintenance"), { includeMetadataChanges: true }, (snap: any) => {
+        sdk.onSnapshot(sdk.doc(db, "shared_data", "maintenance"), { includeMetadataChanges: true }, (snap: any) => {
             onOk();
             if (isStaleCache(snap, realtimeOk.maintenance, booted)) return;
             if (!snap.metadata?.fromCache) realtimeOk.maintenance = true;
@@ -249,7 +254,7 @@ export function subscribeMobLocations(onUpdate: (data: any) => void): () => void
     const map: Record<string, any> = {};
     return listenWithRetry((onOk, onError) => {
         for (const k of Object.keys(map)) delete map[k];
-        return onSnapshot(collection(db, "mob_locations"), { includeMetadataChanges: true }, (snapshot: any) => {
+        return sdk.onSnapshot(sdk.collection(db, "mob_locations"), { includeMetadataChanges: true }, (snapshot: any) => {
             onOk();
             if (!snapshot.metadata?.fromCache) realtimeOk.locations = true;
             snapshot.docChanges().forEach((change: any) => {
@@ -431,7 +436,7 @@ async function workerFetch(path: string, init: RequestInit = {}): Promise<Respon
 
     const [idToken, appCheckToken] = await Promise.all([
         user.getIdToken(),
-        getAppCheckToken(appCheck, false).catch((e: any) => {
+        sdk.getToken(appCheck, false).catch((e: any) => {
             console.warn("App Check token unavailable:", e);
             return null;
         })
