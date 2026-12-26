@@ -1028,7 +1028,7 @@ function isDomOrderCurrent(list: HTMLElement, groups: Record<string, Mob[]>): bo
   return i === children.length;
 }
 
-const syncDomOrder = function (): void {
+const syncDomOrder = function (quick = false): void {
   if (!DOM.pcLeftList) return;
   const list = DOM.pcLeftList;
 
@@ -1061,7 +1061,8 @@ const syncDomOrder = function (): void {
 
   // FLIP用: 並べ替え前の、全要素の位置を記録する(画面1つ分の範囲だけを、あとで動かす)
   const oldRects = new Map<HTMLElement, DOMRect>();
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = quick || prefersReduced;
   const listRect = list.getBoundingClientRect();
   const minY = listRect.top - 120;
   const maxY = listRect.bottom + 120;
@@ -1285,6 +1286,11 @@ const syncDomOrder = function (): void {
     }
   }
 
+  // 絞り込みの切り替えでは、行を動かさず一覧全体をふわっと表示する
+  if (quick && !prefersReduced) {
+    list.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 100, easing: "ease-out" });
+  }
+
   // 今回の並び順に対応するソート条件を保存する
   rememberMobSortKeys(sortedMobs);
 };
@@ -1350,8 +1356,8 @@ export function showDetailOnly(): void {
   updateVisibleDetailCard(getMobMap());
 }
 
-function filterAndRender(options: { isInitialLoad?: boolean } = {}): void {
-  const { isInitialLoad = false } = options;
+function filterAndRender(options: { isInitialLoad?: boolean; quick?: boolean } = {}): void {
+  const { isInitialLoad = false, quick = false } = options;
   if (document.visibilityState === 'hidden' && !isInitialLoad) {
     needsCatchUp = true;
     return;
@@ -1378,7 +1384,7 @@ function filterAndRender(options: { isInitialLoad?: boolean } = {}): void {
   }
 
   if (DOM.pcLeftList) {
-    syncDomOrder();
+    syncDomOrder(quick);
   }
 
   renderDetailPane();
@@ -1926,7 +1932,7 @@ function initAppEventListeners(): void {
   filterSignal.subscribe(() => {
     ensureAllMobsCalculated();
     invalidateFilterCache();
-    filterAndRender();
+    filterAndRender({ quick: true });
   });
 
   mobsTickChannel.on(() => updateProgressBarsOptimized());
