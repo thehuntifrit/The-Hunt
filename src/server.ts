@@ -269,18 +269,26 @@ export function subscribeMobLocations(onUpdate: (data: any) => void): () => void
     });
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function normalizePoints(data: any): Record<string, any> {
-    const result: Record<string, any> = {};
+    const result: Record<string, any> = Object.create(null);
+    if (!data || typeof data !== "object") return result;
     for (const [key, value] of Object.entries(data)) {
         if (key.startsWith("points.")) {
             const [, locId, field] = key.split(".");
-            if (!result[locId]) result[locId] = {};
+            if (!locId || !field || UNSAFE_KEYS.has(locId) || UNSAFE_KEYS.has(field)) continue;
+            if (!Object.prototype.hasOwnProperty.call(result, locId)) result[locId] = Object.create(null);
             result[locId][field] = value;
         }
         else if (key === "points" && typeof value === "object" && value !== null) {
             for (const [locId, locData] of Object.entries(value)) {
-                if (!result[locId]) result[locId] = {};
-                Object.assign(result[locId], locData!);
+                if (!locId || UNSAFE_KEYS.has(locId) || typeof locData !== "object" || locData === null) continue;
+                if (!Object.prototype.hasOwnProperty.call(result, locId)) result[locId] = Object.create(null);
+                for (const [field, fieldVal] of Object.entries(locData)) {
+                    if (!field || UNSAFE_KEYS.has(field)) continue;
+                    result[locId][field] = fieldVal;
+                }
             }
         }
     }

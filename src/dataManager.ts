@@ -704,11 +704,12 @@ function applyPendingRealtimeData(): void {
         current.forEach(m => {
             const memos = memoData[m.No] || [];
             const latest = memos[0];
-            if (latest) {
+            if (latest && typeof latest.memo_text === "string") {
                 m.memo_text = latest.memo_text;
-                m.memo_updated_at = latest.created_at?.seconds || 0;
+                m.memo_updated_at = typeof latest.created_at?.seconds === "number" ? latest.created_at.seconds : 0;
             } else {
                 m.memo_text = "";
+                m.memo_updated_at = 0;
             }
         });
         state.pendingMemoData = null;
@@ -950,9 +951,9 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             const latest = memos[0];
             const oldMemo = mob.memo_text;
 
-            if (latest) {
+            if (latest && typeof latest.memo_text === "string") {
                 mob.memo_text = latest.memo_text;
-                mob.memo_updated_at = latest.created_at?.seconds || 0;
+                mob.memo_updated_at = typeof latest.created_at?.seconds === "number" ? latest.created_at.seconds : 0;
             } else {
                 mob.memo_text = "";
                 mob.memo_updated_at = 0;
