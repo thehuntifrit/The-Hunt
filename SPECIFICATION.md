@@ -363,9 +363,10 @@ The-Hunt/
      - メンテ・障害復旧を検知したら `shared_data/maintenance` に反映し、`appnav` のメンテナンス時間（赤点表示：開始 7 日前 ～ 終了 4 日後）に反映する。
      - 一部エリアメンテ・緊急メンテ・障害復旧については、取得できた終了（復旧）時刻を `serverUp`（起算時刻）にも設定する（当面は全モブ共通扱いで割り切り、将来的にエリア別起点を持つ拡張余地を残す）。
 
-2. **部品B：更新通知（Push / デプロイ連動 → 静的配信）**
-   - Firestore への手書き告知を廃止し、`vite.config.js` のビルド時に `__APP_VERSION__` と `version.json` を自動生成する（`public/sw.js` では `version.json` をキャッシュ対象外に設定）。
-   - クライアント（`src/app.ts`）が `./version.json` を `cache: "no-store"` で確認し、バージョンが異なれば告知パネルに「新しいバージョンがあります」＋再読み込みボタンを表示する（リロードで解消）。
+2. **部品B：更新検知・自動リロード（`package.json` バージョン連動 → 静的配信）**
+   - `vite.config.js` のビルド時に `package.json` の `version` を `__APP_VERSION__` と `version.json` に書き出す（`public/sw.js` では `version.json` をキャッシュ対象外に設定）。
+   - 起動時に 1 回だけ `./version.json` を `cache: "no-store"` で確認し、バージョンが異なればローディング画面に「サイトの更新があります。リロードします…」を表示してキャッシュ削除＋自動リロードを 1 回行う（`sessionStorage` でループ防止）。
+   - 既にリロード済みでも一致しない場合（または `sessionStorage` 利用不可時）は自動リロードせず、ヘッダーに点滅する「更新⚠️」ボタンを表示して手動更新を促す。告知パネル（`telop`）には連動させない。
 
 3. **部品C：実起動時刻の監視（メンテ中の限定レンジ → Firestore）**
    - **スクリプト / ワークフロー**: `scripts/check-server-boot.js` / `.github/workflows/boot-monitor.yml`

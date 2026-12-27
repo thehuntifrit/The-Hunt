@@ -431,6 +431,49 @@ body {
   line-height: 1;
 }
 
+.header-update-btn {
+  flex-shrink: 0;
+  margin: 0 auto 0 10px;
+  padding: 2px 7px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--c-gold);
+  background: transparent;
+  border: 1px solid var(--c-gold);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  animation: header-update-blink 1.1s ease-in-out infinite;
+}
+
+.header-update-btn:hover {
+  color: var(--c-text-hi);
+}
+
+.header-update-btn:disabled {
+  animation: none;
+  opacity: 0.7;
+  cursor: default;
+}
+
+@keyframes header-update-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-update-btn {
+    animation: none;
+  }
+}
+
 .mobile-top-clocks {
   display: flex;
   align-items: center;

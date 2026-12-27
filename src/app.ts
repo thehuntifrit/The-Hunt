@@ -209,7 +209,7 @@ let loadingHideScheduled = false;
 
 function hideLoadingOverlay(): void {
   updateLoadingSteps();
-  if (!isPrimaryRealtimeConnected()) return;
+  if (isUpdatingApp || !isPrimaryRealtimeConnected()) return;
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
   loadingHideScheduled = true;
@@ -435,17 +435,6 @@ export function renderMaintenanceStatus(): void {
 
   telopPanels.forEach(p => {
     p.textContent = "";
-    if (hasAppUpdate) {
-      const msgSpan = document.createElement("span");
-      msgSpan.textContent = "新しいバージョンがあります";
-      const reloadBtn = document.createElement("button");
-      reloadBtn.type = "button";
-      reloadBtn.className = "appnav-reload-btn";
-      reloadBtn.textContent = "再読み込み";
-      reloadBtn.addEventListener("click", () => window.location.reload());
-      p.append(msgSpan, reloadBtn);
-      return;
-    }
     const msgSpan = document.createElement("span");
     if (telopMsg) {
       const parts = telopMsg.split(/\/\/|<br>/i);
@@ -465,7 +454,7 @@ export function renderMaintenanceStatus(): void {
     .forEach(btn => btn.classList.toggle("has-alert", hasMaintenance));
 
   document.querySelectorAll(`.appnav-btn[data-nav-id="telop"]`)
-    .forEach(btn => btn.classList.toggle("has-alert", state.hasUnreadTelop || hasAppUpdate));
+    .forEach(btn => btn.classList.toggle("has-alert", state.hasUnreadTelop));
 
   const errorLogCount = (window as any).errorLog ? (window as any).errorLog.length : 0;
   const hasError = errorLogCount > 0;
@@ -1836,23 +1825,85 @@ function attachGlobalEventListeners(): void {
   }, { passive: true });
 }
 
-let hasAppUpdate = false;
-let lastVersionCheckAt = 0;
-const VERSION_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const UPDATE_RELOAD_KEY = "huntUpdateReloadedVersion";
+let isUpdatingApp = false;
+
+async function clearCachesAndReload(): Promise<void> {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => { /* 無視 */ })));
+    }
+  } catch {
+    // キャッシュ削除に失敗してもリロード自体は試みる
+  }
+  window.location.reload();
+}
+
+function showHeaderUpdateAlert(): void {
+  const btn = document.getElementById("header-update-btn") as HTMLButtonElement | null;
+  if (!btn) return;
+  if (!btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      btn.disabled = true;
+      btn.textContent = "更新中…";
+      void clearCachesAndReload();
+    });
+  }
+  btn.classList.remove("hidden");
+}
 
 async function checkAppVersion(): Promise<void> {
-  if ((import.meta as any).env?.DEV || hasAppUpdate) return;
-  const now = Date.now();
-  if (now - lastVersionCheckAt < VERSION_CHECK_INTERVAL_MS) return;
-  lastVersionCheckAt = now;
+  if ((import.meta as any).env?.DEV) return;
   try {
     const res = await fetch("./version.json", { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
-    if (data && typeof data.version === "string" && data.version !== __APP_VERSION__) {
-      hasAppUpdate = true;
-      renderMaintenanceStatus();
+    const remoteVersion = typeof data?.version === "string" ? data.version.trim() : "";
+    if (!remoteVersion) return;
+
+    if (remoteVersion === __APP_VERSION__) {
+      try { sessionStorage.removeItem(UPDATE_RELOAD_KEY); } catch { /* 無視 */ }
+      return;
     }
+
+    let triedVersion: string | null = null;
+    try {
+      triedVersion = sessionStorage.getItem(UPDATE_RELOAD_KEY);
+    } catch {
+      // sessionStorage が使えない場合は無限ループ防止のため手動ボタン表示にフォールバック
+      showHeaderUpdateAlert();
+      return;
+    }
+
+    if (triedVersion === remoteVersion) {
+      showHeaderUpdateAlert();
+      return;
+    }
+
+    try {
+      sessionStorage.setItem(UPDATE_RELOAD_KEY, remoteVersion);
+    } catch {
+      showHeaderUpdateAlert();
+      return;
+    }
+
+    isUpdatingApp = true;
+    const overlay = DOM.loadingOverlay;
+    if (overlay) {
+      overlay.classList.remove("hidden");
+      const textEl = overlay.querySelector<HTMLElement>(".loading-text");
+      if (textEl) {
+        textEl.textContent = "サイトの更新があります。\nリロードします…";
+        textEl.classList.add("u-pre-wrap");
+      }
+    }
+    window.setTimeout(() => void clearCachesAndReload(), 600);
   } catch {
     // ネットワーク一時エラーは無視
   }
@@ -1862,10 +1913,6 @@ async function checkAppVersion(): Promise<void> {
 function initAppEventListeners(): void {
   maintenanceSignal.subscribe(() => renderMaintenanceStatus());
   void checkAppVersion();
-  window.setInterval(() => void checkAppVersion(), VERSION_CHECK_INTERVAL_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) void checkAppVersion();
-  });
 
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
