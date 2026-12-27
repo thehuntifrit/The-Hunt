@@ -621,8 +621,7 @@ function attachMoblistBackgroundWheel(): void {
 
   const EASE = 0.18;
   const FIRST_STEP = 0.3;
-  const RELEASE_PX = 12;
-  const RELEASE_DELAY_MS = 30;
+  const RELEASE_DELAY_MS = 60;
   let current = 0;
   let target = 0;
   let rafId: number | null = null;
@@ -640,7 +639,6 @@ function attachMoblistBackgroundWheel(): void {
   };
 
   let wheelIdleTimer = 0;
-  let lockReleased = true;
   const releaseWheeling = (delay: number) => {
     window.clearTimeout(wheelIdleTimer);
     wheelIdleTimer = window.setTimeout(() => {
@@ -649,7 +647,6 @@ function attachMoblistBackgroundWheel(): void {
     }, delay);
   };
   const markWheeling = (list: HTMLElement, box: { left: number; top: number; width: number; height: number } | null) => {
-    lockReleased = false;
     if (box) {
       shield.style.left = `${box.left}px`;
       shield.style.top = `${box.top}px`;
@@ -666,7 +663,6 @@ function attachMoblistBackgroundWheel(): void {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
-    lockReleased = true;
     releaseWheeling(60);
   };
 
@@ -679,20 +675,12 @@ function attachMoblistBackgroundWheel(): void {
 
     const diff = target - current;
 
-    if (!lockReleased && Math.abs(diff) < RELEASE_PX) {
-      lockReleased = true;
-      releaseWheeling(RELEASE_DELAY_MS);
-    }
-
     if (Math.abs(diff) < 0.5) {
       current = target;
       el.scrollTop = current;
       rafId = null;
       lastTs = 0;
-      if (!lockReleased) {
-        lockReleased = true;
-        releaseWheeling(RELEASE_DELAY_MS);
-      }
+      releaseWheeling(RELEASE_DELAY_MS);
       return;
     }
 
