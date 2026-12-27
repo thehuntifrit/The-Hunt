@@ -1,0 +1,829 @@
+/*layout.css*/
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main-content-area {
+  flex: 1 1 auto;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-bottom: var(--footer-safe);
+}
+
+#list-layout {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  width: 100%;
+  max-width: var(--layout-w);
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+#moblist-container {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding: 2px 4px calc(8px + var(--dock-h, 0px));
+}
+
+
+/* Mobile active overlay state */
+@media (max-width: 899px) {
+  #mobcard-pane.is-active {
+    display: block;
+    position: fixed;
+    inset: var(--header-h) 0 var(--footer-safe) 0;
+    z-index: var(--z-card-mob);
+    background-color: rgba(0, 0, 0, 0.65);
+    padding: 4px 14px;
+  }
+}
+
+@media (min-width: 900px) {
+  #moblist-container {
+    max-width: 440px;
+    border-right: 1px solid var(--c-border);
+    padding-bottom: 8px;
+  }
+
+  #mobcard-pane {
+    display: flex;
+    flex: 0 0 580px;
+    padding: 6px 14px;
+    overflow: hidden;
+    height: 100%;
+    min-height: 0;
+    contain: layout paint style;
+    box-sizing: border-box;
+  }
+
+  #mobcard-detail {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 2px 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+}
+
+
+/* 経過%のリング(リストとカードで共通) */
+.moblist-percent,
+.percent {
+  --ring-size: 32px;
+  --ring-w: 3px;
+  --ring-color: var(--c-ring-blue);
+  --ring-track: rgba(255, 255, 255, 0.14);
+  position: relative;
+  flex: 0 0 var(--ring-size);
+  width: var(--ring-size);
+  height: var(--ring-size);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--c-text-hi);
+  white-space: nowrap;
+}
+
+.moblist-percent::before,
+.percent::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color) calc(var(--prog-percent, 0) * 360deg), var(--ring-track) calc(var(--prog-percent, 0) * 360deg + 0.8deg));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring-w) - 1px), #000 calc(100% - var(--ring-w)), #000 calc(100% - 1px), transparent 100%);
+}
+
+.moblist-percent.max-over,
+.percent.max-over {
+  --ring-color: var(--c-ring-red);
+  color: var(--c-text-mid);
+}
+
+.moblist-percent.pct-0,
+.percent.pct-0 {
+  --ring-color: var(--ring-track);
+  color: var(--c-text-lo);
+}
+
+/* 窓の枠(カード・パネル・モーダル・トースト等で共通) */
+.mobcard-card,
+.modal-content-base,
+.manual-modal-content,
+.appnav-panel:is(.is-popup, .is-docked, .is-floating),
+.appnav-drawer,
+.notify-volume-popup,
+.appnav-area-carousel-wrapper,
+.toast-item-base,
+#connection-notice,
+.loading-window {
+  background: var(--ff-win-bg);
+  border: none;
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
+}
+
+.modal-content-base,
+.manual-modal-content,
+.appnav-area-carousel-wrapper,
+.toast-item-base,
+#connection-notice {
+  border-radius: var(--frame-radius);
+}
+
+/* 不使用装飾の非表示 */
+.ff-corner,
+.appnav-panel-top-border,
+.manual-modal-top-border {
+  display: none;
+}
+
+/* 窓の✕ボタン(銀枠の四角ボタン) */
+.appnav-popup-close,
+.manual-modal-close,
+.modal-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  line-height: 1;
+  font-size: 13px;
+  color: var(--c-frame-silver);
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-frame-silver);
+  border-radius: var(--frame-radius-sm);
+  cursor: pointer;
+}
+
+.appnav-popup-close:hover,
+.appnav-popup-close:focus-visible,
+.manual-modal-close:hover,
+.manual-modal-close:focus-visible,
+.modal-close-btn:hover,
+.modal-close-btn:focus-visible {
+  color: #fff;
+  background: var(--c-surface-ho);
+  border-color: var(--c-cyan);
+  box-shadow: none;
+  outline: none;
+}
+
+/* 入力欄・カード枠(モーダル入力・認証ステップで共通) */
+.modal-input-field,
+.auth-step-card {
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--shadow-inset);
+}
+
+.modal-input-field {
+  transition: border-color 0.2s;
+}
+
+.modal-input-field:focus {
+  border-color: var(--c-cyan);
+}
+
+/* 窓の出入りのアニメーション */
+@keyframes win-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes win-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 重ねて表示するもの */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal-bd);
+  background-color: var(--c-backdrop);
+}
+
+/* モーダルの置き場 */
+.report-modal-backdrop,
+.auth-modal-backdrop {
+  display: flex;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-content-base {
+  position: relative;
+  margin: auto;
+  width: 100%;
+  max-width: 520px;
+  padding: 18px 16px 20px;
+}
+
+.report-modal-backdrop .modal-content-base {
+  padding: 18px 16px 20px;
+}
+
+@media (min-width: 600px) {
+
+  .report-modal-backdrop,
+  .auth-modal-backdrop {
+    padding: 24px;
+  }
+
+  .modal-content-base {
+    padding: 22px 24px 24px;
+  }
+
+  .report-modal-backdrop .modal-content-base {
+    padding: 20px 22px 22px;
+  }
+}
+
+@media (min-width: 900px) {
+  .modal-content-base {
+    max-width: 560px;
+    padding: 24px 28px 26px;
+  }
+
+  .report-modal-backdrop .modal-content-base {
+    padding: 22px 24px 24px;
+  }
+}
+
+/* マニュアルモーダルの置き場 */
+#manual-modal {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  right: 0;
+  bottom: var(--footer-safe);
+  z-index: calc(var(--z-footer) - 1);
+}
+
+#manual-modal .app-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  animation: win-fade 0.24s ease-out both;
+}
+
+.manual-modal-content {
+  position: absolute;
+  inset: 4px 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: manual-pop-in 0.28s var(--ease-out) backwards;
+  will-change: opacity, translate, scale;
+}
+
+@keyframes manual-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.985;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .manual-modal-content {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--layout-w);
+  }
+}
+
+.manual-modal-chrome {
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.manual-modal-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+}
+
+.manual-welcome {
+  margin-bottom: 14px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--c-text-hi);
+  text-shadow: var(--ff-text-shadow);
+  word-break: break-all;
+}
+
+.manual-welcome-name {
+  font-weight: 500;
+  color: var(--c-gold);
+}
+
+#readme-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  animation: win-fade 0.24s ease-out 0.06s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  #manual-modal .app-backdrop,
+  .manual-modal-content,
+  #readme-container {
+    animation: none;
+  }
+}
+
+
+/* ヘッダー */
+#root-mobile-top-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  height: var(--header-h);
+  min-height: var(--header-h);
+  background-color: var(--c-panel);
+  border-bottom: none;
+  box-shadow:
+    0 1px 0 var(--c-frame-dark),
+    inset 0 -2px 0 var(--c-frame-silver),
+    inset 0 -3px 0 var(--c-frame-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 3px 14px;
+  flex-shrink: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+@media (min-width: 900px) {
+  #root-mobile-top-bar {
+    max-width: none;
+    width: 100%;
+    margin-inline: 0;
+    padding: 0 max(32px, calc((100vw - var(--layout-w)) / 2 + 36px)) 3px max(14px, calc((100vw - var(--layout-w)) / 2 + 14px));
+    border-left: none;
+    border-right: none;
+  }
+}
+
+.root-mobile-title {
+  font-size: 20px;
+  font-weight: 600;
+  font-family: var(--font-ui);
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
+}
+
+.mobile-top-clocks {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+  position: relative;
+  top: 0;
+}
+
+.mobile-clock-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-lo);
+  letter-spacing: 0em;
+  line-height: 1;
+  position: relative;
+  top: 2px;
+  margin-right: 0.6px;
+  transform: translateX(4px);
+}
+
+.mobile-clock-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-gold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translateX(6px);
+}
+
+.mobile-clock-val:not(:last-child) {
+  margin-inline-end: 6px;
+}
+
+.mobile-clock-val .clock-colon {
+  top: -2px;
+}
+
+.mobile-clock-moon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+}
+
+.mobile-clock-moon {
+  background: none;
+  border: none;
+  padding: 0px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  transition: transform 0.15s ease;
+  position: relative;
+  top: -1px;
+}
+
+.mobile-clock-moon:hover,
+.mobile-clock-moon:focus-visible {
+  transform: scale(1.1);
+  outline: none;
+}
+
+/* 同期の状態(アンテナ。app.ts の updateSyncStatus が data-sync を付ける) */
+.header-signal {
+  --sig-off: rgba(200, 206, 221, 0.22);
+  --sig-on: var(--c-frame-silver);
+  position: relative;
+  top: 1px;
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  line-height: 1;
+}
+
+.header-signal svg {
+  display: block;
+  width: 18px;
+  height: 14px;
+  overflow: visible;
+}
+
+.sig-bar {
+  fill: var(--sig-off);
+}
+
+.sig-x {
+  fill: none;
+  stroke: var(--c-offline-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  display: none;
+}
+
+.header-signal[data-sync="synced"] .sig-bar {
+  fill: var(--sig-on);
+}
+
+.header-signal[data-sync="slow"] .sig-bar:nth-of-type(-n+2) {
+  fill: var(--c-ring-yellow);
+}
+
+.header-signal[data-sync="offline"] .sig-x {
+  display: inline;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar {
+  animation: sig-step 1.2s ease-in-out infinite;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(2) {
+  animation-delay: 0.15s;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(3) {
+  animation-delay: 0.3s;
+}
+
+.header-signal[data-sync="connecting"] .sig-bar:nth-of-type(4) {
+  animation-delay: 0.45s;
+}
+
+@keyframes sig-step {
+
+  0%,
+  100% {
+    fill: var(--sig-off);
+  }
+
+  30%,
+  60% {
+    fill: var(--sig-on);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-signal[data-sync="connecting"] .sig-bar {
+    animation: none;
+  }
+
+  .header-signal[data-sync="connecting"] .sig-bar:nth-of-type(-n+2) {
+    fill: var(--sig-on);
+  }
+}
+
+
+/* Toast Notifications */
+.toast-container-wrapper {
+  position: fixed;
+  top: calc(var(--header-h) + 12px);
+  right: 14px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: calc(100vw - 28px);
+}
+
+.toast-item-base {
+  position: relative;
+  padding: 12px 20px;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--c-text-hi);
+  text-shadow: var(--ff-text-shadow);
+  pointer-events: auto;
+  transition:
+    transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+    opacity 0.25s ease;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.toast-item-base.toast-success {
+  color: var(--c-toast-success);
+}
+
+.toast-item-base.toast-error {
+  color: var(--c-toast-error);
+}
+
+.toast-item-base.toast-info {
+  color: var(--c-toast-info);
+}
+
+.toast-item-base.opacity-0 {
+  opacity: 0;
+}
+
+.toast-item-base.translate-x-full {
+  transform: translateX(120%);
+}
+
+@media (max-width: 600px) {
+  .toast-container-wrapper {
+    top: calc(var(--header-h) + 8px);
+    right: 10px;
+    left: auto;
+    max-width: calc(100vw - 20px);
+  }
+
+  .toast-item-base {
+    font-size: 12px;
+    padding: 10px 16px;
+  }
+}
+
+/* 一覧の暖機用の目に見えない点(app.ts の attachListWarmUp が使う) */
+#warm-dot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  background: #fff;
+  opacity: 0.03;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+}
+
+/* 接続中の案内(app.ts の startConnectionMonitor が出す) */
+#connection-notice {
+  position: fixed;
+  top: calc(var(--header-h) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-toast-info);
+  text-shadow: var(--ff-text-shadow);
+  pointer-events: none;
+}
+
+/* トーストの残り時間の線(app.ts の showToast が --toast-ms を渡す) */
+.toast-item-base::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.55;
+  transform-origin: left center;
+  animation: toast-timer var(--toast-ms, 4000ms) linear forwards;
+}
+
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* 報告・認証モーダルの出入り(.hidden を外した瞬間に、1回だけ動く) */
+.report-modal-backdrop,
+.auth-modal-backdrop {
+  animation: win-fade 0.24s ease-out both;
+}
+
+.report-modal-backdrop .modal-content-base,
+.auth-modal-backdrop .modal-content-base {
+  animation: win-pop 0.24s var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .toast-item-base::after,
+  .report-modal-backdrop,
+  .auth-modal-backdrop,
+  .report-modal-backdrop .modal-content-base,
+  .auth-modal-backdrop .modal-content-base {
+    animation: none;
+  }
+}
+
+/* 共通ツールチップ(tooltip.ts が #app-tooltip を1つだけ置く。文字の長さで大きさが決まる) */
+.app-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-toast);
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 8px 12px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--c-text-hi);
+  text-shadow: var(--ff-text-shadow);
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--ff-win-bg);
+  border: none;
+  border-radius: var(--frame-radius-sm);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner),
+    inset 0 0 0 4px var(--ff-frame-accent),
+    inset 0 0 0 5px var(--c-frame-dark);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.app-tooltip.is-open {
+  visibility: visible;
+  opacity: 1;
+  animation: win-fade 0.12s ease-out;
+}
+
+.app-tooltip.is-nowrap {
+  max-width: calc(100vw - 16px);
+}
+
+/* ツールチップ内の In / Out 行(左揃え | 中央揃え | 右揃え の3列) */
+.tip-rows {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 6px;
+  row-gap: 0;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tip-row-label {
+  justify-self: start;
+}
+
+.tip-row-sep {
+  justify-self: center;
+}
+
+.tip-row-time {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 秒(:00)だけ小さく */
+.tip-row-sec {
+  font-size: 12px;
+}
+
+.tip-range {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 5px;
+  row-gap: 0;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tip-range-mark {
+  justify-self: center;
+}
+
+/* 複数行ツールチップの行間区切り線 */
+.tip-sep {
+  grid-column: 1 / -1;
+  justify-self: center;
+  align-self: center;
+  width: min(calc(80% + 19px), calc(100% + 10px));
+  height: 1px;
+  margin: 1.5px auto;
+  background: var(--c-row-line);
+}
+
+.tip-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.tip-line {
+  min-height: 1.4em;
+}

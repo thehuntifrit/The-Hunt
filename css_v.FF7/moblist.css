@@ -1,0 +1,751 @@
+/* 1. グループ帯 */
+.status-group-separator {
+  --band-from: var(--c-band-cool-from);
+  --band-to: var(--c-band-cool-to);
+  --band-hi-from: var(--c-band-cool-hi-from);
+  --band-hi-to: var(--c-band-cool-hi-to);
+  --band-text: var(--c-band-cool-text);
+  --band-sub: var(--c-band-cool-sub);
+  --mh-silver: 0 0 0 0 transparent;
+  --mh-dark: 0 0 0 0 transparent;
+  --mh-out: 0 0 0 0 transparent;
+  position: relative;
+  /* 行より手前に重ねる(行が、帯の裏から出入りして見える) */
+  z-index: 2;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 5px 10px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, var(--band-from) 0%, var(--band-to) 100%);
+  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 0.15s ease, opacity 0.15s ease;
+  box-shadow:
+    var(--mh-silver),
+    inset 0 2px 0 var(--c-frame-silver),
+    inset 2px 0 0 var(--c-frame-silver),
+    inset -2px 0 0 var(--c-frame-silver),
+    var(--mh-dark),
+    inset 0 3px 0 var(--c-frame-dark),
+    inset 3px 0 0 var(--c-frame-dark),
+    inset -3px 0 0 var(--c-frame-dark),
+    0 -1px 0 var(--c-frame-dark),
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
+    var(--mh-out);
+  line-height: 1;
+}
+
+/* 窓の下辺になる帯(折りたたみ中・中身が空・最後) */
+.status-group-separator.is-collapsed,
+.status-group-separator:has(+ .status-group-separator),
+.status-group-separator:last-child {
+  --mh-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --mh-dark: inset 0 -3px 0 var(--c-frame-dark);
+  --mh-out: 0 1px 0 var(--c-frame-dark);
+  padding: 8px 6px 8px 10px;
+  border-radius: var(--frame-radius-sm);
+}
+
+.status-group-separator:hover {
+  background: linear-gradient(90deg, var(--band-hi-from) 0%, var(--band-hi-to) 100%);
+}
+
+.status-group-separator:active {
+  opacity: 0.8;
+}
+
+.status-group-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--band-text);
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  line-height: 1;
+  position: relative;
+  top: 1px;
+}
+
+.status-group-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--band-sub);
+  opacity: 0.85;
+  margin-left: 2px;
+  margin-right: auto;
+  line-height: 1;
+  position: relative;
+  top: 0;
+}
+
+.status-group-count::before {
+  content: "(";
+  font-size: 10px;
+  opacity: 0.6;
+  margin-right: 2px;
+  position: relative;
+  top: -0.8px;
+}
+
+.status-group-count::after {
+  content: ")";
+  font-size: 10px;
+  opacity: 0.6;
+  margin-left: 2px;
+  position: relative;
+  top: -0.8px;
+}
+
+.status-group-toggle-icon {
+  font-size: 10px;
+  color: var(--band-sub);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--row-btn-w);
+  width: var(--row-btn-w);
+  margin-left: auto;
+  margin-right: -3px;
+  line-height: 1;
+}
+
+.status-group-separator.is-collapsed .status-group-toggle-icon {
+  transform: rotate(-90deg);
+}
+
+.status-group-separator[data-group-key="MAX_OVER"] {
+  --band-from: var(--c-band-over-from);
+  --band-to: var(--c-band-over-to);
+  --band-hi-from: var(--c-band-over-hi-from);
+  --band-hi-to: var(--c-band-over-hi-to);
+  --band-text: var(--c-band-over-text);
+  --band-sub: var(--c-band-over-sub);
+  --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='7.5'/%3E%3Cpath d='M12 9v4.2l2.6 1.6M4.2 5.2L2 7.4M19.8 5.2L22 7.4'/%3E%3C/svg%3E");
+}
+
+.status-group-separator[data-group-key="WINDOW"] {
+  --band-from: var(--c-band-open-from);
+  --band-to: var(--c-band-open-to);
+  --band-hi-from: var(--c-band-open-hi-from);
+  --band-hi-to: var(--c-band-open-hi-to);
+  --band-text: var(--c-band-open-text);
+  --band-sub: var(--c-band-open-sub);
+  --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 12V3a9 9 0 0 1 7.8 13.5z' fill='black'/%3E%3C/svg%3E");
+}
+
+.status-group-separator[data-group-key="WINDOW"] .status-group-label {
+  text-shadow: var(--ff-text-shadow);
+}
+
+.status-group-separator[data-group-key="NEXT"] {
+  --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12M6 21h12M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4'/%3E%3C/svg%3E");
+}
+
+.status-group-separator[data-group-key="MAINTENANCE"] {
+  --band-from: var(--c-band-off-from);
+  --band-to: var(--c-band-off-to);
+  --band-hi-from: var(--c-band-off-hi-from);
+  --band-hi-to: var(--c-band-off-hi-to);
+  --band-text: var(--c-band-off-text);
+  --band-sub: var(--c-band-off-sub);
+  --group-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'/%3E%3C/svg%3E");
+}
+
+/* 帯のラベルの先頭アイコン */
+.status-group-separator[data-group-key] .status-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-group-separator[data-group-key] .status-group-label::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: var(--group-icon) center / contain no-repeat;
+  mask: var(--group-icon) center / contain no-repeat;
+  position: relative;
+  top: -1.5px;
+}
+
+
+/* 2. 行の土台 */
+.moblist-item {
+  --ml-bg: var(--c-surface);
+  --ml-sel: 0 0 0 0 transparent;
+  --ml-silver: 0 0 0 0 transparent;
+  --ml-dark: 0 0 0 0 transparent;
+  --ml-out: 0 0 0 0 transparent;
+  --ml-line: inset 0 -1px 0 var(--c-row-line);
+  --ml-stripe-b: 1px;
+  --ml-btn-mb: 1px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--row-h);
+  min-height: var(--row-h);
+  background-color: var(--ml-bg);
+  border: none;
+  border-radius: 0;
+  box-shadow:
+    var(--ml-sel),
+    var(--ml-silver),
+    inset 2px 0 0 var(--c-frame-silver),
+    inset -2px 0 0 var(--c-frame-silver),
+    var(--ml-dark),
+    inset 3px 0 0 var(--c-frame-dark),
+    inset -3px 0 0 var(--c-frame-dark),
+    -1px 0 0 var(--c-frame-dark),
+    1px 0 0 var(--c-frame-dark),
+    var(--ml-out),
+    var(--ml-line);
+  margin-bottom: 0;
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+  /* transition は付けない(スクロール負荷対策) */
+  contain: layout style;
+}
+
+/* 窓の下辺になる行(グループの最後) */
+.moblist-item:has(+ .status-group-separator),
+.moblist-item:last-child {
+  --ml-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --ml-dark: inset 0 -3px 0 var(--c-frame-dark);
+  --ml-out: 0 1px 0 var(--c-frame-dark);
+  --ml-line: 0 0 0 0 transparent;
+  --ml-stripe-b: 3px;
+  --ml-btn-mb: 1px;
+  height: calc(var(--row-h) + 2px);
+  min-height: calc(var(--row-h) + 2px);
+  padding-bottom: 2px;
+  border-radius: 0 0 var(--frame-radius-sm) var(--frame-radius-sm);
+}
+
+.moblist-item.is-entering {
+  animation: moblist-item-in 0.24s var(--ease-out) backwards;
+}
+
+.moblist-item.is-moving,
+.moblist-group-header.is-moving {
+  transition: transform 0.22s var(--ease-snap);
+  will-change: transform;
+}
+
+@keyframes moblist-item-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moblist-item.is-entering {
+    animation: none;
+  }
+
+  .moblist-item.is-moving,
+  .moblist-group-header.is-moving {
+    transition: none;
+  }
+}
+
+.moblist-item::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  bottom: calc(var(--ml-stripe-b) + 4px);
+  width: var(--row-stripe);
+  border-radius: 2px;
+  background-color: var(--c-a);
+}
+
+.moblist-item[data-rank="S"]::before {
+  background-color: var(--c-s);
+}
+
+.moblist-item[data-rank="F"]::before {
+  background-color: var(--c-f);
+}
+
+.moblist-info-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+  padding-left: calc(var(--row-stripe) + 11px);
+  padding-right: 3px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+
+/* 3. 名前の行 */
+.moblist-name-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  line-height: 1;
+}
+
+.moblist-name {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-text-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.moblist-name .name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instance-badge,
+.count-badge {
+  --badge-text-y: 0.5px;
+  --count-icon-y: 0px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 16px;
+  height: 14px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+
+.instance-badge {
+  padding-top: calc(var(--badge-text-y) * 2);
+  background: linear-gradient(135deg, rgba(var(--rgb-a), 0.25), rgba(59, 130, 246, 0.25));
+  border: 1px solid var(--c-cyan);
+  color: #ffffff;
+  margin-right: 5px;
+  box-shadow: 0 0 6px rgba(var(--rgb-a), 0.3);
+}
+
+.moblist-count {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.count-badge.is-single {
+  background: var(--c-cyan);
+  border: 1px solid var(--c-cyan);
+  color: var(--c-on-cyan);
+  font-weight: 600;
+  font-size: 16px;
+  height: 16px;
+  min-width: 18px;
+  padding: 0 3px 0 2px;
+  gap: 1px;
+  --badge-text-y: -0.4px;
+}
+
+.count-badge.is-multiple {
+  background: rgba(174, 187, 210, 0.12);
+  border: 1px solid rgba(174, 187, 210, 0.55);
+  color: var(--c-text-mid);
+  font-weight: 500;
+  font-size: 14px;
+  height: 16px;
+  padding: 0 2px;
+  gap: 1px;
+  --badge-text-y: -0.2px;
+}
+
+.count-badge .count-num {
+  position: relative;
+  top: var(--badge-text-y);
+}
+
+.count-icon {
+  flex: none;
+  position: relative;
+  top: var(--count-icon-y);
+  width: 9px;
+  height: 11px;
+  background: currentColor;
+  -webkit-mask: var(--count-icon-img) center / contain no-repeat;
+  mask: var(--count-icon-img) center / contain no-repeat;
+}
+
+.count-badge.is-single .count-icon {
+  width: 10px;
+  height: 13px;
+  --count-icon-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 0 18 24'%3E%3Cpath fill-rule='evenodd' d='M12 1.5C7.9 1.5 4.5 4.8 4.5 8.9c0 5.4 7.5 13.6 7.5 13.6s7.5-8.2 7.5-13.6c0-4.1-3.4-7.4-7.5-7.4zm0 10.2a2.9 2.9 0 1 1 0-5.8 2.9 2.9 0 0 1 0 5.8z'/%3E%3C/svg%3E");
+}
+
+.count-badge.is-multiple .count-icon {
+  width: 11px;
+  --count-icon-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8'/%3E%3C/svg%3E");
+}
+
+/* PC(モニター等、解像度の低い画面)用: 半端な px をやめて、整数に揃える */
+@media (min-width: 900px) {
+  .count-badge.is-multiple {
+    --badge-text-y: 0.8px;
+  }
+
+  .count-badge.is-single .count-icon {
+    width: 9px;
+    height: 12px;
+  }
+
+  .count-badge.is-multiple .count-icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.memo-icon-container {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.memo-icon {
+  font-size: 12px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+
+/* 4. エリアの行 */
+.moblist-area-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0px;
+  overflow: hidden;
+  width: 100%;
+  line-height: 1;
+  position: relative;
+  top: 2px;
+}
+
+.moblist-area {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--c-text-lo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.moblist-time-col {
+  flex: 0 0 68px;
+  width: 68px;
+  margin-left: 0;
+  margin-right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-right: 0;
+  padding-block: 8px;
+  margin-block: -8px;
+  white-space: nowrap;
+  line-height: 1;
+  position: relative;
+  left: 0;
+  align-self: stretch;
+}
+
+
+/* 5. タイマー */
+.moblist-time {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--c-text-mid);
+  font-variant-numeric: proportional-nums;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.timer-inner-grid {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1;
+}
+
+.timer-label-base {
+  display: none;
+}
+
+.mobcard-timer {
+  display: inline-flex;
+  gap: 1px;
+  align-items: center;
+  line-height: 1;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobcard-timer-part {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  line-height: 1;
+}
+
+.timer-label-base.is-timed-badge+.mobcard-timer .mobcard-timer-part.h-part.hidden {
+  display: inline-flex !important;
+  visibility: hidden;
+}
+
+.mobcard-timer-part.h-part .mobcard-timer-num {
+  min-inline-size: 3ch;
+  text-align: right;
+}
+
+.mobcard-timer-part.h-part .mobcard-timer-unit {
+  margin-right: 1px;
+}
+
+.mobcard-timer-part.m-part {
+  min-inline-size: 34px;
+}
+
+.mobcard-timer-num {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--c-text-lo);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.moblist-item .mobcard-timer-num {
+  color: var(--c-text-mid);
+}
+
+.mobcard-timer-unit {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--c-text-lo);
+  margin-left: 1px;
+  margin-right: 5px;
+  line-height: 1;
+}
+
+.moblist-item .timer-label-base.status-conditionactive+.mobcard-timer .mobcard-timer-num {
+  color: var(--c-gold);
+}
+
+.moblist-item .timer-label-base.status-nextcondition+.mobcard-timer .mobcard-timer-num {
+  color: var(--c-cyan);
+}
+
+
+/* 6. 経過%(リング) */
+.moblist-item .moblist-percent {
+  margin-left: auto;
+  margin-right: 3px;
+}
+
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-green);
+}
+
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="yellow"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-yellow);
+}
+
+.moblist-item[data-group-key="WINDOW"] .moblist-percent[data-pct-tier="orange"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-orange);
+}
+
+
+/* 7. 報告ボタン */
+.moblist-item .moblist-report-btn {
+  flex: 0 0 var(--row-btn-w);
+  width: var(--row-btn-w);
+  align-self: stretch;
+  margin: 0 3px var(--ml-btn-mb, 1px) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--rgb-a), 0.2);
+  border: none;
+  border-left: 1px solid rgba(var(--rgb-border-sel), 0.6);
+  border-radius: 0;
+  cursor: pointer;
+  color: var(--c-cyan);
+  text-shadow: var(--ff-text-shadow);
+  font-size: 20px;
+  line-height: 1;
+  outline: none;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  z-index: 1;
+  position: relative;
+}
+
+.moblist-item .moblist-report-btn:hover {
+  background: rgba(var(--rgb-a), 0.3);
+  border-color: var(--c-border-sel);
+  color: #fff;
+}
+
+.moblist-item .moblist-report-btn:active {
+  background: var(--c-cyan);
+  border-color: var(--c-cyan);
+  color: var(--c-on-accent);
+  text-shadow: none;
+}
+
+
+/* 8. 行の状態 */
+@media (hover: hover) {
+  .moblist-item:hover {
+    background-color: var(--c-surface-ho);
+  }
+}
+
+.moblist-item:active {
+  background-color: var(--c-surface-ho);
+}
+
+.moblist-item.moblist-highlight-white {
+  --ml-sel: inset 0 0 10px 2px rgba(255, 255, 255, 0.42);
+  background-color: var(--c-surface-sel);
+}
+
+.moblist-item.is-pre-repop {
+  --ml-bg: var(--c-row-cool);
+}
+
+/* filter は使わず、色の変数をグレーに差し替える。is-pre-repop より後ろに置くこと */
+.moblist-item.maintenance-gray-out {
+  --ml-bg: var(--c-off-bg);
+  --c-surface-ho: var(--c-off-surface);
+  --c-surface-sel: var(--c-off-surface);
+  --c-row-line: var(--c-off-line);
+  --c-text-hi: var(--c-off-hi);
+  --c-text-mid: var(--c-off-mid);
+  --c-text-lo: var(--c-off-lo);
+  --c-a: var(--c-off-accent);
+  --c-s: var(--c-off-accent);
+  --c-f: var(--c-off-accent);
+  --c-cyan: var(--c-off-accent);
+  --c-gold: var(--c-off-accent);
+  --c-ring-blue: var(--c-off-accent);
+  --rgb-a: var(--rgb-off-accent);
+  --rgb-border-sel: var(--rgb-off-accent);
+}
+
+#moblist-container.is-scrolling .moblist-item {
+  pointer-events: none;
+}
+
+/* ホイール操作中は、一覧の上に透明な板を重ねて、マウスに反応させない(一覧の中身のスタイルを変えずに済む) */
+#moblist-shield {
+  position: absolute;
+  display: none;
+  z-index: 10;
+}
+
+#moblist-shield.is-on {
+  display: block;
+}
+
+/* Open / Over に新しく入った行が、1回だけ光る */
+.moblist-item.is-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  animation: row-flash 0.9s ease-out both;
+}
+
+@keyframes row-flash {
+  0% {
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 一覧から外れる行の残像(app.ts の spawnGhosts が置く)。帯のほうへ滑りながら薄れる。帯より下に置く */
+#moblist-ghosts {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.moblist-ghost {
+  position: absolute;
+  pointer-events: none;
+  animation: ghost-out 0.18s var(--ease-snap) forwards;
+}
+
+@keyframes ghost-out {
+  to {
+    transform: translateY(var(--gy, 0px));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moblist-item.is-flash::after {
+    animation: none;
+  }
+
+  .moblist-ghost {
+    animation: none;
+    opacity: 0;
+  }
+}

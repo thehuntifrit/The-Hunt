@@ -1,0 +1,362 @@
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* palette */
+  --c-bg: #050A12;
+  --c-surface: #0E2D5F;
+  --c-surface-ho: #123873;
+  --c-surface-sel: #184E99;
+  --c-panel: #071936;
+
+  /* rank */
+  --c-all: #D87991;
+  --c-s: #e0bc6d;
+  --c-s-dark: #3D3016;
+  --c-a: #46b7e0;
+  --c-a-dark: #132E3D;
+  --c-f: #b27ef1;
+  --c-f-dark: #2C1A42;
+
+  /* text */
+  --c-text-hi: #e4f5ff;
+  --c-text-mid: #b7cadb;
+  --c-text-lo: #8BA3BF;
+  --c-text-sel: #E8F0F8;
+  --c-text-off: #6B839E;
+
+  /* borders */
+  --c-border: #3E5F8A;
+  --c-border-sel: #94B4DB;
+  --rgb-line-gold: 216, 196, 138;
+
+  /* progress */
+  --c-ring-blue: #508fee;
+  --c-ring-green: #25ad5e;
+  --c-ring-yellow: #d4a43b;
+  --c-ring-orange: #bb5f2a;
+  --c-ring-red: #a83034;
+
+  /* status */
+  --c-offline-text: #f87171;
+  --c-error: #ef4444;
+  --c-gold: #E2B85C;
+  --c-cyan: #20c3ff;
+  --c-emerald: #10b981;
+
+  /* toast */
+  --c-toast-success: #a5f3fc;
+  --c-toast-error: #fca5a5;
+  --c-toast-info: #fde68a;
+
+  /* shape */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+
+  /* layout */
+  --header-h: 36px;
+  --footer-h: 42px;
+  --footer-safe: calc(var(--footer-h) + env(safe-area-inset-bottom, 0px));
+  --layout-w: 1024px;
+  --ctl-h: clamp(32px, 7.5vw, 35px);
+
+  /* list row */
+  --row-h: 40px;
+  --row-stripe: 4px;
+  --row-btn-w: 28px;
+
+  /* row: cooldown / maintenance */
+  --c-row-cool: #1c2c45;
+  --c-off-bg: #191919;
+  --c-off-surface: #1f1f1f;
+  --c-off-line: color-mix(in srgb, var(--c-off-hi) 35%, var(--c-off-bg));
+  --c-off-hi: #919191;
+  --c-off-mid: #787878;
+  --c-off-lo: #606060;
+  --c-off-accent: #616161;
+  --rgb-off-accent: 97, 97, 97;
+
+  /* z-index */
+  --z-header: 60;
+  --z-footer: 60;
+  --z-card-mob: 70;
+  --z-magnifier: 75;
+  --z-modal-bd: 80;
+  --z-toast: 90;
+  --z-loading: 100;
+
+  /* typography */
+  --font-ui: 'Inter', sans-serif;
+  --font-mono: 'Barlow Semi Condensed', sans-serif;
+  --font-display: "Cinzel", var(--font-ui);
+  --font-pixel: 'Silkscreen', var(--font-ui);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* rgb (for rgba) */
+  --rgb-a: 101, 185, 216;
+
+  /* badge */
+  --c-on-cyan: #04202a;
+
+  /* group band: blue (cooldown) */
+  --c-band-cool-from: color-mix(in srgb, var(--c-ring-blue) 68%, #000);
+  --c-band-cool-to: color-mix(in srgb, var(--c-ring-blue) 42%, #000);
+  --c-band-cool-hi-from: color-mix(in srgb, var(--c-ring-blue) 76%, #000);
+  --c-band-cool-hi-to: color-mix(in srgb, var(--c-ring-blue) 48%, #000);
+  --c-band-cool-text: #f2f8ff;
+  --c-band-cool-sub: #cfe0fb;
+
+  /* group band: orange (over) */
+  --c-band-over-from: color-mix(in srgb, var(--c-ring-orange) 80%, #000);
+  --c-band-over-to: color-mix(in srgb, var(--c-ring-orange) 52%, #000);
+  --c-band-over-hi-from: color-mix(in srgb, var(--c-ring-orange) 90%, #000);
+  --c-band-over-hi-to: color-mix(in srgb, var(--c-ring-orange) 60%, #000);
+  --c-band-over-text: #fff8f0;
+  --c-band-over-sub: #f6d5bb;
+
+  /* group band: green (open) */
+  --c-band-open-from: #236b43;
+  --c-band-open-to: #17482e;
+  --c-band-open-hi-from: #2a7c4f;
+  --c-band-open-hi-to: #1d5638;
+  --c-band-open-text: #f0fff5;
+  --c-band-open-sub: #b7e4c7;
+
+  /* group band: gray (maintenance) */
+  --c-band-off-from: #4a5058;
+  --c-band-off-to: #353a41;
+  --c-band-off-hi-from: #565d66;
+  --c-band-off-hi-to: #3d434b;
+  --c-band-off-text: #f3f4f6;
+  --c-band-off-sub: #d1d5db;
+
+  /* card / window */
+  --c-win-from: #0D3875;
+  --c-win-to: #05142E;
+  --rgb-glow: 32, 195, 255;
+
+  /* rank glow */
+  --glow-a: rgba(34, 211, 238, 0.4);
+  --glow-s: rgba(245, 158, 11, 0.4);
+  --glow-f: rgba(168, 85, 247, 0.4);
+
+  /* spawn point */
+  --c-pt-b1: #4494f7;
+  --c-pt-b2: #fd5c5c;
+  --c-pt-last: #34d399;
+
+  /* mobcard layout */
+  --mobcard-top-gap: 0px;
+  --mobcard-map-w: 500px;
+
+  /* rgb (border) */
+  --rgb-border-sel: 148, 180, 219;
+
+  /* backdrop */
+  --c-backdrop: rgba(3, 7, 14, 0.72);
+
+  /* button */
+  --c-on-accent: #000;
+  --rgb-gold: 226, 184, 92;
+
+  /* field */
+  --c-inset-bg-deep: rgba(4, 12, 28, 0.75);
+  --shadow-inset: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+
+  /* manual (markdown) */
+  --rgb-md-bg: 14, 31, 56;
+  --rgb-md-line: 36, 56, 90;
+  --c-md-h2: #7dd3fc;
+  --c-cyan-hi: #67e8f9;
+  --c-pre-bg: #060b13;
+
+  /* FF7 frame */
+  --c-frame-silver: #c8cedd;
+  --c-frame-dark: #04080f;
+  --c-frame-gray: #6b7890;
+  --c-frame-inner: #8e94a8;
+  --c-frame-bg: #0b1d3f;
+  --c-row-line: color-mix(in srgb, var(--c-frame-silver) 30%, var(--c-surface));
+  --frame-radius: 8px;
+  --frame-radius-sm: 4px;
+
+  /* soft lines */
+  --c-time-box-line: color-mix(in srgb, var(--c-frame-silver) 40%, var(--c-surface-ho));
+  --c-section-line: color-mix(in srgb, var(--c-frame-silver) 45%, var(--c-win-from));
+
+  /* FF7 shared tokens */
+  --ff-frame-accent: var(--c-border);
+  --ff-win-bg:
+    radial-gradient(ellipse 95% 95% at 0% 0%, var(--c-win-from) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 0%, color-mix(in srgb, var(--c-win-from) 55%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 0% 100%, color-mix(in srgb, var(--c-win-from) 25%, var(--c-win-to)) 0%, transparent 74%),
+    radial-gradient(ellipse 95% 95% at 100% 100%, var(--c-win-to) 0%, transparent 74%),
+    linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
+  --ff-frame-top:
+    0 0 0 1px var(--c-frame-gray),
+    0 0 0 2px var(--c-frame-dark),
+    inset 0 0 0 2px var(--c-frame-silver),
+    inset 0 0 0 3px var(--c-frame-inner);
+  --ff-frame-end: inset 0 0 0 5px var(--c-frame-dark);
+  --ff-text-shadow: 1px 1px 0 #000;
+  --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
+  --ff-rule-double: linear-gradient(var(--c-frame-dark) 0 1px,
+      var(--c-frame-silver) 1px 2px,
+      var(--c-frame-dark) 2px 4px,
+      var(--c-frame-silver) 4px 5px,
+      var(--c-frame-dark) 5px 6px) bottom / 100% 6px no-repeat;
+  --ff-cursor: url("/icon/ff7_cursor.svg");
+  --ff-materia-ring: url("/icon/ff7_materia_ring.svg");
+  --ff-materia-green: url("/icon/ff7_materia_green.svg");
+  --ff-materia-yellow: url("/icon/ff7_materia_yellow.svg");
+  --ff-materia-red: url("/icon/ff7_materia_red.svg");
+}
+
+/* Base */
+html,
+body {
+  height: 100%;
+  background-color: var(--c-bg);
+  color: var(--c-text-hi);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Utilities */
+.hidden {
+  display: none !important;
+}
+
+.text-cyan {
+  color: var(--c-cyan);
+}
+
+.text-yellow {
+  color: var(--c-gold);
+}
+
+.u-font-bold {
+  font-weight: 700;
+}
+
+.u-mt-4 {
+  margin-top: 4px;
+}
+
+.truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hidden-toggle {
+  display: none;
+}
+
+/* Tailwind-ish classes used in HTML / TS */
+.overflow-y-auto {
+  overflow-y: auto;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.inset-0 {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.text-gray-500 {
+  color: #6b7280;
+}
+
+.text-center,
+.u-text-center {
+  text-align: center;
+}
+
+.max-w-none {
+  max-width: none;
+}
+
+.clock-colon {
+  position: relative;
+}
+
+.u-msg {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--c-text-lo);
+  text-align: center;
+}
+
+.u-text-red-400 {
+  color: var(--c-offline-text);
+}
+
+.mt-20 {
+  margin-top: 80px;
+}
+
+.text-sm {
+  font-size: 14px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--c-border);
+  border-radius: var(--radius-xs);
+}

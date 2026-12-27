@@ -1,0 +1,557 @@
+/* 1. Header */
+.modal-mob-name,
+.modal-content-base>h2 {
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  background: var(--ff-rule-double);
+  line-height: 1.3;
+  text-shadow: var(--ff-text-shadow);
+}
+
+.modal-mob-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 34px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--c-text-hi);
+}
+
+.modal-mob-name .instance-badge {
+  flex-shrink: 0;
+}
+
+.modal-mob-name .name-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.modal-content-base>h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  padding-right: 34px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--c-cyan);
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.auth-modal-subtitle {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--c-text-mid);
+}
+
+/* 2. Form */
+.modal-input-field {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  color: var(--c-text-hi);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  outline: none;
+}
+
+.modal-checkbox {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--c-cyan);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.modal-error-display,
+.auth-modal-status {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: center;
+  max-height: 160px;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-height 0.26s var(--ease-snap),
+    opacity 0.22s ease,
+    margin-top 0.26s var(--ease-snap),
+    padding-top 0.26s var(--ease-snap),
+    padding-bottom 0.26s var(--ease-snap),
+    border-width 0.2s ease;
+}
+
+.modal-error-display {
+  white-space: pre-wrap;
+}
+
+.modal-error-display,
+.auth-modal-status.text-error {
+  color: var(--c-toast-error);
+  background: rgba(127, 29, 29, 0.35);
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+.auth-modal-status.text-success {
+  color: var(--c-toast-success);
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.modal-error-display:empty,
+.auth-modal-status:empty {
+  max-height: 0;
+  margin-top: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 3. Report Modal */
+
+.report-modal-backdrop .modal-content-base {
+  max-width: 320px;
+}
+
+.report-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.report-field-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-text-mid);
+}
+
+.report-datetime-input {
+  height: 42px;
+  font-size: 17px;
+  background: var(--c-inset-bg-deep);
+}
+
+/* PC用の時刻入力(年/月/日 | 時:分)。1つの枠にまとめる */
+.report-pc-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  height: 42px;
+  padding: 0 8px;
+  background: var(--c-inset-bg-deep);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--shadow-inset);
+  transition: border-color 0.2s;
+}
+
+.report-pc-time:focus-within {
+  border-color: var(--c-cyan);
+}
+
+/* 数字の欄: 枠と背景をなくして、同じ幅の箱に入れる */
+.report-pc-time .report-pc-num,
+.report-pc-time .report-pc-num:focus {
+  flex: none;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--c-text-mid);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  ime-mode: disabled;
+}
+
+.report-pc-time .report-pc-num.is-year {
+  width: 56px;
+}
+
+/* 時刻(時・分)は、同じ大きさのまま金色に */
+#report-pc-hour,
+#report-pc-minute {
+  color: var(--c-cyan);
+  text-shadow: var(--ff-text-shadow);
+}
+
+/* 選んでいる欄 */
+.report-pc-time .report-pc-num:focus {
+  background: rgba(var(--rgb-glow), 0.2);
+}
+
+.report-pc-num::selection {
+  color: #fff;
+  background: rgba(var(--rgb-glow), 0.55);
+}
+
+.report-pc-num::-webkit-outer-spin-button,
+.report-pc-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* 区切り(/ と :)。数字と同じ書体・大きさで、同じ幅 */
+.report-pc-sep {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text-lo);
+}
+
+/* 時刻の「:」は、数字の真ん中に見えるよう、少し上げる */
+#report-pc-hour+.report-pc-sep {
+  position: relative;
+  top: -3px;
+}
+
+/* 日付と時刻の間の縦線 */
+.report-pc-gap {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  margin: 0 6px;
+  background: var(--c-border);
+}
+
+/* 間違った入力の欄 */
+.report-pc-time .report-pc-num.is-invalid,
+.report-pc-time #report-pc-hour.is-invalid,
+.report-pc-time #report-pc-minute.is-invalid {
+  color: var(--c-toast-error);
+  background: rgba(127, 29, 29, 0.35);
+}
+
+.report-force-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.report-force-row .modal-checkbox {
+  width: 18px;
+  height: 18px;
+}
+
+label[for="report-force-submit"] {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--c-text-hi);
+  cursor: pointer;
+}
+
+#report-datetime::-webkit-calendar-picker-indicator {
+  filter: invert(1) sepia(1) saturate(5) hue-rotate(155deg) brightness(1.1);
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.report-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.report-modal-actions .btn-secondary,
+.report-modal-actions .btn-primary-cyan {
+  height: 38px;
+  min-width: 96px;
+  padding: 0 18px;
+}
+
+@media (max-width: 479px) {
+
+  .report-modal-actions .btn-secondary,
+  .report-modal-actions .btn-primary-cyan {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* 4. Auth Modal */
+.modal-auth-description {
+  font-size: 14px;
+  color: var(--c-text-mid);
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+
+.auth-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-step-card {
+  padding: 13px 14px;
+}
+
+.auth-step-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.auth-step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--c-gold);
+  background: rgba(var(--rgb-gold), 0.12);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
+}
+
+.auth-step-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--c-text-hi);
+}
+
+.auth-step-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--c-text-hi);
+}
+
+.auth-step-label {
+  display: block;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.auth-code-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.auth-code-display {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--c-gold);
+  letter-spacing: 2px;
+  padding: 6px 12px;
+  background: var(--c-inset-bg-deep);
+  border: 1px solid var(--c-border);
+  border-radius: var(--frame-radius-sm);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.auth-code-row .btn-copy {
+  height: auto;
+  min-height: 40px;
+  min-width: 80px;
+  flex-shrink: 0;
+}
+
+.auth-profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--c-cyan-hi);
+  background: rgba(var(--rgb-glow), 0.12);
+  border: 1px solid rgba(var(--rgb-glow), 0.42);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+
+.auth-profile-link:hover,
+.auth-profile-link:focus-visible {
+  color: #fff;
+  background: rgba(var(--rgb-glow), 0.22);
+  border-color: var(--c-cyan);
+  box-shadow: none;
+  outline: none;
+}
+
+.modal-auth-note {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-left: 2px solid var(--c-border);
+  background: rgba(4, 12, 28, 0.48);
+  border-radius: 0 var(--frame-radius-sm) var(--frame-radius-sm) 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--c-text-mid);
+}
+
+.modal-auth-note p+p {
+  margin-top: 4px;
+}
+
+.auth-id-input {
+  height: 42px;
+  font-size: 16px;
+  background: var(--c-inset-bg-deep);
+}
+
+.auth-id-input::placeholder {
+  color: var(--c-text-lo);
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.auth-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.auth-modal-actions .btn-secondary,
+.auth-modal-actions .btn-primary-yellow {
+  height: 38px;
+  min-width: 100px;
+  padding: 0 18px;
+}
+
+@media (max-width: 479px) {
+  .auth-steps {
+    gap: 10px;
+  }
+
+  .auth-step-card {
+    padding: 11px 12px;
+  }
+
+  .auth-modal-actions .btn-secondary,
+  .auth-modal-actions .btn-primary-yellow {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* 5. Buttons */
+.btn-primary-cyan,
+.btn-primary-yellow,
+.btn-secondary,
+.btn-copy {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--frame-radius-sm);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: opacity 0.15s, filter 0.15s, border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.btn-primary-cyan,
+.btn-primary-yellow {
+  color: var(--c-on-accent);
+}
+
+.btn-primary-cyan {
+  background-color: var(--c-cyan);
+}
+
+.btn-primary-yellow {
+  background-color: var(--c-gold);
+}
+
+.btn-primary-cyan:hover,
+.btn-primary-yellow:hover {
+  filter: brightness(1.1);
+}
+
+.btn-secondary,
+.btn-copy {
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-mid);
+}
+
+.btn-secondary:hover,
+.btn-copy:hover {
+  background: var(--c-surface-ho);
+  border-color: var(--c-frame-silver);
+  color: #fff;
+}
+
+.btn-primary-cyan:active,
+.btn-primary-yellow:active,
+.btn-secondary:active,
+.btn-copy:active {
+  opacity: 0.7;
+}
+
+.btn-primary-cyan:disabled,
+.btn-primary-yellow:disabled,
+.btn-secondary:disabled,
+.btn-copy:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}
+
+.btn-primary-cyan:focus-visible,
+.btn-primary-yellow:focus-visible,
+.btn-secondary:focus-visible,
+.btn-copy:focus-visible {
+  outline: 2px solid var(--c-cyan);
+  outline-offset: 2px;
+}

@@ -1,0 +1,106 @@
+/** モブ番号: 5桁数値 (E AA S I = 拡張1桁 + エリア2桁 + 枠1桁 + インスタンス1桁) */
+type MobNo = number;
+
+/**
+ * モブ番号からランクを判定 (5桁: E AA S I の 4桁目 S を参照)
+ * S = 1, 2 / A = 3, 4, 5 / F = 6, 7, 8, 9
+ */
+export function getRankFromNo(no: number): "S" | "A" | "F" {
+  const slot = Math.floor(no / 10) % 10;
+  if (slot <= 2) return "S";
+  if (slot <= 5) return "A";
+  return "F";
+}
+
+type MobRank = "S" | "A" | "F" | "B1" | "B2";
+
+type RepopStatus =
+  | "Maintenance"
+  | "MaxOver"
+  | "ConditionActive"
+  | "PopWindow"
+  | "Next"
+  | "NextCondition"
+  | "Unknown";
+
+export interface CullStatus {
+  culled_at?: { seconds: number } | { toMillis(): number };
+  uncull_at?: { seconds: number } | { toMillis(): number };
+  reporter_id?: string;
+}
+
+export interface SpawnPoint {
+  id: string;
+  x: number;
+  y: number;
+  mob_ranks: string[];
+}
+
+export interface TimeRange {
+  start: number;
+  end: number;
+}
+
+interface ConditionNight {
+  timeRange: TimeRange;
+}
+
+interface MobConditions {
+  firstNight?: ConditionNight;
+  otherNights?: ConditionNight;
+}
+
+interface WeatherDuration {
+  minutes: number;
+}
+
+interface SpawnCache {
+  appliedFactor: number;
+  minRepop: number;
+  start: number;
+  end: number;
+}
+
+export interface RepopInfo {
+  status: RepopStatus;
+  minRepop: number | null;
+  maxRepop: number | null;
+  timeRemaining: string;
+  elapsedPercent: number;
+  nextBoundarySec: number | null;
+  isInConditionWindow: boolean;
+  isMaintenanceStop: boolean;
+  isBlockedByMaintenance: boolean;
+  nextConditionSpawnDate?: Date | null;
+  conditionWindowEnd?: Date | null;
+}
+
+export interface Mob {
+  No: MobNo;
+  rank: MobRank;
+  name: string;
+  area: string;
+  condition: string;
+  repopSeconds: number;
+  maxRepopSeconds: number;
+  Expansion?: string;
+  ExpansionId?: number;
+  mapImage?: string;
+  locations?: SpawnPoint[];
+  last_kill_time?: number;
+  prev_kill_time?: number;
+  spawn_cull_status?: Record<string, CullStatus>;
+  memo_text?: string;
+  memo_updated_at?: number;
+  repopInfo?: RepopInfo;
+  _spawnCache?: SpawnCache | null;
+
+  // 特殊出現条件 (Sランク等)
+  moonPhase?: string;
+  timeRange?: TimeRange;
+  timeRanges?: TimeRange[];
+  weatherSeedRange?: [number, number];
+  weatherSeedRanges?: [number, number][];
+  weatherDuration?: WeatherDuration;
+  conditions?: MobConditions;
+}

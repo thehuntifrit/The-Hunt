@@ -1,0 +1,907 @@
+/* 1. カード枠 */
+.mobcard-card {
+  overflow: hidden;
+  position: fixed;
+  bottom: calc(var(--footer-safe) + 3px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 6px);
+  z-index: var(--z-card-mob);
+  transform: translateY(100%);
+  transition: transform 0.28s var(--ease-out);
+  animation: mobcard-fade-in 0.28s var(--ease-out) both;
+}
+
+@keyframes mobcard-fade-in {
+  0% {
+    opacity: 0;
+    translate: 0 14px;
+    scale: .97;
+  }
+
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes mobcard-content-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes map-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .mobcard-card,
+  .mobcard-content,
+  .map-container:has(.mob-map-img:not(.is-loaded))::before {
+    animation: none;
+  }
+}
+
+.mobcard-card.is-open {
+  transform: translateY(0);
+  transition-timing-function: var(--ease-soft);
+}
+
+.mobcard-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: calc(100dvh - var(--header-h) - var(--footer-safe) - var(--mobcard-top-gap) - 6px);
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+@media (min-width: 900px) {
+  .mobcard-card {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    z-index: auto;
+    height: 100%;
+    width: calc(var(--mobcard-map-w) + 32px + 2px);
+    max-width: 100%;
+    max-height: 100%;
+    transform: none !important;
+    transition: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .mobcard-inner {
+    max-height: 100%;
+    min-height: 0;
+  }
+}
+
+.mobcard-card.maintenance-gray-out .mobcard-inner {
+  filter: grayscale(100%) brightness(0.6);
+}
+
+.mobcard-card.maintenance-gray-out .mobcard-name {
+  color: var(--c-text-hi);
+  text-shadow: none;
+}
+
+
+/* 2. ヘッダー */
+.mobcard-header {
+  flex-shrink: 0;
+  padding: 4px 14px 15px;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mobcard-header::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 1px;
+  background: var(--c-frame-silver);
+}
+
+.header-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 2px;
+  padding: 0 52px 0 4px;
+  line-height: 1;
+  position: relative;
+  top: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mobcard-rank {
+  --rk-glow: var(--glow-a);
+
+  flex-shrink: 0;
+  position: relative;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+  margin: -2px 0;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  background-color: var(--c-a-dark);
+  color: var(--c-a);
+  border: 1px solid var(--c-a);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 0 8px var(--rk-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.mobcard-rank[data-rank="S"] {
+  --rk-glow: var(--glow-s);
+  background-color: var(--c-s-dark);
+  color: var(--c-s);
+  border-color: var(--c-s);
+}
+
+.mobcard-rank[data-rank="F"] {
+  --rk-glow: var(--glow-f);
+  background-color: var(--c-f-dark);
+  color: var(--c-f);
+  border-color: var(--c-f);
+}
+
+.mobcard-name {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--c-text-hi);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mobcard-name .name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-mid-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 42px;
+  padding-right: 52px;
+  margin-bottom: 0;
+  line-height: 1;
+}
+
+.mobcard-area-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.detail-area {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--c-text-lo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+.detail-expansion {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--c-text-off);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* 経過%のリング(基本の形は layout.css) */
+.percent {
+  --ring-size: 40px;
+  --ring-w: 4px;
+
+  position: absolute;
+  right: 18px;
+  top: 8px;
+  font-size: 15px;
+  padding-left: 1px;
+}
+
+.percent[data-digits="3"] {
+  padding-left: 0px;
+}
+
+.percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-green);
+}
+
+.percent[data-pct-tier="yellow"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-yellow);
+}
+
+.percent[data-pct-tier="orange"]:not(.max-over):not(.pct-0) {
+  --ring-color: var(--c-ring-orange);
+}
+
+
+/* 3. 内容領域 */
+.mobcard-content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px 16px;
+  scrollbar-gutter: stable;
+  padding-right: max(0px, calc(14px - var(--sbw, 0px)));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--rgb-line-gold), 0.35) transparent;
+  animation: mobcard-content-in 0.28s var(--ease-out) 0.05s backwards;
+}
+
+@media (min-width: 900px) {
+  .mobcard-content {
+    min-height: 0;
+  }
+}
+
+.mobcard-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.mobcard-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mobcard-content::-webkit-scrollbar-thumb {
+  background: rgba(var(--rgb-line-gold), 0.35);
+  border-radius: var(--radius-xs);
+}
+
+.mobcard-section {
+  padding: 0;
+  border-bottom: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mobcard-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-shadow: var(--ff-text-shadow);
+  margin-top: 2px;
+  margin-bottom: 6px;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  line-height: 1;
+}
+
+.map-update-time {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--c-text-lo);
+  margin-left: auto;
+  line-height: 1;
+  margin-right: 4px;
+}
+
+.map-update-time .map-update-label {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+
+/* 4. メモ */
+.mobcard-memo-box {
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  min-height: 34px;
+  width: 100%;
+  padding: 5px 10px 6px;
+  box-sizing: border-box;
+  background: var(--c-inset-bg-deep);
+  border-radius: var(--frame-radius-sm);
+}
+
+.mobcard-memo-box:focus-within {
+  box-shadow: inset 0 0 0 1px var(--c-cyan);
+}
+
+.mobcard-memo-prefix-area {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px 0 0;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* memo と本文の間の薄い罫線 */
+.mobcard-memo-prefix-area::after {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 14px;
+  margin-left: 10px;
+  background: var(--c-row-line);
+}
+
+
+.mobcard-memo-prefix-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-cyan);
+  text-shadow: var(--ff-text-shadow);
+  letter-spacing: 0.05em;
+  text-transform: lowercase;
+  line-height: 1;
+}
+
+.mobcard-memo-input {
+  position: relative;
+  top: 1px;
+  flex: 1 1 auto;
+  background-color: transparent;
+  border: none;
+  padding: 0 4px 0 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--c-text-hi);
+  text-shadow: var(--ff-text-shadow);
+  caret-color: var(--c-text-hi);
+  resize: none;
+  outline: none;
+  width: 100%;
+  line-height: 24px;
+  height: var(--memo-h, 24px);
+  box-sizing: border-box;
+  overflow: hidden;
+  scrollbar-width: none;
+  align-self: flex-start;
+}
+
+.mobcard-memo-input::-webkit-scrollbar {
+  display: none;
+}
+
+.mobcard-memo-input::placeholder {
+  color: var(--c-text-off);
+}
+
+
+/* 5. 時刻グリッドと出現条件 */
+/* 見た目の順番: 時間4枠 → メモ → マップ → 出現条件(HTMLの順番とは異なる) */
+.mobcard-grid {
+  order: -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mobcard-info-item {
+  background: var(--c-surface-ho);
+  border: 1px solid var(--c-time-box-line);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-box-shadow);
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0px;
+  min-height: auto;
+  line-height: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.mobcard-label {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text-lo);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  margin-bottom: 0;
+  line-height: 1;
+  padding-right: 0;
+  border-right: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: relative;
+  top: -1px;
+}
+
+.mobcard-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--c-text-hi);
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.mobcard-value.is-empty {
+  letter-spacing: 0.11em;
+  color: var(--c-text-off);
+}
+
+.mobcard-highlight .mobcard-value,
+.mobcard-value.text-yellow {
+  color: var(--c-gold);
+}
+
+.mobcard-highlight .mobcard-value.is-empty {
+  color: var(--c-text-off);
+}
+
+.mobcard-value .mobcard-timer-num {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.mobcard-value .mobcard-timer-unit {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.mobcard-value .mobcard-sec {
+  font-size: 13px;
+}
+
+.mobcard-value .clock-colon {
+  top: -0.9px;
+}
+
+.mobcard-value .mobcard-sec .clock-colon {
+  top: -0.7px;
+}
+
+.map-update-time .clock-colon {
+  top: -0.8px;
+}
+
+@media (min-width: 900px) {
+  .mobcard-info-item {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+
+  .mobcard-label {
+    letter-spacing: 0.08em;
+  }
+
+  .mobcard-grid .mobcard-value {
+    font-size: 18px;
+  }
+
+  .mobcard-grid .mobcard-value .mobcard-sec {
+    font-size: 15px;
+  }
+
+  .mobcard-grid .mobcard-value .clock-colon {
+    top: -1px;
+  }
+
+  .mobcard-grid .mobcard-value .mobcard-sec .clock-colon {
+    top: -0.6px;
+  }
+}
+
+.condition-text {
+  font-size: 13px;
+  color: var(--c-text-sel);
+  line-height: 1.5;
+  padding: 5px 9px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--c-surface-ho);
+  border: 1px solid var(--c-time-box-line);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-box-shadow);
+}
+
+
+/* 6. 下部ボタン(REPORT / CLOSE) */
+.mobcard-mobile-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  border-top: 2px solid var(--c-frame-silver);
+  background-color: var(--c-frame-bg);
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mobcard-mobile-actions .bottom-report-btn,
+.mobcard-mobile-actions .moblist-report-btn {
+  flex: 1 1 auto;
+  height: 38px;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  border-right: 2px solid var(--c-frame-dark);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  background-color: var(--c-cyan);
+  box-shadow: none;
+  color: var(--c-on-accent);
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+.mobcard-mobile-actions .bottom-report-btn:hover,
+.mobcard-mobile-actions .moblist-report-btn:hover {
+  box-shadow: none;
+  filter: brightness(1.12);
+}
+
+.mobcard-mobile-actions .bottom-report-btn:active,
+.mobcard-mobile-actions .moblist-report-btn:active {
+  opacity: 0.7;
+}
+
+.mobcard-mobile-actions .bottom-report-btn:disabled,
+.mobcard-mobile-actions .moblist-report-btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.mobcard-close-btn {
+  flex: 0 0 90px;
+  height: 38px;
+  padding: 0 0 0 0.1em;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--c-frame-silver);
+  text-shadow: var(--ff-text-shadow);
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  background-color: transparent;
+  transition: background-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+.mobcard-close-btn:hover {
+  color: #fff;
+  background-color: rgba(var(--rgb-glow), 0.12);
+}
+
+.mobcard-close-btn:active {
+  opacity: 0.6;
+}
+
+
+/* 7. 出現マップ */
+.map-container {
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+  background-color: var(--c-bg);
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: var(--map-ratio, 1 / 1);
+}
+
+.map-container:not(.magnifier-clone) {
+  box-shadow:
+    0 0 0 1px var(--c-frame-silver),
+    0 0 0 2px var(--c-frame-dark);
+}
+
+.pc-map-box {
+  width: 100%;
+  max-width: 500px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mob-map-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.mob-map-img.is-loaded {
+  opacity: 1;
+}
+
+@media (min-width: 900px) {
+  .map-container.pc-map-box {
+    width: 500px;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    flex-shrink: 0;
+    margin-inline: auto;
+  }
+
+  .mob-map-img {
+    width: 500px;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    flex-shrink: 0;
+  }
+}
+
+.map-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  transition: opacity 0.35s ease;
+}
+
+.map-container:has(.mob-map-img:not(.is-loaded)) {
+  position: relative;
+  min-height: 160px;
+  background-color: rgba(10, 20, 38, 0.55);
+}
+
+.map-container:has(.mob-map-img:not(.is-loaded))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 75%);
+  background-size: 200% 100%;
+  animation: map-shimmer 1.3s linear infinite;
+  pointer-events: none;
+}
+
+.map-container:has(.mob-map-img:not(.is-loaded)) .map-overlay {
+  opacity: 0;
+}
+
+.map-container:has(.mob-map-img:not(.is-loaded)) .spawn-point {
+  pointer-events: none;
+}
+
+
+/* 8. スポーンポイント */
+.spawn-point {
+  position: absolute;
+  left: var(--point-x);
+  top: var(--point-y);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  cursor: crosshair;
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.spawn-point:focus,
+.spawn-point:hover {
+  transform: translate(-50%, -50%) scale(1.5);
+  z-index: 20;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+  outline: none;
+}
+
+.mobcard-content.is-scrolling .spawn-point {
+  pointer-events: none;
+}
+
+.color-b1 {
+  background-color: var(--c-pt-b1);
+  border: 2px solid #ffffff;
+}
+
+.color-b2 {
+  background-color: var(--c-pt-b2);
+  border: 2px solid #ffffff;
+}
+
+.color-b1-culled {
+  background-color: #ffffff;
+  border: 2px solid var(--c-pt-b1);
+}
+
+.color-b2-culled {
+  background-color: #ffffff;
+  border: 2px solid var(--c-pt-b2);
+}
+
+.color-lastone {
+  background-color: var(--c-pt-last);
+  border: 2px solid #ffffff;
+}
+
+.color-b1-only {
+  background-color: #ffffff;
+  border: 2px solid var(--c-pt-b1);
+  width: 10px;
+  height: 10px;
+}
+
+.color-b2-only {
+  background-color: #ffffff;
+  border: 2px solid var(--c-pt-b2);
+  width: 10px;
+  height: 10px;
+}
+
+
+/* 9. 拡大鏡 */
+.map-magnifier {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  z-index: var(--z-magnifier);
+  width: 168px;
+  height: 168px;
+  border: 4px solid var(--c-cyan);
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: var(--c-bg);
+  pointer-events: none;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+}
+
+.map-magnifier.hidden {
+  display: none;
+}
+
+.magnifier-content-wrapper {
+  position: absolute;
+  transform-origin: 0 0;
+  width: var(--map-w);
+  height: var(--map-h);
+}
+
+.magnifier-clone {
+  width: var(--map-w, 100%) !important;
+  height: var(--map-h, 100%) !important;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+}
+
+html body.magnifier-active .map-container,
+html body.magnifier-active .map-container * {
+  cursor: none;
+}
+
+body.magnifier-active .map-container:not(.magnifier-clone),
+body.magnifier-active .map-container:not(.magnifier-clone) *,
+body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point {
+  pointer-events: none !important;
+}
+
+body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:hover,
+body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus {
+  transform: translate(-50%, -50%) !important;
+  box-shadow: none !important;
+}
+
+.magnifier-clone,
+.magnifier-clone * {
+  pointer-events: none !important;
+}
+
+.magnifier-clone .spawn-point:hover,
+.magnifier-clone .spawn-point:focus {
+  transform: translate(-50%, -50%) !important;
+  box-shadow: none !important;
+}

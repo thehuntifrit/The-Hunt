@@ -1,0 +1,29 @@
+# Node.js
+node_modules/
+
+# Credentials
+service-account.json
+.env
+.env.*
+
+# Python
+__pycache__/
+*.pyc
+
+# Server
+server/
+
+# Build output
+dist/
+
+# Archived unused files
+OLD/
+
+# Local agent rules
+AGENTS.md
+
+# Rust BUILD
+hunt-core/target/
+
+# Rust worker
+hunt-auth-rs/

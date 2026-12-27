@@ -1,0 +1,694 @@
+import { Mob, RepopInfo, TimeRange } from "./types/mob";
+import { now as serverNow } from "./servertime";
+import { findNextSpawnWasm, calcStateWasm } from "./spawnWasm";
+
+const ET_HOUR_SEC = 175;
+const WEATHER_CYCLE_SEC = 1400;
+const ET_DAY_SEC = ET_HOUR_SEC * 24;
+const MOON_CYCLE_SEC = ET_DAY_SEC * 32;
+const MOON_PHASE_DURATION_SEC = ET_DAY_SEC * 4;
+const EORZEA_SPEED_RATIO = 20.57142857142857;
+const MAX_SEARCH_ITERATIONS = 5000;
+const LIMIT_DAYS = 20;
+export const EORZEA_MINUTE_MS = 2917;
+const MAINT_FACTOR = 0.6;
+
+function parseDate(input: any): Date | null {
+  if (!input) return null;
+  if (input instanceof Date) return input;
+  if (typeof input === "object" && typeof input.toDate === "function") return input.toDate();
+  if (typeof input === "object" && input.seconds !== undefined) return new Date(input.seconds * 1000);
+  const d = new Date(input);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+export interface DHMParts {
+  h: string;
+  m: string;
+}
+
+export function getDurationDHMParts(seconds: number): DHMParts {
+  if (seconds < 0) seconds = 0;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return { h: String(h), m: String(m) };
+}
+
+export function formatDurationColon(seconds: number): string {
+  if (seconds < 0) seconds = 0;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  return `${String(h).padStart(3, '\u00A0')}:${String(m).padStart(2, "0")}`;
+}
+
+export function debounce<T extends (...args: any[]) => void>(func: T, wait: number): (...args: Parameters<T>) => void {
+  let timeout: any;
+  return function executed(...args: Parameters<T>) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func(...args), wait);
+  };
+}
+
+export function getEorzeaTime(date: Date = new Date()): { hours: string; minutes: string } {
+  const unixMs = date.getTime();
+  const REAL_MS_PER_ET_HOUR = ET_HOUR_SEC * 1000;
+  const ET_HOURS_PER_DAY = 24;
+
+  const eorzeaTotalHours = Math.floor(unixMs / REAL_MS_PER_ET_HOUR);
+  const hours = eorzeaTotalHours % ET_HOURS_PER_DAY;
+
+  const remainingMs = unixMs % REAL_MS_PER_ET_HOUR;
+  const REAL_MS_PER_ET_MINUTE = REAL_MS_PER_ET_HOUR / 60;
+  const minutes = Math.floor(remainingMs / REAL_MS_PER_ET_MINUTE);
+
+  return {
+    hours: hours.toString().padStart(2, "0"),
+    minutes: minutes.toString().padStart(2, "0")
+  };
+}
+
+function getEtHourFromRealSec(realSec: number): number {
+  const ticks = Math.floor(realSec / ET_HOUR_SEC);
+  return ticks % 24;
+}
+
+function alignToEtHour(realSec: number): number {
+  return Math.floor(realSec / ET_HOUR_SEC) * ET_HOUR_SEC;
+}
+
+function alignToWeatherCycle(realSec: number): number {
+  return Math.floor(realSec / WEATHER_CYCLE_SEC) * WEATHER_CYCLE_SEC;
+}
+
+function getMoonPhaseAt(unixSeconds: number): number {
+  const eorzeaTotalDays = (unixSeconds * EORZEA_SPEED_RATIO) / 86400;
+  return (eorzeaTotalDays % 32) + 1;
+}
+
+export function getEorzeaMoonInfo(date: Date = new Date()): { icon: string; fullName: string } {
+  const phase = getMoonPhaseAt(date.getTime() / 1000);
+
+  if (phase >= 32.5 || phase < 4.5) return { icon: "🌑", fullName: "新月" };
+  if (phase < 8.5) return { icon: "🌒", fullName: "三日月" };
+  if (phase < 12.5) return { icon: "🌓", fullName: "上弦の月" };
+  if (phase < 16.5) return { icon: "🌔", fullName: "十三夜" };
+  if (phase < 20.5) return { icon: "🌕", fullName: "満月" };
+  if (phase < 24.5) return { icon: "🌖", fullName: "十六夜" };
+  if (phase < 28.5) return { icon: "🌗", fullName: "下弦の月" };
+  return { icon: "🌘", fullName: "二十六夜" };
+}
+
+function getEorzeaWeatherSeed(date: Date = new Date()): number {
+  const unixSeconds = Math.floor(date.getTime() / 1000);
+  const eorzeanHours = Math.floor(unixSeconds / ET_HOUR_SEC);
+  const eorzeanDays = Math.floor(eorzeanHours / 24);
+
+  let timeChunk = (eorzeanHours % 24) - (eorzeanHours % 8);
+  timeChunk = (timeChunk + 8) % 24;
+
+  const seed = eorzeanDays * 100 + timeChunk;
+  const step1 = (seed << 11) ^ seed;
+  const step2 = ((step1 >>> 8) ^ step1) >>> 0;
+  return step2 % 100;
+}
+
+const WEATHER_SEED_CACHE_MAX = 10000;
+const weatherSeedCache = new Map<number, number>();
+
+function getWeatherSeedAt(sec: number): number {
+  const cycle = Math.floor(sec / WEATHER_CYCLE_SEC);
+  let seed = weatherSeedCache.get(cycle);
+  if (seed === undefined) {
+    if (weatherSeedCache.size >= WEATHER_SEED_CACHE_MAX) weatherSeedCache.clear();
+    seed = getEorzeaWeatherSeed(new Date(cycle * WEATHER_CYCLE_SEC * 1000));
+    weatherSeedCache.set(cycle, seed);
+  }
+  return seed;
+}
+
+function checkWeatherInRange(mob: Mob, seed: number): boolean {
+  if (mob.weatherSeedRange) {
+    const [min, max] = mob.weatherSeedRange;
+    return seed >= min && seed <= max;
+  }
+  if (mob.weatherSeedRanges) {
+    return mob.weatherSeedRanges.some(([min, max]) => seed >= min && seed <= max);
+  }
+  return false;
+}
+
+// ─── ET区間・天候・月齢 ───
+function doesWeatherCycleIntersectEt(mob: Mob, cycleStartSec: number): boolean {
+  if (mob.conditions) return true;
+  if (!mob.timeRange && !mob.timeRanges) return true;
+
+  const baseHour = getEtHourFromRealSec(cycleStartSec);
+  for (let h = 0; h < 8; h++) {
+    const etHour = (baseHour + h) % 24;
+    if (mob.timeRange && checkEtHourInRange(mob.timeRange, etHour)) return true;
+    if (mob.timeRanges && mob.timeRanges.some(tr => checkEtHourInRange(tr, etHour))) return true;
+  }
+  return false;
+}
+
+function checkEtHourInRange(timeRange: TimeRange, etHour: number): boolean {
+  const { start, end } = timeRange;
+  if (start < end) return etHour >= start && etHour < end;
+  return etHour >= start || etHour < end;
+}
+
+function checkTimeRange(timeRange: TimeRange, realSec: number): boolean {
+  return checkEtHourInRange(timeRange, getEtHourFromRealSec(realSec));
+}
+
+function checkEtCondition(mob: Mob, realSec: number): boolean {
+  if (mob.conditions) {
+    const phase = getMoonPhaseAt(realSec);
+    const { firstNight, otherNights } = mob.conditions;
+    if (firstNight?.timeRange && isFirstNightPhase(phase)) {
+      return checkTimeRange(firstNight.timeRange, realSec);
+    }
+    if (otherNights?.timeRange && isOtherNightsPhase(phase)) {
+      return checkTimeRange(otherNights.timeRange, realSec);
+    }
+    return false;
+  }
+
+  if (mob.timeRange) return checkTimeRange(mob.timeRange, realSec);
+  if (mob.timeRanges) return mob.timeRanges.some(tr => checkTimeRange(tr, realSec));
+
+  return true;
+}
+
+function isFirstNightPhase(phase: number): boolean {
+  return phase >= 32.5 || phase < 1.5;
+}
+
+function isOtherNightsPhase(phase: number): boolean {
+  return phase >= 1.5 && phase < 4.5;
+}
+
+function calculateNextMoonStart(startSec: number, targetPhase: number): number {
+  const startPhase = getMoonPhaseAt(startSec);
+  let phaseDiff = targetPhase - startPhase;
+  if (phaseDiff < 0) phaseDiff += 32;
+
+  let nextStartSec = startSec + phaseDiff * ET_DAY_SEC;
+
+  if (nextStartSec < startSec) {
+    nextStartSec += MOON_CYCLE_SEC;
+  }
+  return nextStartSec;
+}
+
+function* getValidWeatherIntervals(mob: Mob, windowStart: number, windowEnd: number): Generator<[number, number], void, unknown> {
+  const requiredSec = (mob.weatherDuration?.minutes || 0) * 60;
+
+  if (!mob.weatherSeedRange && !mob.weatherSeedRanges) {
+    yield [windowStart, windowEnd];
+    return;
+  }
+
+  const limitSec = LIMIT_DAYS * 24 * 3600;
+  const isWeatherAt = (sec: number) => checkWeatherInRange(mob, getWeatherSeedAt(sec));
+  let loopSafety = 0;
+
+  let cursor = alignToWeatherCycle(windowStart);
+
+  if (requiredSec > 0 && isWeatherAt(cursor)) {
+    const searchBackLimit = Math.max(
+      windowStart - limitSec,
+      alignToWeatherCycle(windowStart - requiredSec)
+    );
+    while (true) {
+      const prev = cursor - WEATHER_CYCLE_SEC;
+      if (prev < searchBackLimit) break;
+      if (!isWeatherAt(prev)) break;
+      cursor = prev;
+    }
+  }
+
+  while (cursor < windowEnd) {
+    if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+
+    let activeStart: number | null = null;
+    while (cursor < windowEnd) {
+      if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+      if ((requiredSec > 0 || doesWeatherCycleIntersectEt(mob, cursor)) && isWeatherAt(cursor)) {
+        activeStart = cursor;
+        break;
+      }
+      cursor += WEATHER_CYCLE_SEC;
+      if (cursor - windowStart > limitSec) break;
+    }
+
+    if (activeStart === null) break;
+
+    let activeEnd = activeStart + WEATHER_CYCLE_SEC;
+    while (isWeatherAt(activeEnd)) {
+      if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+      activeEnd += WEATHER_CYCLE_SEC;
+    }
+
+    if (activeEnd - activeStart >= requiredSec) {
+      const intersectStart = Math.max(activeStart + requiredSec, windowStart);
+      const intersectEnd = Math.min(activeEnd, windowEnd);
+
+      if (intersectStart < intersectEnd) {
+        yield [intersectStart, intersectEnd];
+      }
+    }
+
+    cursor = activeEnd;
+  }
+}
+
+function* getValidEtIntervals(mob: Mob, windowStart: number, windowEnd: number): Generator<[number, number], void, unknown> {
+  if (!mob.timeRange && !mob.timeRanges && !mob.conditions) {
+    yield [windowStart, windowEnd];
+    return;
+  }
+
+  if (mob.conditions) {
+    let cursor = alignToEtHour(windowStart);
+    let loopSafety = 0;
+
+    while (cursor < windowEnd) {
+      if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+
+      if (checkEtCondition(mob, cursor)) {
+        const start = cursor;
+        let end = cursor + ET_HOUR_SEC;
+        let tempCursor = end;
+        while (tempCursor < windowEnd + ET_HOUR_SEC) {
+          if (checkEtCondition(mob, tempCursor)) {
+            end += ET_HOUR_SEC;
+            tempCursor += ET_HOUR_SEC;
+          } else {
+            break;
+          }
+        }
+        const intersectStart = Math.max(start, windowStart);
+        const intersectEnd = Math.min(end, windowEnd);
+
+        if (intersectStart < intersectEnd) {
+          yield [intersectStart, intersectEnd];
+        }
+
+        cursor = end;
+      } else {
+        cursor += ET_HOUR_SEC;
+      }
+    }
+    return;
+  }
+
+  const ranges = mob.timeRanges
+    ? mob.timeRanges.slice().sort((a, b) => a.start - b.start)
+    : [mob.timeRange!];
+
+  let dayStart = Math.floor(windowStart / ET_DAY_SEC) * ET_DAY_SEC - ET_DAY_SEC;
+  let loopSafety = 0;
+
+  while (dayStart < windowEnd) {
+    if (loopSafety++ > MAX_SEARCH_ITERATIONS) break;
+
+    for (const r of ranges) {
+      const endHour = r.start < r.end ? r.end : r.end + 24;
+      const segStart = dayStart + r.start * ET_HOUR_SEC;
+      const segEnd = dayStart + endHour * ET_HOUR_SEC;
+
+      const intersectStart = Math.max(segStart, windowStart);
+      const intersectEnd = Math.min(segEnd, windowEnd);
+
+      if (intersectStart < intersectEnd) {
+        yield [intersectStart, intersectEnd];
+      }
+    }
+    dayStart += ET_DAY_SEC;
+  }
+}
+
+function* getMoonPhaseIntervals(mob: Mob, pointSec: number, searchLimit: number): Generator<[number, number], void, unknown> {
+  if (!mob.moonPhase) {
+    yield [pointSec, searchLimit];
+    return;
+  }
+
+  const targetPhase = mob.moonPhase === "新月" ? 32.5 : 16.5;
+  const startPhase = getMoonPhaseAt(pointSec);
+
+  if (
+    (mob.moonPhase === "新月" && (startPhase >= 32.5 || startPhase < 4.5)) ||
+    (mob.moonPhase === "満月" && (startPhase >= 16.5 && startPhase < 20.5))
+  ) {
+    let currentPhaseStart = pointSec - (startPhase - targetPhase) * ET_DAY_SEC;
+    while (currentPhaseStart > pointSec) currentPhaseStart -= MOON_CYCLE_SEC;
+
+    const currentPhaseEnd = currentPhaseStart + MOON_PHASE_DURATION_SEC;
+
+    if (currentPhaseEnd > pointSec) {
+      yield [pointSec, currentPhaseEnd];
+    }
+  }
+
+  let moonStart = calculateNextMoonStart(pointSec, targetPhase);
+  while (moonStart < searchLimit) {
+    yield [moonStart, moonStart + MOON_PHASE_DURATION_SEC];
+    moonStart += MOON_CYCLE_SEC;
+  }
+}
+
+function findNextSpawn(mob: Mob, pointSec: number, searchLimit: number, nowSec = 0): { start: number; end: number } | null {
+  for (const [mStart, mEnd] of getMoonPhaseIntervals(mob, pointSec, searchLimit)) {
+    const weatherIterator = getValidWeatherIntervals(mob, mStart, mEnd);
+
+    for (const [wStart, wEnd] of weatherIterator) {
+      const etIterator = getValidEtIntervals(mob, wStart, wEnd);
+
+      for (const [eStart, eEnd] of etIterator) {
+        const finalStart = Math.max(eStart, pointSec);
+        const finalEnd = eEnd;
+
+        if (finalStart < finalEnd) {
+          if (nowSec > 0 && finalEnd <= nowSec) {
+            continue;
+          }
+          return { start: finalStart, end: finalEnd };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+export function getRemainingSec(p: {
+  status: string;
+  now: number;
+  minRepop: number;
+  maxRepop: number;
+  hasCondition: boolean;
+  nextConditionSec: number | null;
+  windowEndSec: number | null;
+  isInWindow: boolean;
+  fallbackSec: number;
+}): number {
+  if (p.isInWindow && p.windowEndSec !== null && p.status !== "Maintenance") {
+    return p.windowEndSec - p.now;
+  }
+  switch (p.status) {
+    case "MaxOver":
+      return p.now - p.maxRepop;
+    case "Next": {
+      const t = (p.hasCondition && p.nextConditionSec !== null && p.nextConditionSec > p.minRepop)
+        ? p.nextConditionSec
+        : p.minRepop;
+      return t - p.now;
+    }
+    case "PopWindow":
+      return p.maxRepop - p.now;
+    case "NextCondition":
+      return (p.nextConditionSec ?? p.maxRepop) - p.now;
+    default:
+      return p.fallbackSec - p.now;
+  }
+}
+
+export function calculateRepop(mob: Mob, maintenance: any, options: { forceRecalc?: boolean } = {}): RepopInfo {
+  const { forceRecalc = false } = options;
+  const now = serverNow() / 1000;
+  const lastKill = mob.last_kill_time || 0;
+
+  const maint = ((maintenance && maintenance.maintenance) ? maintenance.maintenance : maintenance) as any;
+  if (!maint || !maint.start) return baseResult("Unknown");
+
+  const maintenanceStartDate = parseDate(maint.start);
+  if (!maintenanceStartDate) return baseResult("Unknown");
+
+  const { minRepop, maxRepop, appliedFactor } = getMaintenanceRepop(mob, lastKill, maint, now);
+
+  const serverUpDate = parseDate(maint.serverUp || maint.end);
+  const serverUp = serverUpDate ? serverUpDate.getTime() / 1000 : 0;
+  const maintenanceStart = maintenanceStartDate.getTime() / 1000;
+
+  let status: any = "Unknown";
+  let nextConditionSpawnDate: Date | null = null;
+  let conditionWindowEnd: Date | null = null;
+  let isInConditionWindow = false;
+
+  const hasCondition = !!(
+    mob.moonPhase ||
+    mob.timeRange ||
+    mob.timeRanges ||
+    mob.weatherSeedRange ||
+    mob.weatherSeedRanges ||
+    mob.conditions
+  );
+
+  if (
+    !forceRecalc &&
+    mob.repopInfo &&
+    mob.repopInfo.nextBoundarySec &&
+    Number.isFinite(mob.repopInfo.nextBoundarySec) &&
+    mob.repopInfo.minRepop === minRepop &&
+    mob.repopInfo.maxRepop === maxRepop &&
+    now < mob.repopInfo.nextBoundarySec
+  ) {
+    const cached = mob.repopInfo;
+
+    if (now >= maxRepop) {
+      cached.elapsedPercent = 100;
+    } else if (now >= minRepop && maxRepop > minRepop) {
+      cached.elapsedPercent = Math.min(100, Math.floor(((now - minRepop) / (maxRepop - minRepop)) * 100));
+    } else {
+      cached.elapsedPercent = 0;
+    }
+
+    const cachedStartSec = cached.nextConditionSpawnDate ? cached.nextConditionSpawnDate.getTime() / 1000 : null;
+    const cachedEndSec = cached.conditionWindowEnd ? cached.conditionWindowEnd.getTime() / 1000 : null;
+
+    cached.timeRemaining = formatDurationColon(getRemainingSec({
+      status: String(cached.status),
+      now,
+      minRepop,
+      maxRepop,
+      hasCondition,
+      nextConditionSec: cachedStartSec,
+      windowEndSec: cachedEndSec,
+      isInWindow: !!cached.isInConditionWindow,
+      fallbackSec: cached.nextBoundarySec ?? now
+    }));
+    return cached;
+  }
+
+  const wasmState = calcStateWasm(mob, lastKill, maintenanceStart, serverUp, now);
+  if (wasmState) return wasmState;
+
+  // ---- 条件区間の計算 ----
+  if (hasCondition) {
+    let needRecalc = false;
+
+    if (mob._spawnCache) {
+      if (mob._spawnCache.appliedFactor !== appliedFactor) {
+        needRecalc = true;
+      } else if (mob._spawnCache.minRepop !== minRepop) {
+        needRecalc = true;
+      } else if (now >= mob._spawnCache.end) {
+        needRecalc = true;
+      }
+    } else {
+      needRecalc = true;
+    }
+
+    if (needRecalc) {
+      const baseSec = Math.max(minRepop, now);
+      const requiredWeatherSec = (mob.weatherDuration?.minutes || 0) * 60;
+      const lookbackSec = Math.max(ET_DAY_SEC, requiredWeatherSec + WEATHER_CYCLE_SEC);
+      const searchAnchor = baseSec - lookbackSec;
+      const searchLimit = baseSec + LIMIT_DAYS * 24 * 3600;
+
+      const previous = mob._spawnCache;
+      const wasm = findNextSpawnWasm(mob, searchAnchor, searchLimit, baseSec);
+      const result = wasm !== undefined ? wasm : findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+      if (wasm !== undefined && location.search.includes("wasmcheck")) {
+        const ts = findNextSpawn(mob, searchAnchor, searchLimit, baseSec);
+        if (ts?.start !== wasm?.start || ts?.end !== wasm?.end) console.warn("計算の不一致", mob.No, ts, wasm);
+      }
+
+      if (result) {
+        const sameWindow = !!previous && result.start <= previous.end && result.end >= previous.start;
+        mob._spawnCache = {
+          appliedFactor,
+          minRepop,
+          start: sameWindow ? Math.min(previous!.start, result.start) : result.start,
+          end: result.end
+        };
+      } else {
+        mob._spawnCache = null;
+      }
+    }
+
+    if (mob._spawnCache) {
+      const start = Math.max(mob._spawnCache.start, minRepop);
+      const end = mob._spawnCache.end;
+
+      if (start < end) {
+        nextConditionSpawnDate = new Date(start * 1000);
+        conditionWindowEnd = new Date(end * 1000);
+        isInConditionWindow = (now >= start && now < end && now >= minRepop);
+      }
+    }
+  }
+
+  // ─── 状態判定 ───
+  let elapsedPercent = 0;
+
+  if (now >= maxRepop) {
+    status = "MaxOver";
+    elapsedPercent = 100;
+  } else if (now < minRepop) {
+    status = "Next";
+  } else {
+    status = "PopWindow";
+    elapsedPercent = (maxRepop <= minRepop)
+      ? 0
+      : Math.min(100, Math.floor(((now - minRepop) / (maxRepop - minRepop)) * 100));
+
+    if (hasCondition && nextConditionSpawnDate && nextConditionSpawnDate.getTime() / 1000 > now) {
+      status = "NextCondition";
+    }
+  }
+
+  if (isInConditionWindow && now >= minRepop && status !== "MaxOver") {
+    status = "ConditionActive";
+  }
+
+  const timeRemaining = formatDurationColon(getRemainingSec({
+    status,
+    now,
+    minRepop,
+    maxRepop,
+    hasCondition,
+    nextConditionSec: nextConditionSpawnDate ? nextConditionSpawnDate.getTime() / 1000 : null,
+    windowEndSec: conditionWindowEnd ? conditionWindowEnd.getTime() / 1000 : null,
+    isInWindow: isInConditionWindow,
+    fallbackSec: maxRepop
+  }));
+
+  // ─── メンテナンス判定 ───
+  const isMaintenanceStop = !!(maintenanceStartDate && now >= (maintenanceStart + 1800) && !(serverUp > maintenanceStart && now >= serverUp));
+
+  let isBlockedByMaintenance = false;
+  if (maintenanceStart && now < (maintenanceStart + 1800)) {
+    if (minRepop >= maintenanceStart) {
+      isBlockedByMaintenance = true;
+    } else if (nextConditionSpawnDate && nextConditionSpawnDate.getTime() / 1000 >= maintenanceStart) {
+      isBlockedByMaintenance = true;
+    }
+  }
+
+  if (isMaintenanceStop || isBlockedByMaintenance) {
+    status = "Maintenance";
+  }
+
+  // ─── 次の境界 ───
+  const boundaryCandidates: (number | null)[] = [
+    minRepop,
+    maxRepop,
+    nextConditionSpawnDate ? nextConditionSpawnDate.getTime() / 1000 : null,
+    conditionWindowEnd ? conditionWindowEnd.getTime() / 1000 : null,
+    maintenanceStart,
+    maintenanceStart + 1800,
+    serverUp > maintenanceStart ? serverUp : null
+  ];
+
+  const nextBoundarySec = boundaryCandidates
+    .filter((t): t is number => t !== null && t > now)
+    .reduce((minVal, t) => Math.min(minVal, t), Infinity);
+
+  return {
+    minRepop,
+    maxRepop,
+    elapsedPercent,
+    timeRemaining,
+    status,
+    nextConditionSpawnDate,
+    conditionWindowEnd,
+    isInConditionWindow,
+    isMaintenanceStop,
+    isBlockedByMaintenance,
+    nextBoundarySec
+  };
+}
+
+const PAD2: string[] = Array.from({ length: 60 }, (_, i) => (i < 10 ? `0${i}` : String(i)));
+const p2 = (n: number): string => PAD2[n] ?? String(n).padStart(2, "0");
+
+function toDate(input: any): Date {
+  if (input instanceof Date) return input;
+  if (typeof input === "string") return new Date(input);
+  return new Date(input * 1000);
+}
+
+export function formatMMDDHHmm(input: any): string {
+  if (!input) return "--/-- --:--";
+  const date = toDate(input);
+  return `${p2(date.getMonth() + 1)}/${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}`;
+}
+
+export function formatMMDDHHmmss(input: any): string {
+  if (!input) return "--/-- --:--:--";
+  const date = toDate(input);
+  return `${p2(date.getMonth() + 1)}/${p2(date.getDate())} ${p2(date.getHours())}:${p2(date.getMinutes())}:${p2(date.getSeconds())}`;
+}
+
+function baseResult(status?: string): RepopInfo {
+  return {
+    minRepop: null,
+    maxRepop: null,
+    elapsedPercent: 0,
+    timeRemaining: "",
+    status: (status as any) || "Unknown",
+    nextConditionSpawnDate: null,
+    conditionWindowEnd: null,
+    isInConditionWindow: false,
+    isMaintenanceStop: false,
+    isBlockedByMaintenance: false,
+    nextBoundarySec: null
+  };
+}
+
+export function getMaintenanceRepop(mob: Mob, lastKill: number, maintenance: any, nowSec: number): { minRepop: number; maxRepop: number; appliedFactor: number } {
+  const maint = (maintenance && maintenance.maintenance) ? maintenance.maintenance : maintenance;
+  const repopSec = mob.repopSeconds;
+  const maxSec = mob.maxRepopSeconds;
+
+  if (!maint || !maint.start) {
+    return { minRepop: lastKill + repopSec, maxRepop: lastKill + maxSec, appliedFactor: 1 };
+  }
+
+  const maintenanceStart = (parseDate(maint?.start)?.getTime() ?? 0) / 1000;
+  const isRankF = mob.rank === "F";
+  let serverUp = (parseDate(maint?.serverUp || maint?.end)?.getTime() ?? 0) / 1000;
+
+  const inGrace = nowSec >= maintenanceStart && nowSec < (maintenanceStart + 1800);
+
+  if (inGrace && serverUp > maintenanceStart) {
+    return { minRepop: lastKill + repopSec, maxRepop: lastKill + maxSec, appliedFactor: 1 };
+  }
+
+  if (nowSec >= maintenanceStart && !inGrace && serverUp <= maintenanceStart) {
+    serverUp = maintenanceStart;
+  }
+
+  if (lastKill === 0 || lastKill <= serverUp) {
+    const factor = isRankF ? 1 : MAINT_FACTOR;
+    return {
+      minRepop: serverUp + (repopSec * factor),
+      maxRepop: serverUp + (maxSec * factor),
+      appliedFactor: factor
+    };
+  }
+
+  return { minRepop: lastKill + repopSec, maxRepop: lastKill + maxSec, appliedFactor: 1 };
+}
