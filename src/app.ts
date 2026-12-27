@@ -3,7 +3,7 @@ import { calculateRepop, formatDurationColon, formatMMDDHHmm, debounce, getEorze
 import { createMobCard, updateProgressBar, updateProgressText, updateExpandablePanel, updateMemoIcon, updateMobCount, updateMapOverlay, createSimpleMobItem, updateSimpleMobItem, initGlobalMagnifier, adjustMemoHeight, preloadMapImages, computeTimeLabel, getSpawnCountInfo } from "./mobCard";
 import { getGroupKey, GROUP_LABELS, getSortedFilteredMobs, getFilteredMobs, invalidateFilterCache, invalidateSortCache, hasMobSortKeyChanged, rememberMobSortKeys } from "./mobSorter";
 import { openAuthModal, openReportModal, initModal } from "./modal";
-import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch } from "./sidebar";
+import { handleAreaFilterClick, initAppNav, togglePanel, closePanel, setActiveNavItem, checkAndNotify, updateErrorPanel, dismissSearch, isSearching } from "./sidebar";
 import { initializeAuth, getUserData, submitReport, submitMemo, toggleCrushStatus, isRealtimeConnected, isPrimaryRealtimeConnected, lastAuthFatalError } from "./server";
 import "./perfProbe";
 import { now as serverNow, startTimeSync, onTimeSynced } from "./servertime";
@@ -960,6 +960,11 @@ const sortAndRedistribute = (options: { immediate?: boolean } = {}): void => {
 
 const collapsedGroups = new Set<string>();
 
+// 検索中は、折りたたみを無効にして全部開く
+function isGroupCollapsed(key: string): boolean {
+  return !isSearching() && collapsedGroups.has(key);
+}
+
 // 一覧から外れる行の「残像」を置く層。行をいきなり消さず、所属する帯へ向かって滑らせながら薄れさせる
 let ghostLayer: HTMLElement | null = null;
 let syncAnimGen = 0;
@@ -1027,7 +1032,7 @@ function isDomOrderCurrent(list: HTMLElement, groups: Record<string, Mob[]>): bo
     const header = children[i++] as HTMLElement | undefined;
     if (!header || header.dataset.mobNo || header.dataset.groupKey !== key) return false;
 
-    const collapsed = collapsedGroups.has(key);
+    const collapsed = isGroupCollapsed(key);
     if (header.classList.contains("is-collapsed") !== collapsed) return false;
     if (collapsed) continue;
 
@@ -1093,7 +1098,7 @@ const syncDomOrder = function (quick = false): void {
     const headerKey = `header-${key}`;
     let header = nodeMap.get(headerKey);
     const hadHeader = !!header;
-    const isCollapsed = collapsedGroups.has(key);
+    const isCollapsed = isGroupCollapsed(key);
 
     if (!header) {
       header = document.createElement("div");
@@ -1118,6 +1123,7 @@ const syncDomOrder = function (quick = false): void {
       header.appendChild(toggleIcon);
 
       const toggleHandler = () => {
+        if (isSearching()) return;
         if (collapsedGroups.has(key)) {
           collapsedGroups.delete(key);
         } else {
@@ -1448,7 +1454,7 @@ const updateProgressBarsOptimized = function (force = false): void {
   filtered.forEach(mob => {
     const info = mob.repopInfo;
     if (!info || info.status === "Maintenance") return;
-    if (skipCollapsed && mob.No !== openNo && collapsedGroups.has(getGroupKey(mob))) return;
+    if (skipCollapsed && mob.No !== openNo && isGroupCollapsed(getGroupKey(mob))) return;
 
     if (!isTierB) {
       const boundary = info.nextBoundarySec || info.maxRepop || 0;

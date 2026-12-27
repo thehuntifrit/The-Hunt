@@ -27,6 +27,7 @@ let searchFloatingInitialized = false;
 let isRankOpen = false;
 let isSearchOpen = false;
 let searchQuery = "";
+export function isSearching(): boolean { return searchQuery !== ""; }
 
 function normalizeSearchText(str: string): string {
     return str
@@ -912,7 +913,7 @@ export function filterMobsByRankAndArea(mobs: Mob[]): Mob[] {
     const normUiRank = normalizeRank(uiRank);
 
     return mobs.filter(m => {
-        if (searchQuery && !getSearchTexts(m.name).some(t => t.includes(searchQuery))) return false;
+        if (searchQuery) return getSearchTexts(m.name).some(t => t.includes(searchQuery));
 
         const filterKey = getMobRankKey(m.rank);
         const mobExpansion = m.Expansion;
