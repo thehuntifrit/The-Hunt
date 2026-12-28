@@ -91,6 +91,8 @@ function rememberMapRatio(name: string, w: number, h: number): string {
   return ratio;
 }
 
+const MAP_PRELOAD_PARALLEL = 3;
+
 export function preloadMapImages(mobs: Mob[]): void {
   if (!Array.isArray(mobs) || mobs.length === 0) return;
   const mapNames = new Set<string>();
@@ -100,37 +102,46 @@ export function preloadMapImages(mobs: Mob[]): void {
     }
   });
 
-  const queue = Array.from(mapNames);
-
-  const schedule = () => {
-    if (queue.length === 0) return;
-    if ("requestIdleCallback" in window) {
-      (window as any).requestIdleCallback(loadNext, { timeout: 2000 });
-    } else {
-      setTimeout(loadNext, 100);
+  // 一覧に出ている順に取る(絞り込みや並びが途中で変わっても、その時点の順)
+  const takeNext = (): string | undefined => {
+    const rows = document.querySelectorAll<HTMLElement>('#moblist-container .moblist-item');
+    for (const row of rows) {
+      const name = getState().mobsMap.get(row.dataset.mobNo || "")?.mapImage;
+      if (name && mapNames.delete(name)) return name;
     }
+    const first = mapNames.values().next().value;
+    if (first !== undefined) mapNames.delete(first);
+    return first;
   };
 
   const loadNext = () => {
-    const name = queue.shift();
+    const name = takeNext();
     if (!name) return;
     const img = new Image();
     const finish = () => {
       if (img.naturalWidth && img.naturalHeight) {
         rememberMapRatio(name, img.naturalWidth, img.naturalHeight);
       }
-      schedule();
+      loadNext();
     };
     img.src = `./maps/${name}`;
     if (typeof img.decode === "function") {
       img.decode().then(finish, finish);
     } else {
       img.onload = finish;
-      img.onerror = schedule;
+      img.onerror = loadNext;
     }
   };
 
-  schedule();
+  const start = () => {
+    for (let i = 0; i < MAP_PRELOAD_PARALLEL; i++) loadNext();
+  };
+
+  if ("requestIdleCallback" in window) {
+    (window as any).requestIdleCallback(start, { timeout: 1000 });
+  } else {
+    setTimeout(start, 100);
+  }
 }
 
 // ─── 拡大鏡 ─────────────────────────────────────────────
