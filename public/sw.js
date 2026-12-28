@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hunt-cache-v7';
+const CACHE_NAME = 'hunt-cache-v8';
 const STATIC_ASSETS = [
   './json/maintenance.json',
   './json/mob_data.json',

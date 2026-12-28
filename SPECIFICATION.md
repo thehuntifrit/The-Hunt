@@ -320,7 +320,7 @@ The-Hunt/
 
 ## 6. PWA / Service Worker (`public/sw.js`)
 
-キャッシュ名 `hunt-cache-v7` を使用し、インストール時に `maintenance.json`, `mob_data.json`, `mob_locations.json`, 全マップ `.webp`, アイコン, 通知音 MP3 をプリキャッシュします。
+キャッシュ名 `hunt-cache-v8` を使用し、インストール時に `maintenance.json`, `mob_data.json`, `mob_locations.json`, 全マップ `.webp`, アイコン, 通知音 MP3 をプリキャッシュします。
 
 - **除外対象**: `firestore.googleapis.com`, `identitytoolkit.googleapis.com`, `securetoken.googleapis.com`, `firebasestorage.googleapis.com`, `firebaseinstallations.googleapis.com`, および `firebaseio.com`, `firebaseapp.com`, `workers.dev`（サブドメイン含む）と GET 以外のリクエストは素通りさせます。
 - **キャッシュ戦略**:

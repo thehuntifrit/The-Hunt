@@ -127,7 +127,7 @@ function setConnectionNotice(show: boolean): void {
 
 function endLoadingScreen(): void {
   const overlay = DOM.loadingOverlay;
-  if (!overlay || overlay.classList.contains("hidden")) return;
+  if (isUpdatingApp || !overlay || overlay.classList.contains("hidden")) return;
   console.warn("Loading timeout: Forcing UI display.");
   if (!getState().initialLoadComplete) {
     initialDataLoadedChannel.emit();
@@ -213,7 +213,9 @@ function hideLoadingOverlay(): void {
   const overlay = DOM.loadingOverlay;
   if (!overlay || overlay.classList.contains("hidden") || loadingHideScheduled) return;
   loadingHideScheduled = true;
-  window.setTimeout(() => overlay.classList.add("hidden"), LOADING_CHECK_HOLD_MS);
+  window.setTimeout(() => {
+    if (!isUpdatingApp) overlay.classList.add("hidden");
+  }, LOADING_CHECK_HOLD_MS);
 }
 
 type SyncState = "connecting" | "slow" | "synced" | "offline";
@@ -276,6 +278,11 @@ function startConnectionMonitor(): void {
 
   const startedAt = performance.now();
   connectionMonitorTimer = window.setInterval(() => {
+    if (isUpdatingApp) {
+      setConnectionNotice(false);
+      return;
+    }
+
     updateLoadingSteps();
 
     if (getState().initialLoadComplete) hideLoadingOverlay();
@@ -1525,6 +1532,7 @@ function showToast(message: string, type: "error" | "success" | "info" = "error"
   if (type === "error") {
     console.error(message);
   }
+  if (isUpdatingApp) return;
   let container = document.getElementById("toast-container");
   if (!container) {
     container = document.createElement("div");
@@ -1827,8 +1835,26 @@ function attachGlobalEventListeners(): void {
 
 const UPDATE_RELOAD_KEY = "huntUpdateReloadedVersion";
 let isUpdatingApp = false;
+export function isAppReloading(): boolean { return isUpdatingApp; }
+
+function parseSemver(v: string): [number, number, number] | null {
+  const m = v.trim().match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function isNewerVersion(remote: string, local: string): boolean {
+  const r = parseSemver(remote);
+  const l = parseSemver(local);
+  if (!r || !l) return false;
+  for (let i = 0; i < 3; i++) {
+    if (r[i] !== l[i]) return r[i] > l[i];
+  }
+  return false;
+}
 
 async function clearCachesAndReload(): Promise<void> {
+  isUpdatingApp = true;
   try {
     if ("caches" in window) {
       const keys = await caches.keys();
@@ -1836,7 +1862,7 @@ async function clearCachesAndReload(): Promise<void> {
     }
     if ("serviceWorker" in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.update().catch(() => { /* 無視 */ })));
+      await Promise.all(regs.map(r => r.unregister().catch(() => false)));
     }
   } catch {
     // キャッシュ削除に失敗してもリロード自体は試みる
@@ -1861,14 +1887,16 @@ function showHeaderUpdateAlert(): void {
 async function checkAppVersion(): Promise<void> {
   if ((import.meta as any).env?.DEV) return;
   try {
-    const res = await fetch("./version.json", { cache: "no-store" });
+    const res = await fetch(`./version.json?_=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     const remoteVersion = typeof data?.version === "string" ? data.version.trim() : "";
     if (!remoteVersion) return;
 
-    if (remoteVersion === __APP_VERSION__) {
-      try { sessionStorage.removeItem(UPDATE_RELOAD_KEY); } catch { /* 無視 */ }
+    if (!isNewerVersion(remoteVersion, __APP_VERSION__)) {
+      if (remoteVersion === __APP_VERSION__) {
+        try { sessionStorage.removeItem(UPDATE_RELOAD_KEY); } catch { /* 無視 */ }
+      }
       return;
     }
 

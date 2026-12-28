@@ -563,39 +563,43 @@ function applyLocationsToMobs(locationsData: any): void {
     locationsSignal.set(locationsSignal.get() + 1);
 }
 
-async function loadSupplementalData(attempt = 0): Promise<void> {
+async function loadLocations(attempt = 0): Promise<void> {
+    if (locationsLoaded) return;
     const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
     try {
-        const [locRes, aliasRes] = await Promise.all([
-            locationsLoaded ? Promise.resolve(null) : fetchWithTimeout(MOB_LOCATIONS_URL, timeoutMs).catch(() => null),
-            mobAliasMap.size > 0 ? Promise.resolve(null) : fetchWithTimeout(MOB_ALIASES_URL, timeoutMs).catch(() => null)
-        ]);
-
-        if (aliasRes && aliasRes.ok) {
-            try {
-                const aliasData: Record<string, string[]> = await aliasRes.json();
-                mobAliasMap = new Map(
-                    Object.entries(aliasData).filter(([k]) => !k.startsWith("_"))
-                );
-            } catch {
-            }
-        }
-
-        if (!locationsLoaded) {
-            if (locRes && locRes.ok) {
-                const locationsData = await locRes.json();
-                applyLocationsToMobs(locationsData);
-            } else if (attempt < 3) {
-                setTimeout(() => void loadSupplementalData(attempt + 1), 1000 * (attempt + 1));
-            } else {
-                handleAppError(new Error("Location data failed to load."), "位置データ読み込み失敗", false);
-            }
-        }
-    } catch {
-        if (!locationsLoaded && attempt < 3) {
-            setTimeout(() => void loadSupplementalData(attempt + 1), 1000 * (attempt + 1));
+        const res = await fetchWithTimeout(MOB_LOCATIONS_URL, timeoutMs);
+        if (!res.ok) throw new Error("Location data failed to load.");
+        applyLocationsToMobs(await res.json());
+    } catch (e) {
+        if (attempt < 3) {
+            setTimeout(() => void loadLocations(attempt + 1), 1000 * (attempt + 1));
+        } else {
+            handleAppError(e, "位置データ読み込み失敗", false);
         }
     }
+}
+
+async function loadAliases(attempt = 0): Promise<void> {
+    if (mobAliasMap.size > 0) return;
+    const timeoutMs = Math.min(4000 * (attempt + 1), 20000);
+    try {
+        const res = await fetchWithTimeout(MOB_ALIASES_URL, timeoutMs);
+        if (!res.ok) throw new Error("Alias data failed to load.");
+        const aliasData: Record<string, string[]> = await res.json();
+        mobAliasMap = new Map(
+            Object.entries(aliasData).filter(([k]) => !k.startsWith("_"))
+        );
+    } catch (e) {
+        if (attempt < 3) {
+            setTimeout(() => void loadAliases(attempt + 1), 1000 * (attempt + 1));
+        } else {
+            handleAppError(e, "別名データ読み込み失敗", false);
+        }
+    }
+}
+
+async function loadSupplementalData(attempt = 0): Promise<void> {
+    await Promise.all([loadLocations(attempt), loadAliases(attempt)]);
 }
 
 export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fatal"> {
@@ -629,6 +633,7 @@ export async function loadBaseMobData(attempt = 0): Promise<"ok" | "retry" | "fa
         }
 
         if (state.mobs.length > 0) {
+            if (!state.initialLoadComplete) armInitialLoadTimer();
             applyPendingRealtimeData();
         }
     } catch (e) {
@@ -749,6 +754,36 @@ function notifyRealtimeStatusChange(): void {
     realtimeStatusChannel.emit();
 }
 
+function refreshMaintenance(maintenance: any): void {
+    state.maintenance = maintenance;
+    checkTelopUnread(maintenance.message);
+    if (!state.initialLoadComplete) return;
+    calculateMobsPrioritized(state.mobs, maintenance);
+    filterSignal.notify();
+    mobsTickChannel.emit();
+    maintenanceSignal.set(maintenance);
+}
+
+// 基礎データを反映してから、Firestoreの待ち時間を数える
+function armInitialLoadTimer(): void {
+    if (initialLoadTimer) clearTimeout(initialLoadTimer);
+    initialLoadTimer = setTimeout(() => {
+        if (!state.initialLoadComplete) {
+            console.warn("Firestore initial load timed out. Forcing completion with available data.");
+            if (!initialLoadState.status) initialLoadState.status = true;
+            if (!initialLoadState.maintenance) {
+                initialLoadState.maintenance = true;
+                if (!state.maintenance) {
+                    loadMaintenance().then(fallback => {
+                        if (fallback) refreshMaintenance(fallback);
+                    });
+                }
+            }
+            checkInitialLoadComplete();
+        }
+    }, CONFIG.FIRESTORE_LOAD_TIMEOUT);
+}
+
 // ─── リアルタイム ───────────────────────────────────────
 export function startRealtime(options: { resume?: boolean } = {}): void {
     const { resume = false } = options;
@@ -766,28 +801,8 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
         initialLoadState.maintenance = false;
 
         if (initialLoadTimer) clearTimeout(initialLoadTimer);
-        initialLoadTimer = setTimeout(() => {
-            if (!state.initialLoadComplete) {
-                console.warn("Firestore initial load timed out. Forcing completion with available data.");
-                if (!initialLoadState.status) initialLoadState.status = true;
-                if (!initialLoadState.maintenance) {
-                    initialLoadState.maintenance = true;
-                    if (!state.maintenance) {
-                        loadMaintenance().then(fallback => {
-                            if (fallback && !state.maintenance) {
-                                state.maintenance = fallback;
-                                checkTelopUnread(fallback.message);
-                                calculateMobsPrioritized(state.mobs, fallback);
-                                filterSignal.notify();
-                                mobsTickChannel.emit();
-                                maintenanceSignal.set(fallback);
-                            }
-                        });
-                    }
-                }
-                checkInitialLoadComplete();
-            }
-        }, CONFIG.FIRESTORE_LOAD_TIMEOUT);
+        initialLoadTimer = null;
+        if (state.mobs.length > 0) armInitialLoadTimer();
     }
 
     const unsubStatus = subscribeMobStatusDocs((mobStatusDataMap: any, isAllLoaded: boolean) => {
@@ -851,7 +866,8 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
             if (!normalized) {
                 const fallback = await loadMaintenance();
                 if (fallback) {
-                    state.pendingMaintenanceData = fallback;
+                    if (hasPendingMaintenance) state.pendingMaintenanceData = fallback;
+                    else refreshMaintenance(fallback);
                 }
             }
             return;

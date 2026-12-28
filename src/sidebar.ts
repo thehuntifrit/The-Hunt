@@ -1,5 +1,5 @@
 import { getState, setFilter, EXPANSION_MAP, setNotificationEnabled, setNotificationVolume, safeJsonParse, RANKS, CONFIG, DOM, handleAppError, setTelopRead, mobAliasMap, setOpenMobCardNo } from "./dataManager";
-import { showDetailOnly, renderMaintenanceStatus } from "./app";
+import { showDetailOnly, renderMaintenanceStatus, isAppReloading } from "./app";
 import { debounce } from "./cal";
 import { openUserManual, closeUserManual } from "./readme";
 import { cloneTemplate } from "./mobCard";
@@ -415,11 +415,33 @@ function applyPanelMode(panelName: string | null): void {
 // ─── 通知 ───────────────────────────────────────────────
 let gainNode: GainNode | null = null;
 let audioLoading: Promise<void> | null = null;
+let audioRetryTimer: number | null = null;
+let audioRetryCount = 0;
+let isPageLeaving = false;
+const AUDIO_RETRY_DELAYS_MS = [1500, 3000, 6000];
+
+window.addEventListener("pagehide", () => { isPageLeaving = true; });
+window.addEventListener("pageshow", () => { isPageLeaving = false; });
+
+function scheduleAudioRetry(): void {
+    if (audioBuffer || isPageLeaving || isAppReloading()) return;
+    if (audioRetryCount >= AUDIO_RETRY_DELAYS_MS.length) return;
+    const delay = AUDIO_RETRY_DELAYS_MS[audioRetryCount++];
+    if (audioRetryTimer !== null) window.clearTimeout(audioRetryTimer);
+    audioRetryTimer = window.setTimeout(() => {
+        audioRetryTimer = null;
+        void loadAudioBuffer();
+    }, delay);
+}
+
+// 読み込み待ちの通知音を、いつまで鳴らしてよいか(サーバー時刻ms)
+let pendingSoundUntil = 0;
 
 async function loadAudioBuffer(): Promise<void> {
-    if (audioBuffer) return;
+    if (audioBuffer || isPageLeaving || isAppReloading()) return;
     if (audioLoading) return audioLoading;
     audioLoading = (async () => {
+        let lastError: unknown = null;
         try {
             if (!audioCtx) {
                 audioCtx = new AudioContext();
@@ -427,12 +449,45 @@ async function loadAudioBuffer(): Promise<void> {
                 gainNode.gain.value = getState().notificationVolume / 100;
                 gainNode.connect(audioCtx.destination);
             }
-            const res = await fetch(SOUND_FILE);
+            const ctrl = new AbortController();
+            const timeout = window.setTimeout(() => ctrl.abort(), 10000);
+            let res: Response;
+            try {
+                res = await fetch(SOUND_FILE, { signal: ctrl.signal });
+            } finally {
+                window.clearTimeout(timeout);
+            }
             if (!res.ok) throw new Error(`通知音を取得できません (${res.status})`);
+            const contentType = res.headers.get("content-type") || "";
+            if (contentType.includes("text/html")) {
+                throw new Error("通知音の応答形式が不正です");
+            }
             const arrayBuf = await res.arrayBuffer();
-            audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+            if (isPageLeaving || isAppReloading()) return;
+            audioBuffer = await audioCtx.decodeAudioData(arrayBuf.slice(0));
+            audioRetryCount = 0;
+            if (audioRetryTimer !== null) {
+                window.clearTimeout(audioRetryTimer);
+                audioRetryTimer = null;
+            }
+            const until = pendingSoundUntil;
+            pendingSoundUntil = 0;
+            if (until > serverNow() && getState().notificationEnabled) {
+                playNotificationSound(until);
+            }
         } catch (e) {
-            handleAppError(e, "通知音の読み込み失敗", false);
+            if (isPageLeaving || isAppReloading()) return;
+            lastError = e;
+            if (audioRetryCount < AUDIO_RETRY_DELAYS_MS.length) {
+                scheduleAudioRetry();
+            } else {
+                handleAppError(lastError, "通知音の読み込み失敗", false);
+                const soundNeeded = pendingSoundUntil > 0 || window.innerWidth < CONFIG.BREAKPOINT_PC;
+                pendingSoundUntil = 0;
+                if (soundNeeded && getState().notificationEnabled) {
+                    showAudioHint("通知音を読み込めていません。接続が戻れば、自動で読み込み直します。", () => !audioBuffer);
+                }
+            }
         } finally {
             audioLoading = null;
         }
@@ -484,6 +539,12 @@ function ringBell(label: HTMLElement | null): void {
 
 function initNotification(): void {
     loadAudioBuffer();
+    window.addEventListener("online", () => {
+        if (!audioBuffer) {
+            audioRetryCount = 0;
+            void loadAudioBuffer();
+        }
+    });
 
     const toggle = DOM.notificationToggle;
     if (!toggle) return;
@@ -620,17 +681,31 @@ async function requestNotificationPermission(): Promise<void> {
 }
 
 let lastAudioHintAt = 0;
-function showAudioHint(message: string): void {
+let audioHintTimer: number | null = null;
+function showAudioHint(message: string, stillNeeded: () => boolean): void {
+    if (isAppReloading()) return;
+    const overlay = DOM.loadingOverlay;
+    if (overlay && !overlay.classList.contains("hidden")) {
+        // ローディングが開けてから、まだ必要なら出す
+        if (audioHintTimer !== null) return;
+        audioHintTimer = window.setTimeout(() => {
+            audioHintTimer = null;
+            showAudioHint(message, stillNeeded);
+        }, 500);
+        return;
+    }
+    if (!stillNeeded()) return;
     const now = Date.now();
     if (now - lastAudioHintAt < 60000) return;
     lastAudioHintAt = now;
     appNotifyChannel.emit({ message, type: 'info' });
 }
 
-function playNotificationSound(): void {
+function playNotificationSound(validUntil: number = serverNow() + 10000): void {
+    if (isAppReloading()) return;
     if (!audioCtx || !audioBuffer || !gainNode) {
+        pendingSoundUntil = Math.max(pendingSoundUntil, validUntil);
         void loadAudioBuffer();
-        showAudioHint("通知音を読み込めていません。接続が戻れば、自動で読み込み直します。");
         return;
     }
 
@@ -646,12 +721,15 @@ function playNotificationSound(): void {
         return;
     }
 
+    const blockedMessage = "通知音が止められています。画面を一度タップすると、鳴るようになります。";
+    const isBlocked = () => audioCtx?.state !== "running";
+
     audioCtx.resume().then(() => {
         if (audioCtx!.state === "running") doPlay();
-        else showAudioHint("通知音が止められています。画面を一度タップすると、鳴るようになります。");
+        else showAudioHint(blockedMessage, isBlocked);
     }).catch(err => {
         handleAppError(err, "通知音の再生失敗", false);
-        showAudioHint("通知音が止められています。画面を一度タップすると、鳴るようになります。");
+        showAudioHint(blockedMessage, isBlocked);
     });
 }
 
@@ -690,18 +768,19 @@ function scheduleRecheck(mobNo: number, key: string, delayMs: number): void {
     recheckTimers.set(key, timer);
 }
 
-function fireNotification(mob: Mob, kind: "before" | "at"): void {
+function fireNotification(mob: Mob, kind: "before" | "at", validUntil: number): void {
     const body = kind === "before" ? `まもなく（2分前）` : `時間なう！`;
     if (window.innerWidth >= CONFIG.BREAKPOINT_PC) {
         sendBrowserNotification(`【POP info】 ${mob.name}`, body);
     } else {
-        playNotificationSound();
+        playNotificationSound(validUntil);
     }
 }
 
 export function checkAndNotify(mob: Mob): void {
     const state = getState();
     if (!state.notificationEnabled) return;
+    if (isAppReloading()) return;
     if (!isPrimaryRealtimeConnected()) return;
 
     const info = mob.repopInfo;
@@ -717,12 +796,12 @@ export function checkAndNotify(mob: Mob): void {
     const atKey = `${cycleKeyBase}-at`;
 
     if (now >= beforeTime && now < spawnTime && !notifiedCycles.has(beforeKey)) {
-        fireNotification(mob, "before");
+        fireNotification(mob, "before", spawnTime);
         notifiedCycles.add(beforeKey);
     }
 
     if (now >= spawnTime && now <= endTime && !notifiedCycles.has(atKey)) {
-        fireNotification(mob, "at");
+        fireNotification(mob, "at", endTime);
         notifiedCycles.add(atKey);
     }
 
