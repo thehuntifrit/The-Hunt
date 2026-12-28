@@ -727,8 +727,9 @@ export function updateMobCount(card: HTMLElement, mob: Mob, precomputed?: SpawnC
   if (!countContainer) return;
 
   const isPending = mob.rank !== 'F' && !(isLocationsLoaded() && hasServerLocations());
+  const hasPoints = (mob.locations ?? []).some(p => p.mob_ranks.some(r => r === RANKS.S || r === RANKS.A));
   const { countInfo } = isPending
-    ? { countInfo: { type: 'multiple', value: "‐" } }
+    ? { countInfo: hasPoints ? { type: 'multiple', value: "–" } : null }
     : precomputed || getSpawnCountInfo(mob);
   if (!countInfo || mob.rank === 'F') {
     if (countContainer.firstChild) countContainer.innerHTML = "";
