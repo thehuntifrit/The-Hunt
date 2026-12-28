@@ -753,10 +753,20 @@
 .moblist-count .count-badge.is-pending {
   opacity: 0.4;
   min-width: 0;
-  padding: 0 2px;
-  --badge-text-y: 1px;
+  padding: 0 4px;
+  gap: 0;
+  --badge-text-y: 0px;
 }
 
+.moblist-count .count-badge.is-pending::after {
+  content: "";
+  width: 7px;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.moblist-count .count-badge.is-pending .count-num,
 .moblist-count .count-badge.is-pending .count-icon {
   display: none;
 }
