@@ -250,13 +250,23 @@ export function subscribeMaintenance(onUpdate: (data: any) => void): () => void 
     };
 }
 
+// 湧き潰しの状態を、サーバーから一度でも受け取ったか
+let locationsReceived = false;
+
+export function hasServerLocations(): boolean {
+    return locationsReceived || !navigator.onLine;
+}
+
 export function subscribeMobLocations(onUpdate: (data: any) => void): () => void {
     const map: Record<string, any> = {};
     return listenWithRetry((onOk, onError) => {
         for (const k of Object.keys(map)) delete map[k];
         return sdk.onSnapshot(sdk.collection(db, "mob_locations"), { includeMetadataChanges: true }, (snapshot: any) => {
             onOk();
-            if (!snapshot.metadata?.fromCache) realtimeOk.locations = true;
+            if (!snapshot.metadata?.fromCache) {
+                realtimeOk.locations = true;
+                locationsReceived = true;
+            }
             snapshot.docChanges().forEach((change: any) => {
                 if (change.type === "removed") {
                     delete map[change.doc.id];

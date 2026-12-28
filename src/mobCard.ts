@@ -1,5 +1,6 @@
 import { getDurationDHMParts, formatMMDDHHmm, formatMMDDHHmmss, DHMParts } from "./cal";
-import { getState, isCulled, getStatusLabel, RANKS, DOM, CONFIG } from "./dataManager";
+import { getState, isCulled, getStatusLabel, isLocationsLoaded, RANKS, DOM, CONFIG } from "./dataManager";
+import { hasServerLocations } from "./server";
 import { now as serverNow } from "./servertime";
 import { Mob, SpawnPoint, CullStatus, RepopInfo } from "./types/mob";
 
@@ -725,7 +726,10 @@ export function updateMobCount(card: HTMLElement, mob: Mob, precomputed?: SpawnC
   const countContainer = getEl(card, '.moblist-count', 'mobCount');
   if (!countContainer) return;
 
-  const { countInfo } = precomputed || getSpawnCountInfo(mob);
+  const isPending = mob.rank !== 'F' && !(isLocationsLoaded() && hasServerLocations());
+  const { countInfo } = isPending
+    ? { countInfo: { type: 'multiple', value: "‐" } }
+    : precomputed || getSpawnCountInfo(mob);
   if (!countInfo || mob.rank === 'F') {
     if (countContainer.firstChild) countContainer.innerHTML = "";
     (countContainer as any)._lastCacheKey = "";
@@ -733,12 +737,15 @@ export function updateMobCount(card: HTMLElement, mob: Mob, precomputed?: SpawnC
   }
 
   const cacheKey = `${countInfo.type}-${countInfo.value}`;
-  if ((countContainer as any)._lastCacheKey === cacheKey) return;
+  const lastKey = (countContainer as any)._lastCacheKey;
+  if (lastKey === cacheKey) return;
   (countContainer as any)._lastCacheKey = cacheKey;
 
   const el = cloneTemplate('spawn-count-template');
   if (el) {
     el.classList.add(countInfo.type === 'single' ? 'is-single' : 'is-multiple');
+    if (isPending) el.classList.add('is-pending');
+    else if (lastKey === "multiple-–") el.classList.add('is-revealed');
 
     const numEl = el.querySelector('.count-num') as HTMLElement | null;
     if (numEl) numEl.textContent = String(countInfo.value);

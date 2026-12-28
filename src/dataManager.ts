@@ -1,7 +1,7 @@
 import { Mob, RepopInfo, CullStatus } from "./types/mob";
 import { AppState, FilterState } from "./types/state";
 import { calculateRepop } from "./cal";
-import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance, resetRealtimeStatus } from "./server";
+import { subscribeMobStatusDocs, subscribeMobLocations, subscribeMobMemos, subscribeMaintenance, resetRealtimeStatus, hasServerLocations } from "./server";
 import { now as serverNow } from "./servertime";
 import {
     maintenanceSignal,
@@ -546,6 +546,12 @@ function fetchWithTimeout(url: string, ms: number): Promise<Response> {
 }
 
 let locationsLoaded = false;
+let cullReadyNotified = false;
+
+export function isLocationsLoaded(): boolean {
+    return locationsLoaded;
+}
+
 let cachedLocationsData: any = null;
 
 function applyLocationsToMobs(locationsData: any): void {
@@ -905,6 +911,12 @@ export function startRealtime(options: { resume?: boolean } = {}): void {
         if (state.mobs.length === 0) {
             state.pendingLocationsMap = locationsMap;
             return;
+        }
+
+        // 初めてサーバーの値が届いたら、変化がなくても数を描き直す
+        if (!cullReadyNotified && hasServerLocations()) {
+            cullReadyNotified = true;
+            queueMicrotask(() => locationsSignal.set(locationsSignal.get() + 1));
         }
 
         state.mobLocations = locationsMap;
