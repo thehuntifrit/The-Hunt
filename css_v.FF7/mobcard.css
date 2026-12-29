@@ -599,9 +599,9 @@
   width: auto;
   box-sizing: border-box;
   position: absolute;
-  left: 5px;
-  right: 5px;
-  bottom: 5px;
+  left: 9px;
+  right: 9px;
+  bottom: 9px;
   z-index: 2;
 }
 
