@@ -931,3 +931,18 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus {
   transform: translate(-50%, -50%) !important;
   box-shadow: none !important;
 }
+
+/* モバイルは指を小さくする */
+@media (max-width: 899px) {
+
+  .mobcard-mobile-actions .bottom-report-btn::before,
+  .mobcard-mobile-actions .moblist-report-btn::before,
+  .mobcard-mobile-actions .mobcard-close-btn::before {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mobcard-close-btn {
+    flex: 0 0 124px;
+  }
+}
