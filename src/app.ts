@@ -1323,14 +1323,9 @@ function renderDetailPane(): void {
       cardEl = detailContainer.querySelector(".mobcard-card") as HTMLElement | null;
     }
     if (cardEl) {
-      if (isNewCard) {
-        const target = cardEl;
-        requestAnimationFrame(() => {
-          if (target.isConnected) target.classList.add("is-open");
-        });
-      } else {
-        cardEl.classList.add("is-open");
-      }
+      // 開く前の位置を確定させてから動かす
+      if (isNewCard) void cardEl.offsetHeight;
+      cardEl.classList.add("is-open");
     }
     pane.classList.add("is-active");
     if (window.innerWidth < CONFIG.BREAKPOINT_PC) {
