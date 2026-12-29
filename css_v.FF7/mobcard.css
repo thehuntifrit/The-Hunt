@@ -15,7 +15,7 @@
   isolation: isolate;
 }
 
-/* 窓の背景と枠は、ボタンより上だけに描く */
+/* 窓の背景は、ボタンより上だけに描く */
 .mobcard-card::before {
   content: "";
   position: absolute;
@@ -25,6 +25,16 @@
   bottom: 55px;
   z-index: -1;
   background: var(--ff-win-bg);
+  border-radius: var(--frame-radius-sm) var(--frame-radius-sm) 0 0;
+  pointer-events: none;
+}
+
+/* 窓の枠は、ボタンも含めたカード全体を囲む */
+.mobcard-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   border-radius: var(--frame-radius-sm);
   box-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
   pointer-events: none;
@@ -700,7 +710,7 @@
 .mobcard-close-btn {
   flex: 0 0 150px;
   height: 44px;
-  padding: 0 0 0 0.1em;
+  padding: 0 0 0 calc(0.1em + 2px);
   border-radius: var(--frame-radius-sm);
   display: flex;
   align-items: center;
