@@ -114,13 +114,22 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px 14px;
-  margin: 0 2px;
-  background: var(--ff-rule-double);
+  padding: 10px 14px 12px;
+  background: transparent;
   position: relative;
   z-index: 1;
   min-width: 0;
   box-sizing: border-box;
+}
+
+.mobcard-header::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 1px;
+  background: var(--c-frame-silver);
 }
 
 .mobcard-header-meta {
@@ -403,142 +412,93 @@
 }
 
 
-/* 5. 時刻ブロックと出現条件 */
-.mobcard-time-block {
+/* 5. 時刻グリッドと出現条件 */
+.mobcard-grid {
   flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+}
+
+.mobcard-info-item {
+  background: var(--c-surface-ho);
+  border: 1px solid var(--c-time-box-line);
   border-radius: var(--frame-radius-sm);
-  overflow: hidden;
-  background: rgba(4, 12, 28, 0.46);
-  border: 1px solid rgba(200, 206, 221, 0.2);
-}
-
-.mobcard-next-row {
-  --next-accent: var(--c-gold);
-  --next-bg: rgba(var(--rgb-gold), 0.11);
-  --next-rule: rgba(var(--rgb-gold), 0.32);
+  box-shadow: var(--ff-box-shadow);
+  padding: 5px 7px;
   display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  padding: 8px 14px;
-  background: var(--next-bg);
-  border-bottom: 1px solid rgba(200, 206, 221, 0.14);
-  line-height: 1;
-  overflow: hidden;
-}
-
-.mobcard-next-row.is-active {
-  --next-accent: #6ee7b7;
-  --next-bg: rgba(37, 173, 94, 0.14);
-  --next-rule: rgba(110, 231, 183, 0.3);
-}
-
-.mobcard-next-label {
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--next-accent);
-  text-shadow: var(--ff-text-shadow);
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding-right: 12px;
-  margin-right: 12px;
-  border-right: 1px solid var(--next-rule);
-  line-height: 1.1;
-}
-
-.mobcard-next-value {
-  flex: 1 1 auto;
-  display: inline-flex;
+  flex-direction: row;
   align-items: baseline;
-  justify-content: center;
-  gap: 8px;
-  min-width: 0;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 21px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--next-accent);
-  text-shadow: var(--ff-text-shadow);
+  justify-content: flex-start;
+  gap: 0px;
+  min-height: auto;
   line-height: 1;
-}
-
-.mobcard-next-value .mobcard-sec {
-  font-size: 16px;
-  opacity: 0.88;
-}
-
-.mobcard-range-sep {
-  font-family: var(--font-ui);
-  font-size: 0.78em;
-  opacity: 0.65;
-}
-
-.mobcard-sub-times {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.mobcard-sub-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 6px;
   min-width: 0;
-  line-height: 1;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-.mobcard-sub-inner {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: 100%;
-  min-width: 0;
-}
-
-.mobcard-sub-item:not(:last-child) {
-  border-right: 1px solid rgba(200, 206, 221, 0.1);
-}
-
-.mobcard-sub-label {
+.mobcard-label {
   font-family: var(--font-ui);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--c-text-lo);
+  text-transform: uppercase;
+  letter-spacing: 0;
+  margin-bottom: 0;
   line-height: 1;
-}
-
-.mobcard-sub-value {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--c-text-hi);
-  font-variant-numeric: tabular-nums;
+  padding-right: 0;
+  border-right: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1;
-}
-
-.mobcard-sub-value.is-last {
-  color: var(--c-text-mid);
-}
-
-.mobcard-sub-value.is-empty {
-  letter-spacing: 0.08em;
-  color: var(--c-text-off);
-}
-
-.mobcard-next-value .clock-colon,
-.mobcard-sub-value .clock-colon {
+  flex-shrink: 0;
+  position: relative;
   top: -1px;
 }
 
-.mobcard-next-value .mobcard-sec .clock-colon {
+.mobcard-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--c-text-hi);
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.mobcard-value.is-empty {
+  letter-spacing: 0.11em;
+  color: var(--c-text-off);
+}
+
+.mobcard-highlight .mobcard-value,
+.mobcard-value.text-yellow {
+  color: var(--c-gold);
+}
+
+.mobcard-highlight .mobcard-value.is-empty {
+  color: var(--c-text-off);
+}
+
+.mobcard-highlight[data-tip] {
+  cursor: pointer;
+}
+
+.mobcard-value .mobcard-sec {
+  font-size: 13px;
+}
+
+.mobcard-value .clock-colon {
+  top: -0.9px;
+}
+
+.mobcard-value .mobcard-sec .clock-colon {
   top: -0.7px;
 }
 
@@ -546,7 +506,33 @@
   top: -0.8px;
 }
 
-/* スマホ幅(iPhone SE含む): 次回出現レンジを必ず1行に収める */
+@media (min-width: 900px) {
+  .mobcard-info-item {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+
+  .mobcard-label {
+    letter-spacing: 0.08em;
+  }
+
+  .mobcard-grid .mobcard-value {
+    font-size: 18px;
+  }
+
+  .mobcard-grid .mobcard-value .mobcard-sec {
+    font-size: 15px;
+  }
+
+  .mobcard-grid .mobcard-value .clock-colon {
+    top: -1px;
+  }
+
+  .mobcard-grid .mobcard-value .mobcard-sec .clock-colon {
+    top: -0.6px;
+  }
+}
+
 @media (max-width: 899px) {
   .mobcard-header {
     padding: 8px 12px 12px;
@@ -554,79 +540,15 @@
   }
 
   .mobcard-content {
+    scrollbar-gutter: auto;
     padding: 10px 10px 12px;
-    padding-right: max(0px, calc(10px - var(--sbw, 0px)));
     gap: 9px;
-  }
-
-  .mobcard-next-row {
-    padding: 7px 10px;
-  }
-
-  .mobcard-next-label {
-    font-size: 12px;
-    padding-right: 9px;
-    margin-right: 9px;
-  }
-
-  .mobcard-next-value {
-    font-size: clamp(15px, 4.4vw, 18px);
-    gap: 5px;
-  }
-
-  .mobcard-next-value .mobcard-sec {
-    font-size: clamp(12px, 3.5vw, 14px);
-  }
-
-  .mobcard-sub-item {
-    padding: 6px 4px;
-  }
-
-  .mobcard-sub-inner {
-    gap: 3px;
-  }
-
-  .mobcard-sub-label {
-    font-size: 11px;
-  }
-
-  .mobcard-sub-value {
-    font-size: clamp(14px, 4.1vw, 16px);
   }
 }
 
 @media (max-width: 360px) {
   .mobcard-content {
     padding: 9px 8px 12px;
-    padding-right: max(0px, calc(8px - var(--sbw, 0px)));
-  }
-
-  .mobcard-next-row {
-    padding: 6px 7px;
-  }
-
-  .mobcard-next-label {
-    font-size: 11px;
-    padding-right: 7px;
-    margin-right: 7px;
-  }
-
-  .mobcard-next-value {
-    font-size: 14px;
-    gap: 4px;
-    letter-spacing: -0.02em;
-  }
-
-  .mobcard-next-value .mobcard-sec {
-    font-size: 11.5px;
-  }
-
-  .mobcard-sub-item {
-    padding: 6px 3px;
-  }
-
-  .mobcard-sub-value {
-    font-size: 13px;
   }
 }
 

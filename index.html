@@ -325,30 +325,22 @@
                     </div>
 
                     <div class="mobcard-content overflow-y-auto">
-                        <div class="mobcard-time-block">
-                            <div class="mobcard-next-row hidden" data-next-row>
-                                <span class="mobcard-next-label" data-next-label>次回出現</span>
-                                <div class="mobcard-next-value" data-next-possible></div>
+                        <div class="mobcard-grid">
+                            <div class="mobcard-info-item">
+                                <div class="mobcard-label">最短日時：</div>
+                                <div class="mobcard-value" data-min-repop>--/-- --:--:--</div>
                             </div>
-                            <div class="mobcard-sub-times">
-                                <div class="mobcard-sub-item">
-                                    <div class="mobcard-sub-inner">
-                                        <span class="mobcard-sub-label">最短</span>
-                                        <span class="mobcard-sub-value" data-min-repop>--/-- --:--</span>
-                                    </div>
-                                </div>
-                                <div class="mobcard-sub-item">
-                                    <div class="mobcard-sub-inner">
-                                        <span class="mobcard-sub-label">最大</span>
-                                        <span class="mobcard-sub-value" data-max-repop>--/-- --:--</span>
-                                    </div>
-                                </div>
-                                <div class="mobcard-sub-item">
-                                    <div class="mobcard-sub-inner">
-                                        <span class="mobcard-sub-label">前回</span>
-                                        <span class="mobcard-sub-value is-last" data-last-kill>--/-- --:--</span>
-                                    </div>
-                                </div>
+                            <div class="mobcard-info-item">
+                                <div class="mobcard-label">最大日時：</div>
+                                <div class="mobcard-value" data-max-repop>--/-- --:--:--</div>
+                            </div>
+                            <div class="mobcard-info-item mobcard-highlight" data-next-item>
+                                <div class="mobcard-label">次回出現：</div>
+                                <div class="mobcard-value" data-next-possible>--/-- --:--:--</div>
+                            </div>
+                            <div class="mobcard-info-item">
+                                <div class="mobcard-label">前回討伐：</div>
+                                <div class="mobcard-value" data-last-kill>--/-- --:--:--</div>
                             </div>
                         </div>
 
