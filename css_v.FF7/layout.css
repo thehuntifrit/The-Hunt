@@ -141,7 +141,7 @@ body {
   background: var(--ff-win-bg);
   border: none;
   border-radius: var(--frame-radius-sm);
-  box-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
+  box-shadow: var(--ff-frame-top), var(--ff-frame-end);
 }
 
 .modal-content-base,
@@ -789,12 +789,7 @@ body {
   background: var(--ff-win-bg);
   border: none;
   border-radius: var(--frame-radius-sm);
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 2px var(--c-frame-silver),
-    inset 0 0 0 3px var(--c-frame-inner),
-    inset 0 0 0 4px var(--ff-frame-accent),
-    inset 0 0 0 5px var(--c-frame-dark);
+  box-shadow: var(--ff-frame-top), var(--ff-frame-end);
   pointer-events: none;
   visibility: hidden;
   opacity: 0;

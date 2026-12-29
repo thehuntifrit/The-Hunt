@@ -662,23 +662,38 @@ function getEl(parent: any, selector: string, key: string): HTMLElement | null {
 }
 
 export function updateExpandablePanel(card: HTMLElement, mob: Mob): void {
-  const { minRepop, maxRepop } = mob.repopInfo || {};
+  const { minRepop, maxRepop, nextConditionSpawnDate, conditionWindowEnd, isInConditionWindow } = mob.repopInfo || {};
 
   const elMin = getEl(card, "[data-min-repop]", "minRepop");
   const elMax = getEl(card, "[data-max-repop]", "maxRepop");
+  const elNextRow = getEl(card, "[data-next-row]", "nextRow");
+  const elNextLabel = getEl(card, "[data-next-label]", "nextLabel");
   const elNext = getEl(card, "[data-next-possible]", "nextPossible");
   const elLast = getEl(card, "[data-last-kill]", "lastKill");
 
   if (elMin) setHtml(elMin, colonHtml(formatOrPlaceholderNoSec(minRepop)));
   if (elMax) setHtml(elMax, colonHtml(formatOrPlaceholderNoSec(maxRepop)));
 
-  if (elNext && mob.repopInfo) {
-    if (mob.repopInfo.nextConditionSpawnDate) {
-      setHtml(elNext, withSmallSec(formatMMDDHHmmss(mob.repopInfo.nextConditionSpawnDate)));
-      elNext.classList.add('text-yellow');
+  if (elNextRow && elNext) {
+    if (nextConditionSpawnDate) {
+      elNextRow.classList.remove('hidden');
+      elNextRow.classList.toggle('is-active', !!isInConditionWindow);
+      if (elNextLabel) {
+        const labelText = isInConditionWindow ? "出現中" : "次回出現";
+        if (elNextLabel.textContent !== labelText) elNextLabel.textContent = labelText;
+      }
+      const startFull = formatMMDDHHmmss(nextConditionSpawnDate);
+      if (conditionWindowEnd) {
+        const endFull = formatMMDDHHmmss(conditionWindowEnd);
+        const endStr = startFull.slice(0, 5) === endFull.slice(0, 5) ? endFull.slice(6) : endFull;
+        setHtml(elNext, `${withSmallSec(startFull)}<span class="mobcard-range-sep">〜</span>${withSmallSec(endStr)}`);
+      } else {
+        setHtml(elNext, withSmallSec(startFull));
+      }
     } else {
-      setHtml(elNext, colonHtml(EMPTY_DATETIME_NOSEC_TEXT));
-      elNext.classList.remove('text-yellow');
+      elNextRow.classList.add('hidden');
+      elNextRow.classList.remove('is-active');
+      setHtml(elNext, "");
     }
   }
 
@@ -686,7 +701,6 @@ export function updateExpandablePanel(card: HTMLElement, mob: Mob): void {
 
   elMin?.classList.toggle('is-empty', !minRepop);
   elMax?.classList.toggle('is-empty', !maxRepop);
-  elNext?.classList.toggle('is-empty', !mob.repopInfo?.nextConditionSpawnDate);
   elLast?.classList.toggle('is-empty', !mob.last_kill_time);
 
   const elMemoInput = getEl(card, ".mobcard-memo-input", "memoInput") as (HTMLInputElement | HTMLTextAreaElement) | null;

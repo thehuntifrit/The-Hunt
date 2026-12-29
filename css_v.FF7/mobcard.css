@@ -66,7 +66,7 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: 5px;
+  padding: 3px;
   box-sizing: border-box;
   overflow: hidden;
   position: relative;
@@ -81,7 +81,7 @@
     right: auto;
     z-index: auto;
     height: 100%;
-    width: calc(var(--mobcard-map-w) + 32px + 2px);
+    width: calc(var(--mobcard-map-w) + 34px);
     max-width: 100%;
     max-height: 100%;
     transform: none !important;
@@ -110,54 +110,30 @@
 /* 2. ヘッダー */
 .mobcard-header {
   flex-shrink: 0;
-  padding: 4px 14px 15px;
-  background: transparent;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  margin: 0 2px;
+  background: var(--ff-rule-double);
   position: relative;
   z-index: 1;
-  width: 100%;
-  max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
 
-.mobcard-header::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 0;
-  height: 1px;
-  background: var(--c-frame-silver);
-}
-
-.header-top-row {
+.mobcard-header-meta {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 2px;
-  padding: 0 52px 0 4px;
-  line-height: 1;
-  position: relative;
-  top: 0;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 
 .mobcard-rank {
-  --rk-glow: var(--glow-a);
-
   flex-shrink: 0;
-  position: relative;
-  top: 10px;
   width: 30px;
   height: 30px;
-  margin: -2px 0;
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -169,20 +145,17 @@
   color: var(--c-a);
   border: 1px solid var(--c-a);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.55),
-    0 0 8px var(--rk-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    0 0 0 1px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .mobcard-rank[data-rank="S"] {
-  --rk-glow: var(--glow-s);
   background-color: var(--c-s-dark);
   color: var(--c-s);
   border-color: var(--c-s);
 }
 
 .mobcard-rank[data-rank="F"] {
-  --rk-glow: var(--glow-f);
   background-color: var(--c-f-dark);
   color: var(--c-f);
   border-color: var(--c-f);
@@ -194,12 +167,12 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: var(--c-text-hi);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  text-shadow: var(--ff-text-shadow);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   margin: 0;
-  line-height: 1;
+  line-height: 1.15;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -212,58 +185,46 @@
   white-space: nowrap;
 }
 
-.header-mid-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-left: 42px;
-  padding-right: 52px;
-  margin-bottom: 0;
-  line-height: 1;
-}
-
 .mobcard-area-info {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   overflow: hidden;
+  line-height: 1.15;
 }
 
 .detail-area {
   font-family: var(--font-ui);
-  font-size: 13px;
-  color: var(--c-text-lo);
+  font-size: 12.5px;
+  color: var(--c-text-mid);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1;
+  line-height: 1.15;
 }
 
 .detail-expansion {
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--c-text-off);
   white-space: nowrap;
   flex-shrink: 0;
-  line-height: 1;
+  line-height: 1.15;
 }
 
 /* 経過%のリング(基本の形は layout.css) */
 .percent {
-  --ring-size: 40px;
+  --ring-size: 42px;
   --ring-w: 4px;
 
-  position: absolute;
-  right: 18px;
-  top: 8px;
   font-size: 15px;
+  font-weight: 700;
   padding-left: 1px;
 }
 
 .percent[data-digits="3"] {
-  padding-left: 0px;
+  padding-left: 0;
 }
 
 .percent[data-pct-tier="green"]:not(.max-over):not(.pct-0) {
@@ -284,7 +245,7 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 14px 60px;
+  padding: 12px 14px 14px;
   scrollbar-gutter: stable;
   padding-right: max(0px, calc(14px - var(--sbw, 0px)));
   display: flex;
@@ -320,6 +281,7 @@
 }
 
 .mobcard-section {
+  flex-shrink: 0;
   padding: 0;
   border-bottom: none;
   width: 100%;
@@ -332,8 +294,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--c-cyan);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-shadow: var(--ff-text-shadow);
   margin-top: 2px;
   margin-bottom: 6px;
@@ -347,36 +308,39 @@
 
 .map-update-time {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--c-text-lo);
   margin-left: auto;
   line-height: 1;
-  margin-right: 4px;
+  margin-right: 2px;
 }
 
 .map-update-time .map-update-label {
-  font-size: 12px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   font-weight: 500;
 }
 
 
-/* 4. メモ */
+/* 4. メモ(淡シアン面・枠なし) */
 .mobcard-memo-box {
   display: flex;
   align-items: flex-start;
   overflow: hidden;
   min-height: 34px;
   width: 100%;
-  padding: 5px 10px 6px;
+  padding: 5px 10px;
   box-sizing: border-box;
-  background: var(--c-inset-bg-deep);
+  background: rgba(var(--rgb-glow), 0.08);
   border-radius: var(--frame-radius-sm);
+  transition: background-color 0.15s, box-shadow 0.15s;
 }
 
 .mobcard-memo-box:focus-within {
-  box-shadow: inset 0 0 0 1px var(--c-cyan);
+  background: rgba(var(--rgb-glow), 0.13);
+  box-shadow: inset 0 0 0 1px rgba(var(--rgb-glow), 0.65);
 }
 
 .mobcard-memo-prefix-area {
@@ -388,30 +352,28 @@
   line-height: 1;
 }
 
-/* memo と本文の間の薄い罫線 */
+/* MEMO と本文の間の薄い罫線 */
 .mobcard-memo-prefix-area::after {
   content: "";
   flex: none;
   width: 1px;
   height: 14px;
   margin-left: 10px;
-  background: var(--c-row-line);
+  background: rgba(var(--rgb-glow), 0.3);
 }
 
-
 .mobcard-memo-prefix-text {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--c-cyan);
   text-shadow: var(--ff-text-shadow);
-  letter-spacing: 0.05em;
-  text-transform: lowercase;
+  letter-spacing: 0.08em;
   line-height: 1;
 }
 
 .mobcard-memo-input {
   position: relative;
-  top: 1px;
+  top: 0;
   flex: 1 1 auto;
   background-color: transparent;
   border: none;
@@ -420,7 +382,7 @@
   font-size: 14px;
   color: var(--c-text-hi);
   text-shadow: var(--ff-text-shadow);
-  caret-color: var(--c-text-hi);
+  caret-color: var(--c-cyan);
   resize: none;
   outline: none;
   width: 100%;
@@ -437,105 +399,146 @@
 }
 
 .mobcard-memo-input::placeholder {
-  color: var(--c-text-off);
+  color: rgba(139, 163, 191, 0.72);
 }
 
 
-/* 5. 時刻グリッドと出現条件 */
-/* 見た目の順番: 時間4枠 → メモ → マップ → 出現条件(HTMLの順番とは異なる) */
-.mobcard-grid {
-  order: -1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
+/* 5. 時刻ブロックと出現条件 */
+.mobcard-time-block {
+  flex-shrink: 0;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  border-radius: var(--frame-radius-sm);
+  overflow: hidden;
+  background: rgba(4, 12, 28, 0.46);
+  border: 1px solid rgba(200, 206, 221, 0.2);
 }
 
-.mobcard-info-item {
-  background: var(--c-surface-ho);
-  border: 1px solid var(--c-time-box-line);
-  border-radius: var(--frame-radius-sm);
-  box-shadow: var(--ff-box-shadow);
-  padding: 5px 7px;
+.mobcard-next-row {
+  --next-accent: var(--c-gold);
+  --next-bg: rgba(var(--rgb-gold), 0.11);
+  --next-rule: rgba(var(--rgb-gold), 0.32);
   display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: flex-start;
-  gap: 0px;
-  min-height: auto;
+  align-items: center;
+  flex-wrap: nowrap;
+  padding: 8px 14px;
+  background: var(--next-bg);
+  border-bottom: 1px solid rgba(200, 206, 221, 0.14);
   line-height: 1;
-  min-width: 0;
-  box-sizing: border-box;
   overflow: hidden;
 }
 
-.mobcard-label {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--c-text-lo);
-  text-transform: uppercase;
-  letter-spacing: 0;
-  margin-bottom: 0;
-  line-height: 1;
-  padding-right: 0;
-  border-right: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-  position: relative;
-  top: -1px;
+.mobcard-next-row.is-active {
+  --next-accent: #6ee7b7;
+  --next-bg: rgba(37, 173, 94, 0.14);
+  --next-rule: rgba(110, 231, 183, 0.3);
 }
 
-.mobcard-value {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--c-text-hi);
-  line-height: 1;
-  text-align: left;
+.mobcard-next-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--next-accent);
+  text-shadow: var(--ff-text-shadow);
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  padding-right: 12px;
+  margin-right: 12px;
+  border-right: 1px solid var(--next-rule);
+  line-height: 1.1;
+}
+
+.mobcard-next-value {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--next-accent);
+  text-shadow: var(--ff-text-shadow);
+  line-height: 1;
+}
+
+.mobcard-next-value .mobcard-sec {
+  font-size: 16px;
+  opacity: 0.88;
+}
+
+.mobcard-range-sep {
+  font-family: var(--font-ui);
+  font-size: 0.78em;
+  opacity: 0.65;
+}
+
+.mobcard-sub-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mobcard-sub-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 6px;
+  min-width: 0;
+  line-height: 1;
+}
+
+.mobcard-sub-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
   min-width: 0;
 }
 
-.mobcard-value.is-empty {
-  letter-spacing: 0.11em;
-  color: var(--c-text-off);
+.mobcard-sub-item:not(:last-child) {
+  border-right: 1px solid rgba(200, 206, 221, 0.1);
 }
 
-.mobcard-highlight .mobcard-value,
-.mobcard-value.text-yellow {
-  color: var(--c-gold);
-}
-
-.mobcard-highlight .mobcard-value.is-empty {
-  color: var(--c-text-off);
-}
-
-.mobcard-value .mobcard-timer-num {
-  font-size: 16px;
+.mobcard-sub-label {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
   font-weight: 500;
+  color: var(--c-text-lo);
   line-height: 1;
 }
 
-.mobcard-value .mobcard-timer-unit {
-  font-size: 16px;
+.mobcard-sub-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--c-text-hi);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1;
 }
 
-.mobcard-value .mobcard-sec {
-  font-size: 13px;
+.mobcard-sub-value.is-last {
+  color: var(--c-text-mid);
 }
 
-.mobcard-value .clock-colon {
-  top: -0.9px;
+.mobcard-sub-value.is-empty {
+  letter-spacing: 0.08em;
+  color: var(--c-text-off);
 }
 
-.mobcard-value .mobcard-sec .clock-colon {
+.mobcard-next-value .clock-colon,
+.mobcard-sub-value .clock-colon {
+  top: -1px;
+}
+
+.mobcard-next-value .mobcard-sec .clock-colon {
   top: -0.7px;
 }
 
@@ -543,30 +546,87 @@
   top: -0.8px;
 }
 
-@media (min-width: 900px) {
-  .mobcard-info-item {
-    padding: 4px 8px;
-    gap: 2px;
+/* スマホ幅(iPhone SE含む): 次回出現レンジを必ず1行に収める */
+@media (max-width: 899px) {
+  .mobcard-header {
+    padding: 8px 12px 12px;
+    gap: 8px;
   }
 
-  .mobcard-label {
-    letter-spacing: 0.08em;
+  .mobcard-content {
+    padding: 10px 10px 12px;
+    padding-right: max(0px, calc(10px - var(--sbw, 0px)));
+    gap: 9px;
   }
 
-  .mobcard-grid .mobcard-value {
-    font-size: 18px;
+  .mobcard-next-row {
+    padding: 7px 10px;
   }
 
-  .mobcard-grid .mobcard-value .mobcard-sec {
-    font-size: 15px;
+  .mobcard-next-label {
+    font-size: 12px;
+    padding-right: 9px;
+    margin-right: 9px;
   }
 
-  .mobcard-grid .mobcard-value .clock-colon {
-    top: -1px;
+  .mobcard-next-value {
+    font-size: clamp(15px, 4.4vw, 18px);
+    gap: 5px;
   }
 
-  .mobcard-grid .mobcard-value .mobcard-sec .clock-colon {
-    top: -0.6px;
+  .mobcard-next-value .mobcard-sec {
+    font-size: clamp(12px, 3.5vw, 14px);
+  }
+
+  .mobcard-sub-item {
+    padding: 6px 4px;
+  }
+
+  .mobcard-sub-inner {
+    gap: 3px;
+  }
+
+  .mobcard-sub-label {
+    font-size: 11px;
+  }
+
+  .mobcard-sub-value {
+    font-size: clamp(14px, 4.1vw, 16px);
+  }
+}
+
+@media (max-width: 360px) {
+  .mobcard-content {
+    padding: 9px 8px 12px;
+    padding-right: max(0px, calc(8px - var(--sbw, 0px)));
+  }
+
+  .mobcard-next-row {
+    padding: 6px 7px;
+  }
+
+  .mobcard-next-label {
+    font-size: 11px;
+    padding-right: 7px;
+    margin-right: 7px;
+  }
+
+  .mobcard-next-value {
+    font-size: 14px;
+    gap: 4px;
+    letter-spacing: -0.02em;
+  }
+
+  .mobcard-next-value .mobcard-sec {
+    font-size: 11.5px;
+  }
+
+  .mobcard-sub-item {
+    padding: 6px 3px;
+  }
+
+  .mobcard-sub-value {
+    font-size: 13px;
   }
 }
 
@@ -574,140 +634,108 @@
   font-size: 13px;
   color: var(--c-text-sel);
   line-height: 1.5;
-  padding: 5px 9px;
+  padding: 0 2px;
   white-space: pre-wrap;
   word-break: break-word;
   width: 100%;
   box-sizing: border-box;
-  background: var(--c-surface-ho);
-  border: 1px solid var(--c-time-box-line);
-  border-radius: var(--frame-radius-sm);
-  box-shadow: var(--ff-box-shadow);
 }
 
 
-/* 6. 下部ボタン(REPORT / CLOSE) */
+/* 6. 下部ボタン(案2: 現行色 REPORT / 枠付き CLOSE / 指カーソルなし) */
 .mobcard-mobile-actions {
   flex-shrink: 0;
   display: flex;
-  gap: 2px;
-  padding: 0;
-  margin: 0;
-  border-top: none;
-  background-color: transparent;
-  overflow: visible;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin: 0 2px;
+  border-top: 1px solid rgba(200, 206, 221, 0.2);
+  background: transparent;
   width: auto;
   box-sizing: border-box;
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  bottom: 9px;
-  z-index: 25;
 }
 
 .mobcard-mobile-actions .bottom-report-btn,
 .mobcard-mobile-actions .moblist-report-btn {
   flex: 1 1 auto;
-  height: 44px;
+  height: 40px;
   border-radius: var(--frame-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   border: 1px solid var(--c-frame-silver);
-  border-right: 1px solid var(--c-frame-silver);
   outline: none;
   -webkit-tap-highlight-color: transparent;
   background: linear-gradient(180deg, var(--c-surface-sel), var(--c-surface));
   box-shadow: inset 0 0 0 1px var(--c-frame-dark);
   color: var(--c-cyan);
   text-shadow: var(--ff-text-shadow);
-  letter-spacing: 0.16em;
-  padding-left: 0.16em;
-  transition: opacity 0.15s, filter 0.15s;
-}
-
-/* 選択カーソル(指) */
-.mobcard-mobile-actions .bottom-report-btn,
-.mobcard-mobile-actions .moblist-report-btn,
-.mobcard-mobile-actions .mobcard-close-btn {
-  position: relative;
-}
-
-.mobcard-mobile-actions .bottom-report-btn::before,
-.mobcard-mobile-actions .moblist-report-btn::before,
-.mobcard-mobile-actions .mobcard-close-btn::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: calc(50% + 42px);
-  width: 48px;
-  height: 48px;
-  transform: translateY(-50%);
-  background: var(--ff-cursor) center / contain no-repeat;
-  opacity: 0;
-}
-
-.mobcard-mobile-actions .mobcard-close-btn::before {
-  right: calc(50% + 26px);
-}
-
-@media (hover: hover) {
-  .mobcard-mobile-actions .bottom-report-btn:hover,
-  .mobcard-mobile-actions .moblist-report-btn:hover,
-  .mobcard-mobile-actions .mobcard-close-btn:hover {
-    filter: brightness(1.25);
-  }
-
-  .mobcard-mobile-actions .bottom-report-btn:hover::before,
-  .mobcard-mobile-actions .moblist-report-btn:hover::before,
-  .mobcard-mobile-actions .mobcard-close-btn:hover::before {
-    opacity: 1;
-  }
-}
-
-.mobcard-mobile-actions .bottom-report-btn:active,
-.mobcard-mobile-actions .moblist-report-btn:active,
-.mobcard-mobile-actions .mobcard-close-btn:active {
-  filter: brightness(1.45);
-}
-
-.mobcard-mobile-actions .bottom-report-btn:active::before,
-.mobcard-mobile-actions .moblist-report-btn:active::before,
-.mobcard-mobile-actions .mobcard-close-btn:active::before {
-  opacity: 1;
-}
-
-.mobcard-mobile-actions .bottom-report-btn:disabled,
-.mobcard-mobile-actions .moblist-report-btn:disabled {
-  opacity: 0.3;
-  pointer-events: none;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  transition: opacity 0.15s, filter 0.15s, transform 0.08s;
 }
 
 .mobcard-close-btn {
-  flex: 0 0 150px;
-  height: 44px;
-  padding: 0 0 0 calc(0.1em + 2px);
+  flex: 0 0 112px;
+  height: 40px;
+  padding: 0 0 0 0.08em;
   border-radius: var(--frame-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  color: var(--c-frame-silver);
-  text-shadow: var(--ff-text-shadow);
-  border: 1px solid var(--c-frame-silver);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--c-text-mid);
+  background: var(--c-frame-bg);
+  border: 1px solid var(--c-border);
   box-sizing: border-box;
   cursor: pointer;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(180deg, var(--c-surface-sel), var(--c-surface));
-  box-shadow: inset 0 0 0 1px var(--c-frame-dark);
-  transition: opacity 0.15s, filter 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+
+@media (hover: hover) {
+  .mobcard-mobile-actions .bottom-report-btn:hover,
+  .mobcard-mobile-actions .moblist-report-btn:hover {
+    filter: brightness(1.22);
+  }
+
+  .mobcard-close-btn:hover {
+    background: var(--c-surface-ho);
+    border-color: var(--c-frame-silver);
+    color: #fff;
+  }
+}
+
+.mobcard-mobile-actions .bottom-report-btn:active,
+.mobcard-mobile-actions .moblist-report-btn:active {
+  opacity: 0.8;
+  transform: scale(0.985);
+}
+
+.mobcard-close-btn:active {
+  opacity: 0.75;
+}
+
+.mobcard-mobile-actions .bottom-report-btn:disabled,
+.mobcard-mobile-actions .moblist-report-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.mobcard-mobile-actions .bottom-report-btn:focus-visible,
+.mobcard-mobile-actions .moblist-report-btn:focus-visible,
+.mobcard-close-btn:focus-visible {
+  outline: 2px solid var(--c-cyan);
+  outline-offset: 2px;
 }
 
 
@@ -938,17 +966,13 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus {
   box-shadow: none !important;
 }
 
-/* モバイルは指を小さくする */
+/* モバイルは下部余白と CLOSE 幅を調整 */
 @media (max-width: 899px) {
-
-  .mobcard-mobile-actions .bottom-report-btn::before,
-  .mobcard-mobile-actions .moblist-report-btn::before,
-  .mobcard-mobile-actions .mobcard-close-btn::before {
-    width: 36px;
-    height: 36px;
+  .mobcard-mobile-actions {
+    padding: 8px 10px;
   }
 
   .mobcard-close-btn {
-    flex: 0 0 124px;
+    flex: 0 0 96px;
   }
 }

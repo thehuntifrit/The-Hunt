@@ -1224,7 +1224,6 @@ const syncDomOrder = function (quick = false): void {
     });
 
     const movingEls: HTMLElement[] = [];
-    let hasHeaderMove = false;
     idealNodes.forEach((node, i) => {
       const oldRect = oldRects.get(node);
       if (!oldRect) return;
@@ -1236,7 +1235,6 @@ const syncDomOrder = function (quick = false): void {
       const rawDy = oldRect.top - r.top;
       if (Math.abs(rawDy) < 2) return;
 
-      if (!node.dataset.mobNo) hasHeaderMove = true;
       const dy = Math.max(-maxShift, Math.min(maxShift, rawDy));
       node.style.transition = "none";
       node.style.transform = `translateY(${dy}px)`;
@@ -1244,7 +1242,6 @@ const syncDomOrder = function (quick = false): void {
     });
 
     if (movingEls.length > 0 || entering.length > 0) {
-      const accordionDelayMs = (hasHeaderMove || ghosts.length > 0) ? 160 : 0;
       void list.offsetHeight;
       requestAnimationFrame(() => {
         if (animGen !== syncAnimGen) return;
@@ -1264,25 +1261,16 @@ const syncDomOrder = function (quick = false): void {
           window.setTimeout(cleanup, 280);
         });
 
-        const startAccordion = () => {
-          if (animGen !== syncAnimGen) return;
-          entering.forEach(({ row, idx }) => {
-            if (!row.isConnected) return;
-            const stagger = Math.min(idx, 10) * 12;
-            row.style.transition = `transform 0.24s var(--ease-snap) ${stagger}ms, opacity 0.18s ease-out ${stagger}ms`;
-            row.style.transform = "";
-            row.style.opacity = "";
-            window.setTimeout(() => {
-              if (animGen === syncAnimGen) row.style.transition = "";
-            }, 300 + stagger);
-          });
-        };
-
-        if (accordionDelayMs > 0 && entering.length > 0) {
-          window.setTimeout(startAccordion, accordionDelayMs);
-        } else {
-          startAccordion();
-        }
+        entering.forEach(({ row, idx }) => {
+          if (!row.isConnected) return;
+          const stagger = Math.min(idx, 8) * 6;
+          row.style.transition = `transform 0.2s var(--ease-snap) ${stagger}ms, opacity 0.14s ease-out ${stagger}ms`;
+          row.style.transform = "";
+          row.style.opacity = "";
+          window.setTimeout(() => {
+            if (animGen === syncAnimGen) row.style.transition = "";
+          }, 240 + stagger);
+        });
       });
     }
   }
