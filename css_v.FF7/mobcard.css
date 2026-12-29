@@ -12,6 +12,22 @@
   z-index: var(--z-card-mob);
   transform: translateY(100%);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  isolation: isolate;
+}
+
+/* 窓の背景と枠は、ボタンより上だけに描く */
+.mobcard-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 55px;
+  z-index: -1;
+  background: var(--ff-win-bg);
+  border-radius: var(--frame-radius-sm);
+  box-shadow: var(--ff-frame-top), inset 0 0 0 4px var(--ff-frame-accent), var(--ff-frame-end);
+  pointer-events: none;
 }
 
 /* スマホは、動かす前から描画の層を分けておく */
@@ -589,7 +605,7 @@
 .mobcard-mobile-actions {
   flex-shrink: 0;
   display: flex;
-  gap: 4px;
+  gap: 0;
   padding: 0 4px 4px;
   margin: 0;
   border-top: none;
