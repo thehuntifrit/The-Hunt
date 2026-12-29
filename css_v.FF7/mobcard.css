@@ -590,11 +590,11 @@
   flex-shrink: 0;
   display: flex;
   gap: 4px;
-  padding: 6px 4px 3px;
+  padding: 0 4px;
   margin: 0;
   border-top: none;
   background-color: transparent;
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
   box-sizing: border-box;
 }
