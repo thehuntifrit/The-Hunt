@@ -109,7 +109,7 @@
 
 .appnav-btn::after,
 .appnav-menu-btn::after {
-  --cursor-w: 60px;
+  --cursor-w: 48px;
   --cursor-gap: 2px;
   --icon-half: 11px;
   content: '';
@@ -129,7 +129,7 @@
 
   .appnav-btn::after,
   .appnav-menu-btn::after {
-    --cursor-w: 36px;
+    --cursor-w: 48px;
   }
 }
 
@@ -258,19 +258,19 @@
 
 .appnav-drawer {
   position: absolute;
-  left: clamp(4px, calc(12.5% - 70px), calc(100% - 144px));
+  left: clamp(4px, calc(12.5% - 70px), calc(100% - 164px));
   bottom: calc(100% + 4px);
   z-index: calc(var(--z-footer) + 1);
   display: flex;
   flex-direction: column;
-  width: 140px;
+  width: 160px;
   max-width: calc(100vw - 8px);
   padding: 6px 0;
   animation: appnav-dock-in 0.28s var(--ease-out) backwards;
 }
 
 .appnav-drawer .appnav-btn {
-  --btn-pad: 38px;
+  --btn-pad: 52px;
   flex: none;
   flex-direction: row;
   justify-content: flex-start;
@@ -281,7 +281,7 @@
 }
 
 .appnav-drawer .appnav-btn::after {
-  --cursor-w: 40px;
+  --cursor-w: 48px;
   top: 50%;
   left: calc(var(--btn-pad) - var(--cursor-w) - var(--cursor-gap));
 }
