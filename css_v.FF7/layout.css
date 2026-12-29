@@ -128,7 +128,7 @@ body {
 }
 
 /* 窓の枠(カード・パネル・モーダル・トースト等で共通) */
-/* 窓の枠(カード・パネル・モーダル・トースト等で共通) */
+.mobcard-card,
 .modal-content-base,
 .manual-modal-content,
 .appnav-panel:is(.is-popup, .is-docked, .is-floating),
