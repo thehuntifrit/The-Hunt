@@ -1,9 +1,6 @@
 name: Server Boot Monitor
 
 on:
-  schedule:
-    # 5分おきにチェック（メンテ開始+30分〜serverUp未確定の間のみ疎通確認）
-    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
