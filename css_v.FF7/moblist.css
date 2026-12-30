@@ -384,7 +384,7 @@
   min-width: 18px;
   padding: 0 3px 0 2px;
   gap: 3px;
-  --badge-text-y: -0.4px;
+  --badge-text-y: -0.6px;
 }
 
 .count-badge.is-multiple {
