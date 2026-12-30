@@ -1310,12 +1310,31 @@ function renderDetailPane(): void {
     } else {
       cardEl = detailContainer.querySelector(".mobcard-card") as HTMLElement | null;
     }
-    if (cardEl) {
-      // 開く前の位置を確定させてから動かす
-      if (isNewCard) void cardEl.offsetHeight;
-      cardEl.classList.add("is-open");
-    }
     pane.classList.add("is-active");
+    if (cardEl) {
+      const card = cardEl;
+      if (isNewCard && window.innerWidth < CONFIG.BREAKPOINT_PC) {
+        adjustMemoHeight(card.querySelector<HTMLElement>(".mobcard-memo-input"));
+
+        // 地図の準備が終わってから動かす(読み込めない場合に備えて上限1秒)
+        const img = card.querySelector<HTMLImageElement>(".mob-map-img");
+        const ready = img && img.getAttribute("src") ? img.decode().catch(() => { }) : Promise.resolve();
+        const limit = new Promise<void>(resolve => window.setTimeout(resolve, 1000));
+
+        void Promise.race([ready, limit]).then(() => {
+          if (img && img.complete && img.naturalWidth) img.classList.add("is-loaded");
+          // 画像を反映した状態で1回描画させてから動かす
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!card.isConnected || getState().openMobCardNo !== openMobNo) return;
+            card.classList.add("is-open");
+          }));
+        });
+      } else {
+        // 開く前の位置を確定させてから動かす
+        if (isNewCard) void card.offsetHeight;
+        card.classList.add("is-open");
+      }
+    }
     if (window.innerWidth < CONFIG.BREAKPOINT_PC) {
       document.body.classList.add('body-lock');
     }

@@ -875,6 +875,10 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus,
   .mobcard-close-btn {
     flex: 0 0 96px;
   }
+
+  .mobcard-card .mob-map-img {
+    transition: none;
+  }
 }
 
 @media (max-width: 360px) {
