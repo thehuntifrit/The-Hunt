@@ -17,7 +17,8 @@
           "scrollbar-color",
           "scrollbar-gutter",
           "scrollbar-gutter: stable",
-          "ime-mode"
+          "ime-mode",
+          "scrollbar-gutter: auto"
         ]
       }
     ]

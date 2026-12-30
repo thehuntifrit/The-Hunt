@@ -395,10 +395,7 @@ body {
   min-height: var(--header-h);
   background-color: var(--c-panel);
   border-bottom: none;
-  box-shadow:
-    0 1px 0 var(--c-frame-dark),
-    inset 0 -2px 0 var(--c-frame-silver),
-    inset 0 -3px 0 var(--c-frame-dark);
+  box-shadow: var(--ff-edge-b);
   display: flex;
   align-items: center;
   justify-content: space-between;

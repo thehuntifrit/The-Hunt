@@ -184,6 +184,7 @@
   /* FF7 frame */
   --c-frame-silver: #c8cedd;
   --c-frame-dark: #04080f;
+  --c-frame-inner: #8e94a8;
   --c-frame-bg: #0b1d3f;
   --c-row-line: color-mix(in srgb, var(--c-frame-silver) 30%, var(--c-surface));
   --frame-radius: 8px;
@@ -202,8 +203,19 @@
     linear-gradient(135deg, var(--c-win-from), var(--c-win-to));
   --ff-frame-top:
     0 0 0 1px var(--c-frame-dark),
-    inset 0 0 0 2px var(--c-frame-silver);
+    inset 0 0 0 1px var(--c-frame-silver),
+    inset 0 0 0 2px var(--c-frame-inner);
   --ff-frame-end: inset 0 0 0 3px var(--c-frame-dark);
+  --ff-edge-t:
+    0 -1px 0 var(--c-frame-dark),
+    inset 0 1px 0 var(--c-frame-silver),
+    inset 0 2px 0 var(--c-frame-inner),
+    inset 0 3px 0 var(--c-frame-dark);
+  --ff-edge-b:
+    0 1px 0 var(--c-frame-dark),
+    inset 0 -1px 0 var(--c-frame-silver),
+    inset 0 -2px 0 var(--c-frame-inner),
+    inset 0 -3px 0 var(--c-frame-dark);
   --ff-text-shadow: 1px 1px 0 #000;
   --ff-box-shadow: 0 0 0 1px var(--c-frame-dark);
   --ff-rule-double: linear-gradient(var(--c-frame-dark) 0 1px,

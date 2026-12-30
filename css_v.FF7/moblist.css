@@ -7,6 +7,7 @@
   --band-text: var(--c-band-cool-text);
   --band-sub: var(--c-band-cool-sub);
   --mh-silver: 0 0 0 0 transparent;
+  --mh-inner: 0 0 0 0 transparent;
   --mh-dark: 0 0 0 0 transparent;
   --mh-out: 0 0 0 0 transparent;
   position: relative;
@@ -26,9 +27,13 @@
   transition: background 0.15s ease, opacity 0.15s ease;
   box-shadow:
     var(--mh-silver),
-    inset 0 2px 0 var(--c-frame-silver),
-    inset 2px 0 0 var(--c-frame-silver),
-    inset -2px 0 0 var(--c-frame-silver),
+    inset 0 1px 0 var(--c-frame-silver),
+    inset 1px 0 0 var(--c-frame-silver),
+    inset -1px 0 0 var(--c-frame-silver),
+    var(--mh-inner),
+    inset 0 2px 0 var(--c-frame-inner),
+    inset 2px 0 0 var(--c-frame-inner),
+    inset -2px 0 0 var(--c-frame-inner),
     var(--mh-dark),
     inset 0 3px 0 var(--c-frame-dark),
     inset 3px 0 0 var(--c-frame-dark),
@@ -44,7 +49,8 @@
 .status-group-separator.is-collapsed,
 .status-group-separator:has(+ .status-group-separator),
 .status-group-separator:last-child {
-  --mh-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --mh-silver: inset 0 -1px 0 var(--c-frame-silver);
+  --mh-inner: inset 0 -2px 0 var(--c-frame-inner);
   --mh-dark: inset 0 -3px 0 var(--c-frame-dark);
   --mh-out: 0 1px 0 var(--c-frame-dark);
   padding: 8px 6px 8px 10px;
@@ -183,6 +189,7 @@
   --ml-bg: var(--c-surface);
   --ml-sel: 0 0 0 0 transparent;
   --ml-silver: 0 0 0 0 transparent;
+  --ml-inner: 0 0 0 0 transparent;
   --ml-dark: 0 0 0 0 transparent;
   --ml-out: 0 0 0 0 transparent;
   --ml-line: inset 0 -1px 0 var(--c-row-line);
@@ -199,8 +206,11 @@
   box-shadow:
     var(--ml-sel),
     var(--ml-silver),
-    inset 2px 0 0 var(--c-frame-silver),
-    inset -2px 0 0 var(--c-frame-silver),
+    inset 1px 0 0 var(--c-frame-silver),
+    inset -1px 0 0 var(--c-frame-silver),
+    var(--ml-inner),
+    inset 2px 0 0 var(--c-frame-inner),
+    inset -2px 0 0 var(--c-frame-inner),
     var(--ml-dark),
     inset 3px 0 0 var(--c-frame-dark),
     inset -3px 0 0 var(--c-frame-dark),
@@ -219,7 +229,8 @@
 /* 窓の下辺になる行(グループの最後) */
 .moblist-item:has(+ .status-group-separator),
 .moblist-item:last-child {
-  --ml-silver: inset 0 -2px 0 var(--c-frame-silver);
+  --ml-silver: inset 0 -1px 0 var(--c-frame-silver);
+  --ml-inner: inset 0 -2px 0 var(--c-frame-inner);
   --ml-dark: inset 0 -3px 0 var(--c-frame-dark);
   --ml-out: 0 1px 0 var(--c-frame-dark);
   --ml-line: 0 0 0 0 transparent;
@@ -372,7 +383,7 @@
   height: 16px;
   min-width: 18px;
   padding: 0 3px 0 2px;
-  gap: 1px;
+  gap: 3px;
   --badge-text-y: -0.4px;
 }
 
@@ -384,13 +395,15 @@
   font-size: 14px;
   height: 16px;
   padding: 0 2px;
-  gap: 1px;
+  gap: 3px;
   --badge-text-y: -0.2px;
 }
 
 .count-badge .count-num {
   position: relative;
   top: var(--badge-text-y);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
 }
 
 .count-icon {
