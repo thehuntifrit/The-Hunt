@@ -378,8 +378,8 @@
   background: var(--c-cyan);
   border: 1px solid var(--c-cyan);
   color: var(--c-on-cyan);
-  font-weight: 400;
-  font-size: 16px;
+  font-weight: 500;
+  font-size: 14px;
   height: 16px;
   min-width: 18px;
   padding: 0 3px 0 2px;
