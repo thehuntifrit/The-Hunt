@@ -557,11 +557,13 @@
   font-size: 13px;
   color: var(--c-text-sel);
   line-height: 1.5;
-  padding: 0 2px;
+  padding: 5px 7px;
   white-space: pre-wrap;
   word-break: break-word;
   width: 100%;
   box-sizing: border-box;
+  background: rgba(var(--rgb-glow), 0.08);
+  border-radius: var(--frame-radius-sm);
 }
 
 
@@ -640,12 +642,25 @@
 
 .mobcard-mobile-actions .bottom-report-btn:active,
 .mobcard-mobile-actions .moblist-report-btn:active {
-  opacity: 0.8;
-  transform: scale(0.985);
+  opacity: 1;
+  transform: scale(0.975);
+  filter: brightness(1.35);
+  background: linear-gradient(180deg, var(--c-surface-sel), var(--c-surface));
+  border-color: var(--c-cyan);
+  box-shadow: inset 0 0 0 1px var(--c-frame-dark);
+  color: var(--c-cyan);
+  text-shadow: var(--ff-text-shadow);
+  transition: none;
 }
 
 .mobcard-close-btn:active {
-  opacity: 0.75;
+  opacity: 1;
+  transform: scale(0.975);
+  background: var(--c-surface-ho);
+  border-color: var(--c-frame-silver);
+  box-shadow: none;
+  color: #fff;
+  transition: none;
 }
 
 .mobcard-mobile-actions .bottom-report-btn:disabled,
