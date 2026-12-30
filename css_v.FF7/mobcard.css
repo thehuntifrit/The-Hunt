@@ -252,7 +252,7 @@
 
 .mobcard-section-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-cyan);
   letter-spacing: 0.1em;
   text-shadow: var(--ff-text-shadow);
@@ -268,7 +268,7 @@
 
 .map-update-time {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   letter-spacing: 0;
   color: var(--c-text-lo);
@@ -411,7 +411,7 @@
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 500;
-  color: var(--c-text-hi);
+  color: var(--c-text-mid);
   line-height: 1;
   text-align: left;
   white-space: nowrap;
@@ -429,6 +429,10 @@
 .mobcard-highlight .mobcard-value,
 .mobcard-value.text-yellow {
   color: var(--c-gold);
+}
+
+.mobcard-value[data-last-kill]:not(.is-empty) {
+  color: var(--c-text-lo);
 }
 
 .mobcard-highlight .mobcard-value.is-empty {
@@ -541,6 +545,7 @@
 }
 
 @media (hover: hover) {
+
   .mobcard-mobile-actions .bottom-report-btn:hover,
   .mobcard-mobile-actions .moblist-report-btn:hover {
     filter: brightness(1.22);
@@ -849,8 +854,6 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus,
 
 /* 11. スマホ(899px以下) */
 @media (max-width: 899px) {
-
-  /* 動かす前から描画の層を分けておく */
   .mobcard-card {
     will-change: transform;
     contain: layout paint style;
