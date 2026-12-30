@@ -211,7 +211,7 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px max(0px, calc(14px - var(--sbw, 0px))) 50px 14px;
+  padding: 12px max(0px, calc(14px - var(--sbw, 0px))) 53px 14px;
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
@@ -863,7 +863,7 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus,
 
   .mobcard-content {
     scrollbar-gutter: auto;
-    padding: 10px 10px 50px;
+    padding: 10px 10px 53px;
     gap: 9px;
     animation: none;
   }
@@ -879,7 +879,7 @@ body.magnifier-active .map-container:not(.magnifier-clone) .spawn-point:focus,
 
 @media (max-width: 360px) {
   .mobcard-content {
-    padding: 9px 8px 50px;
+    padding: 9px 8px 53px;
   }
 }
 
