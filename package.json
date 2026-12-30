@@ -1,7 +1,7 @@
 {
   "name": "the-hunt",
   "private": true,
-  "version": "1.0.31",
+  "version": "1.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
